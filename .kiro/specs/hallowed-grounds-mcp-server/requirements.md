@@ -17,6 +17,9 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 - **Geometry_Engine**: The internal module that performs polygon containment and overlap checks.
 - **Validator**: The internal module that validates all incoming tool inputs before processing.
 - **Postcode**: An Australian four-digit postcode associated with a design for climate and region context, stored as a 4-character string so that leading zeros are kept (e.g. "0800"). Valid only if it is exactly four digits.
+- **Design_ID_Pattern**: The regular expression `/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/`, which matches exactly the lowercase UUID v4 strings the Server generates as Design IDs.
+- **Error_Result**: An MCP tool result with `isError` set to true and a text content block containing a human-readable message.
+- **Success_Result**: An MCP tool result with a text content block and a `structuredContent` field containing the result object.
 - **North_Angle**: The compass bearing in decimal degrees (0–359) indicating which direction is north relative to the lot coordinate system. Designs are located in the southern hemisphere, so north is the sunny side (relevant to later sun-analysis specs, not this one).
 
 ## Requirements
@@ -32,6 +35,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 3. THE Server SHALL represent each Plant_Placement with a unique string ID, a plant species ID string, a bed ID string that references an existing Bed within the same Design, a position (x, y) in metres, and a mature spread in metres in the range 0.01 to 150 inclusive.
 4. THE Server SHALL represent each Structure with a unique string ID, a name, a type of exactly one of: `house`, `shed`, or `fence`, and a polygon (list of at least three (x, y) points in metres).
 5. THE Server SHALL generate all IDs using a collision-resistant algorithm (such as UUID v4) to ensure uniqueness across designs.
+6. THE Server SHALL generate every Design ID itself as a lowercase UUID v4 string that matches the Design_ID_Pattern.
 
 ### Requirement 2: JSON File Persistence
 
@@ -78,12 +82,13 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 1. WHEN `add_bed` is called with a `design_id` corresponding to an existing Design, a non-empty `name` of 1–100 characters that is unique within the Design, a `polygon` of 3–1000 (x, y) points, a `surface` of `lawn`, `mulch`, or `gravel`, and the polygon is entirely within or touching the boundary of the Lot_Boundary and does not share interior area with any Structure, THE Server SHALL add the Bed to the Design, persist the updated Design, and return the updated Design object.
 2. IF `surface` is not one of `lawn`, `mulch`, or `gravel`, THEN THE Validator SHALL return a validation error naming the `surface` field and listing the accepted values.
 3. IF the bed `polygon` contains fewer than three or more than 1000 (x, y) points, THEN THE Validator SHALL return a validation error stating the required polygon point count range of 3 to 1000.
-4. IF the bed polygon is not entirely within or touching the boundary of the Lot_Boundary, THEN THE Server SHALL return a warning message stating that the bed extends outside the lot boundary, without adding the Bed to the Design.
+4. IF the bed polygon is not entirely within or touching the boundary of the Lot_Boundary, THEN THE Server SHALL return a warning message of at most 200 characters stating that the bed extends outside the lot boundary, naming the Lot_Boundary edge with the greatest overshoot by its zero-based edge index (for example "lot edge 2") and stating the overshoot distance in metres rounded to 2 decimal places, without adding the Bed to the Design.
 5. IF the bed polygon shares interior area with any Structure polygon, THEN THE Server SHALL return a warning message identifying the name of the conflicting Structure, without adding the Bed to the Design.
 6. IF `design_id` does not correspond to an existing Design, THEN THE Server SHALL return an error indicating the design was not found.
 7. THE Geometry_Engine SHALL determine containment and overlap using closed-polygon semantics (first point equals last point semantically), where containment requires all points and edges of the bed polygon to lie within or on the boundary of the Lot_Boundary, and overlap is defined as a non-zero shared interior area between the bed polygon and a Structure polygon.
 8. IF the `name` is empty or exceeds 100 characters, THEN THE Validator SHALL return a validation error naming the `name` field and stating the required length of 1 to 100 characters.
 9. IF the bed `name` is identical to the name of an existing Bed within the same Design, THEN THE Server SHALL return an error indicating that a bed with that name already exists in the Design, without adding the Bed.
+10. WHEN a bed polygon is not entirely within or touching the Lot_Boundary, THE Geometry_Engine SHALL compute, for each Lot_Boundary edge that the bed polygon crosses, the overshoot as the maximum distance in metres from that edge to any bed polygon point lying beyond it, and SHALL report the edge index and overshoot of the edge with the greatest overshoot, with the overshoot rounded to 2 decimal places.
 
 ### Requirement 6: `remove_item` Tool
 
@@ -117,9 +122,13 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 #### Acceptance Criteria
 
 1. THE Validator SHALL check every required field of every tool input before any business logic executes.
-2. WHEN a tool input fails validation, THE Server SHALL return a structured error response that identifies the specific field name and the constraint that was violated, without executing any business logic.
-3. WHEN a geometry rule is violated (bed polygon extends outside the lot boundary, or bed polygon shares interior area with a Structure), THE Server SHALL return a warning string in the tool response that names the violated rule and is at most 200 characters.
-4. THE Server SHALL never return an empty response body or a response body that lacks both an error field and a result field for any failure mode covered by these requirements.
+2. WHEN a tool input fails validation, THE Server SHALL return an Error_Result whose message identifies the specific field name and the constraint that was violated, without executing any business logic.
+3. WHEN a geometry rule is violated (bed polygon extends outside the lot boundary, or bed polygon shares interior area with a Structure), THE Server SHALL return a warning string in the tool response that names the violated rule and is at most 200 characters, and WHEN the violated rule is the bed polygon extending outside the lot boundary, THE Server SHALL include in that warning the Lot_Boundary edge index with the greatest overshoot and the overshoot distance in metres rounded to 2 decimal places, truncating any other descriptive text so that the warning remains within 200 characters.
+4. THE Server SHALL never return an empty response body or a response body that is neither an Error_Result nor a Success_Result for any tool call covered by these requirements.
+5. WHEN a tool call is rejected for any of the following reasons, THE Server SHALL return an Error_Result: validation error, design not found, corrupt or invalid Design file, duplicate bed name, bed-outside-lot-boundary warning, bed-structure-overlap warning, item not found, or write failure.
+6. WHEN a tool call succeeds, THE Server SHALL return a Success_Result whose `structuredContent` contains the result object (for example the Design) and whose text content block contains the same result serialized as JSON.
+7. WHEN a geometry rule is violated and the Server returns a warning, THE Server SHALL return the warning text as the message of an Error_Result and SHALL leave the Design unchanged.
+8. THE Server SHALL NOT set `isError` to true on a Success_Result.
 
 ### Requirement 9: stdio Transport
 
@@ -142,6 +151,11 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 3. THE Test_Suite SHALL include a property-based test using fast-check that verifies: after `remove_item` is called with a valid item ID, a subsequent `get_design` call returns a Design that does not contain that item ID anywhere in its beds or plantPlacements arrays.
 4. THE Test_Suite SHALL include a property-based test using fast-check that verifies: `add_bed` returns a warning or error (does not add the Bed) for any bed polygon that has no interior area intersecting the lot boundary.
 5. THE Test_Suite SHALL include a property-based test using fast-check that verifies: for any valid Design object, serializing it to JSON and deserializing it produces an object with identical id, name, postcode, northAngle, lotBoundary, structures, beds, and plantPlacements values (round-trip property).
+6. THE Test_Suite SHALL include a unit test and a property-based test using fast-check that verify: for any bed polygon extending beyond a single Lot_Boundary edge by a known distance, the `add_bed` warning is at most 200 characters, names that edge index, and states the known overshoot in metres rounded to 2 decimal places; and when several edges are crossed, the warning names the edge with the greatest overshoot.
+7. THE Test_Suite SHALL include a unit test verifying that `get_design`, `add_bed`, and `remove_item` called with a `design_id` that does not match the Design_ID_Pattern, and a read of a `design://` URI whose ID does not match the Design_ID_Pattern, are each rejected without any filesystem access (verified with a filesystem spy or mock).
+8. THE Test_Suite SHALL include a property-based test using fast-check that verifies: for any string not matching the Design_ID_Pattern, including `../x`, `..\x`, absolute POSIX and Windows paths, drive-letter paths, and strings containing NUL bytes, each tool call and resource read that accepts a design ID is rejected with no filesystem access.
+9. THE Test_Suite SHALL include unit tests verifying that every rejection category listed in Requirement 8 criterion 5 yields an Error_Result and that every successful tool call yields a Success_Result containing both a text content block and `structuredContent`.
+10. THE Test_Suite SHALL include unit tests for `list_designs` covering: a success result listing the id, name, and postcode of several saved Designs; an empty list result when no Designs are saved; a corrupt or invalid Design file being skipped while valid Designs are still listed; the `readOnlyHint: true` and `idempotentHint: true` annotations being present on the tool; and no writes to the Data_Folder (verified with a filesystem spy or mock).
 
 ### Requirement 11: Kiro Connection README
 
@@ -151,5 +165,31 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 1. THE README SHALL include a section titled "Connecting to Kiro" that provides the exact JSON configuration block, including the `command`, `args`, and transport fields, to add to the Kiro MCP settings file.
 2. THE README SHALL document the `build` command (e.g., `npm run build`) and the `start` command (e.g., `node dist/index.js`) needed to compile and run the server.
-3. THE README SHALL list all available tools (`get_design`, `create_design`, `add_bed`, `remove_item`) and the `design://` resource with a one-line description of each.
+3. THE README SHALL list all available tools (`get_design`, `create_design`, `add_bed`, `remove_item`, `list_designs`) and the `design://` resource with a one-line description of each.
 4. THE README SHALL state that the server uses stdio transport, and explain that the MCP client is responsible for launching the server as a child process and communicating via its stdin/stdout — no port or network address is required.
+
+### Requirement 12: Design ID Safety
+
+**User Story:** As a developer running the server locally, I want client-supplied design IDs checked before any filesystem access, so that path traversal sequences can never reach a file path.
+
+#### Acceptance Criteria
+
+1. WHEN `create_design` is called, THE Server SHALL generate the Design ID and ignore any client-supplied `id` or `design_id` value.
+2. WHEN `get_design`, `add_bed`, or `remove_item` is called, THE Validator SHALL check `design_id` against the Design_ID_Pattern before any filesystem access occurs.
+3. IF the `design_id` of a `get_design`, `add_bed`, or `remove_item` call does not match the Design_ID_Pattern, THEN THE Server SHALL return an Error_Result whose message names the `design_id` field as invalid, without accessing the filesystem.
+4. WHEN a `design://{id}` resource is read, THE Server SHALL check `{id}` against the Design_ID_Pattern before any filesystem access occurs.
+5. IF `{id}` of a `design://{id}` resource read does not match the Design_ID_Pattern, THEN THE Server SHALL return an MCP `ResourceNotFound` error without accessing the filesystem.
+6. THE Server SHALL construct Design file paths only from IDs that match the Design_ID_Pattern, so that path separators, dots, drive letters, and NUL bytes cannot appear in a file path.
+
+### Requirement 13: `list_designs` Tool
+
+**User Story:** As an AI assistant, I want to list all saved designs with their names and postcodes, so that I can discover design IDs and choose which design to work on without already knowing an ID.
+
+#### Acceptance Criteria
+
+1. THE Server SHALL expose the `list_designs` tool with an input schema that accepts no arguments.
+2. WHEN `list_designs` is called, THE Server SHALL return a Success_Result whose `structuredContent` contains a list of every saved Design's id, name, and postcode, and whose text content block contains the same result serialized as JSON.
+3. IF no Designs are saved, THEN THE Server SHALL return a Success_Result containing an empty list, not an Error_Result.
+4. WHEN `list_designs` is called, THE Server SHALL build the list by reading the Design files in the Data_Folder, and IF a stored file is corrupt or fails Design schema validation, THEN THE Server SHALL skip that file and complete the call without failure.
+5. THE Server SHALL annotate the `list_designs` tool with `readOnlyHint: true` and `idempotentHint: true`, and THE Server SHALL leave the Data_Folder unmodified during a `list_designs` call.
+6. WHEN `list_designs` is called with any arguments, THE Server SHALL ignore the supplied arguments.
