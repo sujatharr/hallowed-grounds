@@ -1,0 +1,16 @@
+import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import type { Design, DesignSummary } from './types.js';
+
+export function okResult(data: Design | { designs: DesignSummary[] }): CallToolResult {
+  return {
+    content: [{ type: 'text', text: JSON.stringify(data) }],
+    structuredContent: data as unknown as Record<string, unknown>,
+  };
+}
+
+export function errorResult(message: string): CallToolResult {
+  return {
+    isError: true,
+    content: [{ type: 'text', text: message }],
+  };
+}

@@ -6,20 +6,20 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
 
 ## Tasks
 
-- [~] 1. Set up project structure and core helpers
-  - [ ] 1.1 Initialise the project
+- [x] 1. Set up project structure and core helpers
+  - [x] 1.1 Initialise the project
     - Create `package.json` (ESM, scripts `build`, `start`, `test` = `vitest --run`), `tsconfig.json`, `vitest.config.ts`
     - Add dependencies: `@modelcontextprotocol/sdk`, `zod`, `polygon-clipping`; dev: `typescript`, `vitest`, `fast-check`, `@types/node`
     - _Requirements: 9.1, 11.2_
 
-  - [ ] 1.2 Create core types and helper modules
+  - [x] 1.2 Create core types and helper modules
     - `src/types.ts`: Point, Surface, StructureType, Bed, Structure, PlantPlacement, Design, DesignSummary
     - `src/ids.ts`: `DESIGN_ID_PATTERN`, `isValidDesignId`, `newDesignId` (`crypto.randomUUID()`)
     - `src/log.ts`: stderr-only logger
     - `src/response.ts`: `okResult` (text JSON plus `structuredContent`, no `isError`) and `errorResult` (`isError: true`, one text block)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 8.4, 8.6, 8.8, 9.3, 12.1_
 
-  - [ ] 1.3 Write tests for design ID validation (`src/ids.test.ts`)
+  - [x] 1.3 Write tests for design ID validation (`src/ids.test.ts`)
     - Unit tests: `isValidDesignId` rejects `../x`, `..\x`, absolute paths (`/etc/passwd`, `\windows\x`), drive-letter paths (`C:\x`, `C:/x`), strings containing NUL bytes, non-UUID strings, non-v4 UUIDs, and uppercase UUIDs
     - fast-check property (at least 100 runs): for all generated `newDesignId()` values, `isValidDesignId` returns true; for all arbitrary strings that do not match the lowercase v4 pattern, it returns false
     - _Requirements: 1.5, 1.6, 12.1, 12.2_
