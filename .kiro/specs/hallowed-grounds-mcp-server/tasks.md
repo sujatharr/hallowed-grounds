@@ -2,11 +2,11 @@
 
 ## Overview
 
-Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and core helpers, then schema and store, geometry, pure design operations, the validator, and finally the MCP server wiring (tools, resource, stdio entry point) and README. Tests use `vitest` and `fast-check`. Each correctness property from the design is its own optional sub-task placed next to the code it checks. Every property test runs at least 100 iterations and carries the tag `Feature: hallowed-grounds-mcp-server, Property N: <text>`.
+Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and core helpers, then schema and store, geometry, pure design operations, the validator, and finally the MCP server wiring (tools, resource, stdio entry point) and README. Tests use `vitest` and `fast-check`. A small set of tests is required (ID safety, store round trip/not_found/corrupt, geometry, and add/remove operations); all other property and unit tests are optional (`*`) and stay separate sub-tasks placed next to the code they check. A final manual end-to-end check with Kiro is also required. Every property test runs at least 100 iterations and carries the tag `Feature: hallowed-grounds-mcp-server, Property N: <text>`.
 
 ## Tasks
 
-- [ ] 1. Set up project structure and core helpers
+- [~] 1. Set up project structure and core helpers
   - [ ] 1.1 Initialise the project
     - Create `package.json` (ESM, scripts `build`, `start`, `test` = `vitest --run`), `tsconfig.json`, `vitest.config.ts`
     - Add dependencies: `@modelcontextprotocol/sdk`, `zod`, `polygon-clipping`; dev: `typescript`, `vitest`, `fast-check`, `@types/node`
@@ -19,6 +19,11 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - `src/response.ts`: `okResult` (text JSON plus `structuredContent`, no `isError`) and `errorResult` (`isError: true`, one text block)
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 8.4, 8.6, 8.8, 9.3, 12.1_
 
+  - [ ] 1.3 Write tests for design ID validation (`src/ids.test.ts`)
+    - Unit tests: `isValidDesignId` rejects `../x`, `..\x`, absolute paths (`/etc/passwd`, `\windows\x`), drive-letter paths (`C:\x`, `C:/x`), strings containing NUL bytes, non-UUID strings, non-v4 UUIDs, and uppercase UUIDs
+    - fast-check property (at least 100 runs): for all generated `newDesignId()` values, `isValidDesignId` returns true; for all arbitrary strings that do not match the lowercase v4 pattern, it returns false
+    - _Requirements: 1.5, 1.6, 12.1, 12.2_
+
 - [ ] 2. Implement schema and persistence
   - [ ] 2.1 Implement stored-design zod schema
     - `src/schema.ts`: Design, Structure, Bed, PlantPlacement schemas with the ranges from the design (postcode, northAngle 0-359, spread 0.01-150, at least 3 points, placement `bedId` must reference a bed, ID uniqueness check)
@@ -30,21 +35,20 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - Serialize load-modify-save per design with a promise queue
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 12.6, 13.4, 13.5_
 
-  - [ ]* 2.3 Write property test for schema validation ranges
+  - [ ] 2.3 Write store tests with a temp folder (`src/store.test.ts`)
+    - Use `fs.mkdtemp` for a fresh data folder per test and remove it afterwards
+    - **Property 1: Design serialization round trip** - fast-check: for all generated valid designs, `save` then `load` returns an equivalent design (postcode `"0800"` keeps its leading zero)
+    - not_found: `load` of a valid but unsaved ID returns `not_found`
+    - **Property 4: Corrupt files are rejected and left unchanged** - for malformed JSON and schema-invalid files written to the folder, `load` returns `corrupt` and the file bytes are unchanged
+    - **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 2.3, 2.4, 2.5, 2.6, 3.1, 10.5**
+
+  - [ ]* 2.4 Write property test for schema validation ranges
     - **Property 2: Schema accepts exactly the valid entity ranges**
     - **Validates: Requirements 1.1, 1.2, 1.3, 1.4**
 
-  - [ ]* 2.4 Write property test for design serialization round trip
-    - **Property 1: Design serialization round trip**
-    - **Validates: Requirements 1.1, 1.2, 1.3, 1.4, 2.3, 2.5, 3.1, 10.5**
-
-  - [ ]* 2.5 Write property test for corrupt files
-    - **Property 4: Corrupt files are rejected and left unchanged**
-    - **Validates: Requirements 2.5, 2.6**
-
-  - [ ]* 2.6 Write unit tests for `DesignStore`
-    - File naming `{data}/{id}.json`, init creates the folder, not_found vs corrupt, write failure (mocked `rename` rejecting) leaves existing file intact, `load('../x')` and `save` with an invalid ID make no `fs` calls, postcode `"0800"` keeps its leading zero
-    - _Requirements: 2.1, 2.2, 2.4, 2.6, 2.7, 12.6_
+  - [ ]* 2.5 Write additional store unit tests (`src/store.extra.test.ts`)
+    - File naming `{data}/{id}.json`, `init` creates the folder, write failure (mocked `rename` rejecting) leaves the existing file intact, `load('../x')` and `save` with an invalid ID make no `fs` calls
+    - _Requirements: 2.1, 2.2, 2.7, 12.6_
 
 - [ ] 3. Implement the Geometry Engine
   - [ ] 3.1 Implement `src/geometry.ts`
@@ -52,11 +56,18 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - `maxOvershoot` with outward-normal signed distances over outside vertices only, lowest-index tie rule, rounding to 2 decimals at output, and the nearest-edge fallback
     - _Requirements: 5.4, 5.7, 5.10_
 
-  - [ ]* 3.2 Write property test for closed-ring invariance
+  - [ ] 3.2 Write geometry property tests (`src/geometry.property.test.ts`)
+    - fast-check generators for a rectangular lot, a structure inside it, and beds
+    - Beds strictly inside the lot are `containedIn` the lot
+    - Beds sharing area with a structure give `sharesInterior` true
+    - Beds sharing only an edge or a single point with a structure give `sharesInterior` false and remain contained in the lot
+    - **Validates: Requirements 5.1, 5.4, 5.5, 5.7, 10.2, 10.4**
+
+  - [ ]* 3.3 Write property test for closed-ring invariance
     - **Property 11: Closed-ring representation does not change geometry verdicts**
     - **Validates: Requirements 5.7**
 
-  - [ ]* 3.3 Write unit tests for `maxOvershoot` and geometry
+  - [ ]* 3.4 Write unit tests for `maxOvershoot` and geometry
     - Single edge, two edges, tie to lowest index, rounding, clockwise-stored lot, non-convex lot with an inside point beyond a reflex edge line, fallback case, touching-only bed accepted
     - _Requirements: 5.4, 5.7, 5.10, 10.6_
 
@@ -69,29 +80,32 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - `createDesign` (northAngle 0, empty lists), `addBed` (order: duplicate name, containment, structure overlap; immutable result), `removeItem` (bed with cascade, or placement, else `item_not_found`)
     - _Requirements: 4.1, 5.1, 5.4, 5.5, 5.9, 6.1, 6.2, 6.4_
 
-  - [ ]* 4.3 Write property test for unique IDs
+  - [ ] 4.3 Write property test for added beds (`src/operations.add.property.test.ts`)
+    - **Property 8: Beds inside the lot are added and persisted**
+    - fast-check: for all designs and beds strictly inside the lot, `addBed` then save to a temp-folder store and load (the `get_design` path) returns a design whose beds contain the added bed
+    - **Validates: Requirements 5.1, 5.7, 2.3, 10.2**
+
+  - [ ] 4.4 Write property test for removed items (`src/operations.remove.property.test.ts`)
+    - **Property 13: Removing a placement removes only that placement**
+    - fast-check: for all designs with beds and placements, after `removeItem` of a bed or placement ID the item never appears in the resulting design (nor after save and load), and all other items remain
+    - **Validates: Requirements 6.1, 6.2, 10.3**
+
+  - [ ] 4.5 Write property test for bed removal cascade (`src/operations.cascade.property.test.ts`)
+    - **Property 12: Removing a bed cascades to its placements**
+    - fast-check: for all designs, removing a bed removes every placement whose `bedId` references it and keeps the others
+    - **Validates: Requirements 6.1, 10.3**
+
+  - [ ]* 4.6 Write property test for unique IDs
     - **Property 3: Generated IDs are unique**
     - **Validates: Requirements 1.5**
 
-  - [ ]* 4.4 Write property test for beds inside the lot
-    - **Property 8: Beds inside the lot are added and persisted**
-    - **Validates: Requirements 5.1, 5.7, 2.3, 10.2**
-
-  - [ ]* 4.5 Write property test for geometry rejections
+  - [ ]* 4.7 Write property test for geometry rejections
     - **Property 9: Beds that violate geometry rules are rejected with a bounded warning**
     - **Validates: Requirements 5.4, 5.5, 8.3, 10.4**
 
-  - [ ]* 4.6 Write property test for duplicate bed names
+  - [ ]* 4.8 Write property test for duplicate bed names
     - **Property 10: Duplicate bed names are rejected**
     - **Validates: Requirements 5.9**
-
-  - [ ]* 4.7 Write property test for bed removal cascade
-    - **Property 12: Removing a bed cascades to its placements**
-    - **Validates: Requirements 6.1, 10.3**
-
-  - [ ]* 4.8 Write property test for placement removal
-    - **Property 13: Removing a placement removes only that placement**
-    - **Validates: Requirements 6.2, 10.3**
 
   - [ ]* 4.9 Write property test for unknown item IDs
     - **Property 14: Unknown item IDs leave the design unchanged**
@@ -186,12 +200,20 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
 - [ ] 9. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
+- [ ] 10. Manual end-to-end verification with Kiro
+  - [ ] 10.1 Verify the server in Kiro through chat (manual, no automated test)
+    - Run `npm run build`, then add the MCP config block from the README to Kiro's MCP settings
+    - In chat, create a design with an Australian four-digit postcode and lot dimensions in metres
+    - Add a bed inside the lot and confirm it appears when the design is fetched
+    - Add a bed outside the lot and confirm a rejected result with a clear warning that mentions the lot edge and the overshoot in metres
+    - _Requirements: 3.1, 4.1, 5.1, 5.4, 8.3, 9.1, 11.2_
+
 ## Notes
 
-- Tasks marked with `*` are optional and can be skipped for a faster MVP.
+- Tasks marked with `*` are optional and can be skipped for a faster MVP. Tests without `*` (1.3, 2.3, 3.2, 4.3, 4.4, 4.5) and the manual verification task 10.1 are required.
 - Each task references specific requirements for traceability.
-- Property tests validate the 19 correctness properties from the design; unit tests cover examples and edge cases.
-- Operation-level properties (3, 8, 9, 10, 12, 13, 14, 17) run on pure functions with no filesystem; tool-level properties use the in-memory client and temp folders.
+- Required tests cover Properties 1, 4, 8, 12 and 13 plus ID and geometry checks; the remaining properties are optional sub-tasks, and unit tests cover examples and edge cases.
+- Operation-level properties (3, 8, 9, 10, 12, 13, 14, 17) run on pure functions with no filesystem except where a temp-folder store is used; tool-level properties use the in-memory client and temp folders.
 
 ## Task Dependency Graph
 
@@ -200,12 +222,13 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
   "waves": [
     { "id": 0, "tasks": ["1.1"] },
     { "id": 1, "tasks": ["1.2"] },
-    { "id": 2, "tasks": ["2.1", "3.1", "4.1", "6.1"] },
-    { "id": 3, "tasks": ["2.2", "2.3", "3.2", "3.3", "4.2", "6.2", "6.3", "6.4"] },
-    { "id": 4, "tasks": ["2.4", "2.5", "2.6", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11", "7.1"] },
-    { "id": 5, "tasks": ["7.2"] },
+    { "id": 2, "tasks": ["1.3", "2.1", "3.1", "4.1", "6.1"] },
+    { "id": 3, "tasks": ["2.2", "2.4", "3.2", "4.2", "6.2", "6.3", "6.4"] },
+    { "id": 4, "tasks": ["2.3", "3.3", "3.4", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9", "4.10", "4.11", "7.1"] },
+    { "id": 5, "tasks": ["2.5", "7.2"] },
     { "id": 6, "tasks": ["7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9", "7.10", "8.1"] },
-    { "id": 7, "tasks": ["7.11", "8.2"] }
+    { "id": 7, "tasks": ["7.11", "8.2"] },
+    { "id": 8, "tasks": ["10.1"] }
   ]
 }
 ```
