@@ -39,3 +39,9 @@ hallowed-grounds/
 - Shared UI primitives go in `src/components/`, not in feature folders
 - Data files committed to `data/` should be static/seed only — runtime data fetched via API or MCP
 - Avoid committing secrets; use `.env.example` to document required variables
+
+## Coordinate convention
+- Units are metres. (0,0) is the lot's south-west corner as drawn.
+- x increases to the right (plan east), y increases up (plan north).
+- `northAngle` is degrees clockwise from plan-up to true north (0 = plan-up is true north).
+- The canvas must flip y when drawing (screen y increases downward).

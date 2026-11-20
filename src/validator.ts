@@ -1,0 +1,130 @@
+import { isValidDesignId } from './ids.js';
+import type { Point, Surface } from './types.js';
+
+export interface ValidationError {
+  field: string;
+  message: string;
+}
+
+export type ValidationResult<T> =
+  | { ok: true; value: T }
+  | { ok: false; error: ValidationError };
+
+const POSTCODE_PATTERN = /^[0-9]{4}$/;
+const SURFACES: readonly Surface[] = ['lawn', 'mulch', 'gravel'];
+const MAX_LOT_POINTS = 10_000;
+const MAX_BED_POINTS = 1000;
+const MAX_BED_NAME = 100;
+
+function fail(field: string, message: string): { ok: false; error: ValidationError } {
+  return { ok: false, error: { field, message } };
+}
+
+function asRecord(args: unknown): Record<string, unknown> {
+  return typeof args === 'object' && args !== null && !Array.isArray(args)
+    ? (args as Record<string, unknown>)
+    : {};
+}
+
+function checkDesignId(args: Record<string, unknown>): ValidationError | undefined {
+  if (!isValidDesignId(args.design_id)) {
+    return { field: 'design_id', message: 'Invalid design_id: must be a lowercase UUID v4' };
+  }
+  return undefined;
+}
+
+function checkPostcode(value: unknown): ValidationError | undefined {
+  if (typeof value !== 'string' || !POSTCODE_PATTERN.test(value)) {
+    return { field: 'postcode', message: 'Invalid postcode: must be exactly 4 digits (0-9)' };
+  }
+  return undefined;
+}
+
+function checkPoints(
+  field: string,
+  value: unknown,
+  min: number,
+  max: number,
+): ValidationResult<Point[]> {
+  if (!Array.isArray(value) || value.length < min || value.length > max) {
+    return fail(field, `Invalid ${field}: must be an array of ${min} to ${max} points`);
+  }
+  const points: Point[] = [];
+  for (let i = 0; i < value.length; i++) {
+    const p: unknown = value[i];
+    if (
+      !Array.isArray(p) ||
+      p.length !== 2 ||
+      typeof p[0] !== 'number' ||
+      typeof p[1] !== 'number' ||
+      !Number.isFinite(p[0]) ||
+      !Number.isFinite(p[1])
+    ) {
+      return fail(
+        field,
+        `Invalid ${field}[${i}]: must be a pair of finite numbers [x, y]`,
+      );
+    }
+    points.push([p[0], p[1]]);
+  }
+  return { ok: true, value: points };
+}
+
+export function validateGetDesign(args: unknown): ValidationResult<{ designId: string }> {
+  const a = asRecord(args);
+  const err = checkDesignId(a);
+  if (err) return { ok: false, error: err };
+  return { ok: true, value: { designId: a.design_id as string } };
+}
+
+export function validateCreateDesign(
+  args: unknown,
+): ValidationResult<{ name: string; postcode: string; lotBoundary: Point[] }> {
+  // Any client-supplied `id` / `design_id` is ignored.
+  const a = asRecord(args);
+  if (typeof a.name !== 'string' || a.name.length === 0) {
+    return fail('name', 'Invalid name: must be a non-empty string');
+  }
+  const pcErr = checkPostcode(a.postcode);
+  if (pcErr) return { ok: false, error: pcErr };
+  const lot = checkPoints('lot_boundary', a.lot_boundary, 3, MAX_LOT_POINTS);
+  if (!lot.ok) return lot;
+  return { ok: true, value: { name: a.name, postcode: a.postcode as string, lotBoundary: lot.value } };
+}
+
+export function validateAddBed(
+  args: unknown,
+): ValidationResult<{ designId: string; name: string; polygon: Point[]; surface: Surface }> {
+  const a = asRecord(args);
+  const idErr = checkDesignId(a);
+  if (idErr) return { ok: false, error: idErr };
+  if (typeof a.name !== 'string' || a.name.length < 1 || a.name.length > MAX_BED_NAME) {
+    return fail('name', `Invalid name: must be a string of 1 to ${MAX_BED_NAME} characters`);
+  }
+  const poly = checkPoints('polygon', a.polygon, 3, MAX_BED_POINTS);
+  if (!poly.ok) return poly;
+  if (typeof a.surface !== 'string' || !SURFACES.includes(a.surface as Surface)) {
+    return fail('surface', `Invalid surface: must be one of ${SURFACES.join(', ')}`);
+  }
+  return {
+    ok: true,
+    value: {
+      designId: a.design_id as string,
+      name: a.name,
+      polygon: poly.value,
+      surface: a.surface as Surface,
+    },
+  };
+}
+
+export function validateRemoveItem(
+  args: unknown,
+): ValidationResult<{ designId: string; itemId: string }> {
+  const a = asRecord(args);
+  const idErr = checkDesignId(a);
+  if (idErr) return { ok: false, error: idErr };
+  if (typeof a.item_id !== 'string' || a.item_id.trim().length === 0) {
+    return fail('item_id', 'Invalid item_id: must be a non-blank string');
+  }
+  return { ok: true, value: { designId: a.design_id as string, itemId: a.item_id } };
+}
