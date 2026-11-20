@@ -41,7 +41,8 @@ hallowed-grounds/
 - Avoid committing secrets; use `.env.example` to document required variables
 
 ## Coordinate convention
-- Units are metres. (0,0) is the lot's south-west corner as drawn.
-- x increases to the right (plan east), y increases up (plan north).
-- `northAngle` is degrees clockwise from plan-up to true north (0 = plan-up is true north).
+- Units are metres. (0,0) is the bottom-left corner of the lot as drawn on the page.
+- x increases to the right of the page and y increases up the page. Left, right, up and down always mean the page, never the compass.
+- `northAngle` says where north is: the number of degrees you turn clockwise from the top of the page to face true north. 0 means the top of the page is north, 90 means north is to the right of the page, and 180 means north is at the bottom.
+- To place something by compass direction, first use `northAngle` to work out which side of the page that direction is. For example, with `northAngle` 90, north is the right side, east is the bottom, south is the left side and west is the top.
 - The canvas must flip y when drawing (screen y increases downward).

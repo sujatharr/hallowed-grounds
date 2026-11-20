@@ -58,3 +58,21 @@ describe('validateAddBed name length', () => {
     if (!r.ok) expect(r.error.field).toBe('name');
   });
 });
+
+describe('validateCreateDesign northAngle', () => {
+  it('defaults to 0 when omitted', () => {
+    const r = validateCreateDesign(createArgs(3));
+    expect(r.ok && r.value.northAngle).toBe(0);
+  });
+
+  it.each([0, 90, 180.5, 359])('accepts %s', (northAngle) => {
+    const r = validateCreateDesign({ ...createArgs(3), northAngle });
+    expect(r.ok && r.value.northAngle).toBe(northAngle);
+  });
+
+  it.each([-1, 359.5, 360, NaN, Infinity, '90', null])('rejects %s naming northAngle', (northAngle) => {
+    const r = validateCreateDesign({ ...createArgs(3), northAngle });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.error.field).toBe('northAngle');
+  });
+});

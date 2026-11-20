@@ -24,6 +24,10 @@ export function structureOverlapWarning(name: string): string {
   return withName('Bed overlaps structure "', name, '"; bed not added.');
 }
 
+export function bedOverlapWarning(name: string): string {
+  return withName('Bed overlaps bed "', name, '"; bed not added.');
+}
+
 export function duplicateBedNameMessage(name: string): string {
   return withName('A bed named "', name, '" already exists in the Design; bed not added.');
 }

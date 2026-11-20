@@ -28,12 +28,20 @@ const createDesignInput = {
   name: z.unknown(),
   postcode: z.unknown(),
   lot_boundary: z.unknown(),
+  northAngle: z
+    .unknown()
+    .optional()
+    .describe('Optional, 0 to 359, default 0: degrees clockwise from the top of the plan to true north.'),
 };
 const addBedInput = {
-  design_id: z.unknown(),
-  name: z.unknown(),
-  polygon: z.unknown(),
-  surface: z.unknown(),
+  design_id: z.unknown().describe('ID of the design to add the bed to.'),
+  name: z.unknown().describe('Bed name, 1 to 100 characters, unique within the design.'),
+  polygon: z
+    .unknown()
+    .describe(
+      "Bed outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass.",
+    ),
+  surface: z.unknown().describe('Bed surface: lawn, mulch or gravel.'),
 };
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 
@@ -124,7 +132,7 @@ export function createServer(store: DesignStore): McpServer {
     'add_bed',
     {
       description:
-        'Add a garden bed (polygon of [x, y] points in metres, surface lawn|mulch|gravel) to a design.',
+        "Add a garden bed (polygon of [x, y] points in metres, surface lawn|mulch|gravel) to a design. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.",
       inputSchema: addBedInput,
       outputSchema: designOutput,
     },

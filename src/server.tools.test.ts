@@ -190,6 +190,15 @@ describe('add_bed', () => {
     expect(await stored()).toBe(before);
   });
 
+  it('warns when the bed overlaps an existing bed, naming it', async () => {
+    const before = await stored();
+    // The seeded bed "Existing" is square(1, 1, 2).
+    const r = await call('add_bed', { ...validBed, polygon: square(2, 2, 2) });
+    expectError(r, /overlaps bed "Existing"/);
+    expect(text(r).length).toBeLessThanOrEqual(200);
+    expect(await stored()).toBe(before);
+  });
+
   it('returns an error on write failure', async () => {
     // A directory at the temp-file path makes the write fail.
     await mkdir(path.join(dir, `${SEED_ID}.json.tmp`));

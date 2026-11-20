@@ -7,7 +7,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP server that exposes yard design 
 Key design decisions:
 
 - **Official SDK, stdio only.** The server uses `@modelcontextprotocol/sdk` (`McpServer` plus `StdioServerTransport`). Tool inputs are declared with `zod` schemas, which the SDK uses for protocol-level validation. A separate Validator module performs the field-level checks required by Requirement 8, so error messages name the field and violated constraint.
-- **Pure core, thin shell.** Validation, geometry, and design mutations are pure functions over plain data. All `add_bed` and `remove_item` business rules (duplicate name, lot containment with overshoot, structure overlap, item lookup, cascade removal) live in `operations.ts`. Tool handlers only validate input, load, call a pure operation, save, and format the response. File I/O lives in a single `DesignStore`. This keeps the logic property-testable with fast-check and without touching the filesystem.
+- **Pure core, thin shell.** Validation, geometry, and design mutations are pure functions over plain data. All `add_bed` and `remove_item` business rules (duplicate name, lot containment with overshoot, structure overlap, bed overlap, item lookup, cascade removal) live in `operations.ts`. Tool handlers only validate input, load, call a pure operation, save, and format the response. File I/O lives in a single `DesignStore`. This keeps the logic property-testable with fast-check and without touching the filesystem.
 - **Design IDs are validated before any file access.** The server generates every Design ID with `crypto.randomUUID()` (lowercase UUID v4). Any client-supplied design ID must match `DESIGN_ID_PATTERN` before a file path is built. The check is made in the Validator (tools), in the resource read handler, and again inside `DesignStore` as defence in depth.
 - **Robust geometry via a library.** Containment and overlap use `polygon-clipping` (Martinez-Rueda boolean operations) instead of hand-written code. Containment is defined as `area(bed − lot) == 0` and overlap as `area(bed ∩ structure) > 0`, within a small epsilon. This gives the closed-polygon semantics of Requirement 5.7: touching boundaries are allowed, shared edges do not count as overlap.
 - **Tool failures are results, not protocol errors.** Every tool returns an MCP `CallToolResult`. A rejection of any kind (validation, not found, corrupt file, duplicate name, containment or overlap warning, item not found, write failure) is an Error_Result: `isError: true` and one text content block holding the message. A success is a Success_Result: one text content block with the result as JSON, plus `structuredContent` with the same object, and `isError` absent. This satisfies Requirements 8.4 to 8.8.
@@ -67,6 +67,7 @@ sequenceDiagram
         G-->>O: { edgeIndex, distance }
     end
     O->>G: 3. sharesInterior(bed, each structure)
+    O->>G: 4. sharesInterior(bed, each existing bed)
     O-->>H: { ok: true, design } or { ok: false, kind, message }
     opt ok
         H->>S: save(design)
@@ -99,7 +100,7 @@ sequenceDiagram
 
 Handler steps for every mutating tool: validate input (including the design ID pattern), load, call the pure operation, save, format the response. The handler performs no rule checks.
 
-Rule order inside `addBed` (fixed): duplicate name, then lot containment (on failure `maxOvershoot` supplies the edge index and distance for the warning), then structure overlap. The first failing rule determines the result. Validation always runs before any I/O (Requirements 8.1, 8.2, 12.2, 12.3).
+Rule order inside `addBed` (fixed): duplicate name, then lot containment (on failure `maxOvershoot` supplies the edge index and distance for the warning), then structure overlap, then overlap with existing beds. The first failing rule determines the result. Validation always runs before any I/O (Requirements 8.1, 8.2, 12.2, 12.3).
 
 Proposed layout:
 
@@ -139,7 +140,7 @@ interface PlantPlacement {
   position: Point; spread: number;          // 0.01..150
 }
 interface Design {
-  id: string; name: string; postcode: string; northAngle: number; // 0..359
+  id: string; name: string; postcode: string; northAngle: number; // 0..359, degrees clockwise from the top of the plan to true north
   lotBoundary: Point[]; structures: Structure[];
   beds: Bed[]; plantPlacements: PlantPlacement[];
 }
@@ -160,7 +161,7 @@ errorResult(message: string): CallToolResult
 // { isError: true, content: [{ type: 'text', text: message }] }
 ```
 
-- Every rejection is an Error_Result: validation error, design not found, corrupt or invalid file, duplicate bed name, bed outside lot, bed overlapping a structure, item not found, and write failure (Requirement 8.5). Geometry warnings are returned as the message of an Error_Result, and the Design is left unchanged (Requirement 8.7).
+- Every rejection is an Error_Result: validation error, design not found, corrupt or invalid file, duplicate bed name, bed outside lot, bed overlapping a structure, bed overlapping an existing bed, item not found, and write failure (Requirement 8.5). Geometry warnings are returned as the message of an Error_Result, and the Design is left unchanged (Requirement 8.7).
 - Every success is a Success_Result with both the JSON text block and `structuredContent` (Requirement 8.6). A Success_Result never sets `isError` to true (Requirement 8.8).
 - Validation error messages name the field and the violated constraint, for example `Invalid design_id: must be a lowercase UUID v4` (Requirement 8.2).
 - Tools are registered with an `outputSchema` describing the Design object, so the SDK checks `structuredContent` on success. Error_Results omit `structuredContent`, which the SDK accepts when `isError` is true.
@@ -170,7 +171,7 @@ errorResult(message: string): CallToolResult
 
 ```ts
 validateGetDesign(args: unknown): ValidationResult<{ designId: string }>
-validateCreateDesign(args: unknown): ValidationResult<{ name: string; postcode: string; lotBoundary: Point[] }>
+validateCreateDesign(args: unknown): ValidationResult<{ name: string; postcode: string; lotBoundary: Point[]; northAngle: number }>
 validateAddBed(args: unknown): ValidationResult<{ designId: string; name: string; polygon: Point[]; surface: Surface }>
 validateRemoveItem(args: unknown): ValidationResult<{ designId: string; itemId: string }>
 ```
@@ -185,6 +186,7 @@ validateRemoveItem(args: unknown): ValidationResult<{ designId: string; itemId: 
 | `name` (create) | non-empty string |
 | `name` (add_bed) | string of 1 to 100 characters |
 | `postcode` | matches `/^[0-9]{4}$/` |
+| `northAngle` (`create_design`, optional) | absent means 0; otherwise a finite number from 0 to 359 inclusive (not a string, not null); error names `northAngle` |
 | `lot_boundary` | array of 3 to 10,000 points, each a pair of finite numbers; invalid point reported by index (e.g. `lot_boundary[3]`) |
 | `polygon` | array of 3 to 1000 points, each a pair of finite numbers |
 | `surface` | one of `lawn`, `mulch`, `gravel`; message lists accepted values |
@@ -228,12 +230,12 @@ All business rules for `create_design`, `add_bed`, and `remove_item` live in `op
 ```ts
 type AddBedFailure = {
   ok: false;
-  kind: 'duplicate_name' | 'outside_lot' | 'structure_overlap';
-  message: string;          // at most 200 chars for outside_lot and structure_overlap
+  kind: 'duplicate_name' | 'outside_lot' | 'structure_overlap' | 'bed_overlap';
+  message: string;          // at most 200 chars for outside_lot, structure_overlap and bed_overlap
 };
 type RemoveItemFailure = { ok: false; kind: 'item_not_found'; message: string };
 
-createDesign(input: { name: string; postcode: string; lotBoundary: Point[] }, newId: string): Design
+createDesign(input: { name: string; postcode: string; lotBoundary: Point[]; northAngle?: number }, newId: string): Design   // northAngle defaults to 0
 
 addBed(
   design: Design,
@@ -252,12 +254,13 @@ removeItem(
 1. **Duplicate name.** If any existing bed has an identical `name`, return `duplicate_name` with a message saying a bed with that name already exists in the Design.
 2. **Containment.** If `containedIn(polygon, design.lotBoundary)` is false, call `maxOvershoot(polygon, design.lotBoundary)` and return `outside_lot` with the warning built by `messages.ts`.
 3. **Structure overlap.** For each structure in order, if `sharesInterior(polygon, structure.polygon)` is true, return `structure_overlap` with a warning naming the first conflicting structure.
+4. **Bed overlap.** For each existing bed in order, if `sharesInterior(polygon, bed.polygon)` is true, return `bed_overlap` with a warning naming the first conflicting bed. Beds that only touch along an edge or at a point are accepted, the same closed-polygon semantics used for structures.
 
 On success it returns a new Design (the input is not mutated) with the new Bed appended, using `newId` for the bed ID.
 
 `removeItem` checks Beds first. Removing a Bed also drops every placement with a matching `bedId` in a single new object, so the result is atomic from the caller's perspective. If `itemId` matches a placement, only that placement is removed. If it matches neither, it returns `item_not_found`.
 
-`messages.ts` exports the warning builders used by `operations.ts` (`outsideLotWarning(edgeIndex, distance)`, `structureOverlapWarning(name)`). They cap output at 200 characters; see Warning messages below.
+`messages.ts` exports the warning builders used by `operations.ts` (`outsideLotWarning(edgeIndex, distance)`, `structureOverlapWarning(name)`, `bedOverlapWarning(name)`). They cap output at 200 characters; see Warning messages below.
 
 IDs for beds come from `newDesignId()` (`crypto.randomUUID()`, UUID v4), which satisfies Requirement 1.5. `addBed` receives the ID as a parameter so tests stay deterministic.
 
@@ -288,10 +291,18 @@ interface DesignSummary { id: string; name: string; postcode: string }
 | Tool | Input | Success_Result (text JSON and `structuredContent`) | Rejection |
 | --- | --- | --- | --- |
 | `get_design` | `design_id` | the Design | Error_Result |
-| `create_design` | `name`, `postcode`, `lot_boundary` (any `id`/`design_id` ignored) | the new Design | Error_Result |
+| `create_design` | `name`, `postcode`, `lot_boundary`, optional `northAngle` (any `id`/`design_id` ignored) | the new Design | Error_Result |
 | `add_bed` | `design_id`, `name`, `polygon`, `surface` | the updated Design | Error_Result |
 | `remove_item` | `design_id`, `item_id` | the updated Design | Error_Result |
 | `list_designs` | none (any supplied arguments are ignored) | `{ designs: [{ id, name, postcode }] }`; an empty `designs` array when nothing is saved | none expected; unexpected exceptions become Error_Result `Internal error` |
+
+`add_bed` descriptions (shown to the client and the model; behaviour is unchanged):
+
+- Tool description: adds a garden bed to a design. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in the reply.
+- `polygon`: bed outline in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up (page directions, not compass directions).
+- Compass directions: left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's `northAngle` (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.
+- `create_design` accepts an optional `northAngle` (0 to 359, default 0), described as degrees clockwise from the top of the plan to true north.
+- `design_id`, `name` and `surface` carry one-line descriptions of the same constraints the Validator enforces.
 
 `list_designs` details (Requirement 13):
 
@@ -308,6 +319,7 @@ Warning messages are built in `messages.ts`, returned by `addBed` as the `messag
 
 - `Bed extends outside the lot boundary by {distance} m past lot edge {edgeIndex}; bed not added.` For example: `Bed extends outside the lot boundary by 1.25 m past lot edge 2; bed not added.` `{distance}` is formatted with `toFixed(2)` from the rounded value, and `{edgeIndex}` is the zero-based index from `maxOvershoot`. The fixed text plus two numbers is well under 200 characters. The truncation helper only shortens other descriptive text and must never cut the edge index or distance, so the edge and distance are always the leading content of the message.
 - `Bed overlaps structure "<name>"; bed not added.`
+- `Bed overlaps bed "<name>"; bed not added.`
 
 ### MCP Resource
 
@@ -390,7 +402,7 @@ For any value of `design_id` that is missing, not a string, or a blank or whites
 
 ### Property 6: create_design produces a fresh empty design
 
-For any valid name, postcode, and lot boundary, `create_design` returns a Design with those values, a new unique ID, northAngle 0, and empty structures, beds, and plantPlacements. A subsequent `get_design` with that ID returns an equal Design.
+For any valid name, postcode, and lot boundary, `create_design` returns a Design with those values, a new unique ID, the given northAngle (0 when omitted), and empty structures, beds, and plantPlacements. A subsequent `get_design` with that ID returns an equal Design.
 
 **Validates: Requirements 4.1, 3.1, 2.3**
 
@@ -402,7 +414,7 @@ For any tool call whose input violates a field constraint (empty `name`; `postco
 
 ### Property 8: Beds inside the lot are added and persisted
 
-For any valid Design with a lot boundary and any valid bed polygon that lies entirely within or touching the lot boundary, does not share interior area with any structure, and has a name not used by an existing bed, `add_bed` returns a Design containing a Bed with a new ID and the given name, polygon, and surface. Loading the Design from disk yields the same result.
+For any valid Design with a lot boundary and any valid bed polygon that lies entirely within or touching the lot boundary, does not share interior area with any structure or existing bed, and has a name not used by an existing bed, `add_bed` returns a Design containing a Bed with a new ID and the given name, polygon, and surface. Loading the Design from disk yields the same result.
 
 **Validates: Requirements 5.1, 5.7, 2.3, 10.2**
 
@@ -450,7 +462,7 @@ For any set of designs created through `create_design`, the resource list contai
 
 ### Property 16: Every tool response is an Error_Result or a Success_Result
 
-For any tool call with any input (valid, invalid, or referencing a missing design), the response is exactly one of: an Error_Result (`isError` true and a non-empty text block), or a Success_Result (`isError` absent or false, a text block whose JSON equals `structuredContent`). Every rejection category (validation, not found, corrupt file, duplicate name, outside lot, structure overlap, item not found, write failure) yields an Error_Result and leaves the stored Design unchanged. Geometry warnings are Error_Results.
+For any tool call with any input (valid, invalid, or referencing a missing design), the response is exactly one of: an Error_Result (`isError` true and a non-empty text block), or a Success_Result (`isError` absent or false, a text block whose JSON equals `structuredContent`). Every rejection category (validation, not found, corrupt file, duplicate name, outside lot, structure overlap, bed overlap, item not found, write failure) yields an Error_Result and leaves the stored Design unchanged. Geometry warnings are Error_Results.
 
 **Validates: Requirements 8.2, 8.4, 8.5, 8.6, 8.7, 8.8, 10.9**
 
@@ -478,6 +490,11 @@ For any set of valid Designs saved in the data folder (including the empty set),
 
 **Validates: Requirements 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 10.10**
 
+### Property 20: Beds that overlap an existing bed are rejected
+
+For any Design with existing beds and any new bed polygon inside the lot that shares no interior area with a structure, `addBed` returns `{ ok: false, kind: 'bed_overlap' }` with a warning of at most 200 characters naming the first conflicting bed when the polygon shares interior area with an existing bed, and the Design is unchanged. When the polygon only touches existing beds along an edge or at a corner, the bed is added.
+
+**Validates: Requirements 5.7, 5.12, 8.3, 10.11**
 ## Error Handling
 
 | Condition | Response |
@@ -492,6 +509,7 @@ Every row below, except resource errors, is an Error_Result: `errorResult(messag
 | Duplicate bed name (`duplicate_name`) | `A bed named "<name>" already exists in this design` (name truncated if long) |
 | Bed outside lot (`outside_lot`) | Warning of at most 200 chars with the greatest-overshoot edge index and distance (2 decimal places); design not modified |
 | Bed overlaps structure (`structure_overlap`) | Warning of at most 200 chars naming the structure; design not modified |
+| Bed overlaps an existing bed (`bed_overlap`) | Warning of at most 200 chars naming the existing bed; design not modified |
 | Item not found (`item_not_found`) | `Item not found` |
 | Write failure | `Failed to save design: <reason>`; temp file removed on a best-effort basis |
 | Resource not found, or `{id}` not matching the pattern | MCP `McpError` code `-32002` (protocol error, not a tool result) |
@@ -542,9 +560,10 @@ Property-based testing applies here because the core logic (validation, geometry
 - Unknown `design_id` returns not-found, including when `item_id` is also unknown (Requirement 6.3).
 - Postcode `"0800"` keeps its leading zero through create, save, and load.
 - Structure overlap warning names the structure; touching-only bed is accepted.
+- Bed overlap warning names the existing bed; a bed touching an existing bed only along an edge or at a corner is accepted; a bed that overlaps both a structure and an existing bed returns `structure_overlap` (rule order).
 - Example for Requirement 10.6: a 20 x 15 lot with corners (0,0), (20,0), (20,15), (0,15) and a bed extending 1.25 m past edge 2 (the top edge, y = 15) returns a warning of at most 200 characters containing `lot edge 2` and `1.25 m`. A bed crossing edge 1 by 0.5 m and edge 2 by 1.25 m names edge 2.
 - `maxOvershoot` unit cases: single edge crossed, two edges crossed, tie goes to the lowest index, rounding (0.125 and 1.005-style inputs round via the documented method), clockwise-stored lot, non-convex lot with an inside point beyond a reflex edge's line (ignored), and the fallback case (bed spanning a notch with no outside vertex) returning the nearest edge.
-- Result-format unit tests (Requirement 10.9): one test per rejection category (validation, design not found, corrupt file, duplicate bed name, outside lot, structure overlap, item not found, write failure) asserting `isError === true` and exactly one text block with the message; one test per tool success asserting a text block, `structuredContent`, JSON text equal to `structuredContent`, and `isError` absent or false.
+- Result-format unit tests (Requirement 10.9): one test per rejection category (validation, design not found, corrupt file, duplicate bed name, outside lot, structure overlap, bed overlap, item not found, write failure) asserting `isError === true` and exactly one text block with the message; one test per tool success asserting a text block, `structuredContent`, JSON text equal to `structuredContent`, and `isError` absent or false.
 - Design ID unit tests (Requirements 10.7, 12): `get_design`, `add_bed`, and `remove_item` with `../x` and a non-v4 UUID, and a `design://../x` read, are rejected with the `fs` spy showing zero calls. `isValidDesignId` accepts `crypto.randomUUID()` output. `DesignStore.load('../x')` returns `not_found` and `save` with an invalid ID returns a write error, both with zero `fs` calls. `create_design` called with an extra `id` field returns a different, generated ID.
 - `addBed` rule-order unit tests: a bed that is both a duplicate name and outside the lot returns `duplicate_name`; one that is both outside the lot and overlapping a structure returns `outside_lot`.
 - Write failure (mocked `fs.rename` rejecting) returns a human-readable error and leaves the existing file intact.

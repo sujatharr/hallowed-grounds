@@ -20,7 +20,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 - **Design_ID_Pattern**: The regular expression `/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/`, which matches exactly the lowercase UUID v4 strings the Server generates as Design IDs.
 - **Error_Result**: An MCP tool result with `isError` set to true and a text content block containing a human-readable message.
 - **Success_Result**: An MCP tool result with a text content block and a `structuredContent` field containing the result object.
-- **North_Angle**: The compass bearing in decimal degrees (0–359) indicating which direction is north relative to the lot coordinate system. Designs are located in the southern hemisphere, so north is the sunny side (relevant to later sun-analysis specs, not this one).
+- **North_Angle**: The direction of true north on the page, in decimal degrees (0 to 359) measured clockwise from the top of the plan to true north. 0 means the top of the plan is true north; 90 means north is to the right of the page. Left, right, up and down always refer to the page, never the compass. Designs are located in the southern hemisphere, so north is the sunny side (relevant to later sun-analysis specs, not this one).
 
 ## Requirements
 
@@ -67,11 +67,12 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 #### Acceptance Criteria
 
-1. WHEN `create_design` is called with a valid `name`, `postcode`, and `lot_boundary`, THE Server SHALL create a new Design with a unique generated ID, an empty Structures list, an empty Beds list, an empty Plant_Placements list, and a North_Angle of 0, then return the complete Design object containing all of those fields.
+1. WHEN `create_design` is called with a valid `name`, `postcode`, and `lot_boundary`, and an optional `northAngle`, THE Server SHALL create a new Design with a unique generated ID, an empty Structures list, an empty Beds list, an empty Plant_Placements list, and a North_Angle equal to the supplied `northAngle` (or 0 when `northAngle` is omitted), then return the complete Design object containing all of those fields.
 2. IF `name` is missing or is not a non-empty string, THEN THE Validator SHALL reject the call and return an error response that identifies the `name` field as invalid.
 3. IF `postcode` is not a string of exactly four ASCII digits (leading zeros preserved, e.g. "0800"), THEN THE Validator SHALL reject the call and return an error response that identifies the `postcode` field as invalid.
 4. IF `lot_boundary` contains fewer than 3 or more than 10,000 coordinate points, THEN THE Validator SHALL reject the call and return an error response stating that the polygon boundary must contain between 3 and 10,000 points.
 5. IF any point in `lot_boundary` is not a pair of finite numbers, THEN THE Validator SHALL reject the call and return an error response that identifies the invalid point by its index in the list.
+6. IF `northAngle` is supplied and is not a finite number from 0 to 359 inclusive, THEN THE Validator SHALL reject the call and return an error response that identifies the `northAngle` field as invalid, and the Server SHALL not create a Design.
 
 ### Requirement 5: `add_bed` Tool
 
@@ -79,16 +80,18 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 #### Acceptance Criteria
 
-1. WHEN `add_bed` is called with a `design_id` corresponding to an existing Design, a non-empty `name` of 1–100 characters that is unique within the Design, a `polygon` of 3–1000 (x, y) points, a `surface` of `lawn`, `mulch`, or `gravel`, and the polygon is entirely within or touching the boundary of the Lot_Boundary and does not share interior area with any Structure, THE Server SHALL add the Bed to the Design, persist the updated Design, and return the updated Design object.
+1. WHEN `add_bed` is called with a `design_id` corresponding to an existing Design, a non-empty `name` of 1–100 characters that is unique within the Design, a `polygon` of 3–1000 (x, y) points, a `surface` of `lawn`, `mulch`, or `gravel`, and the polygon is entirely within or touching the boundary of the Lot_Boundary and does not share interior area with any Structure or any existing Bed in the Design, THE Server SHALL add the Bed to the Design, persist the updated Design, and return the updated Design object.
 2. IF `surface` is not one of `lawn`, `mulch`, or `gravel`, THEN THE Validator SHALL return a validation error naming the `surface` field and listing the accepted values.
 3. IF the bed `polygon` contains fewer than three or more than 1000 (x, y) points, THEN THE Validator SHALL return a validation error stating the required polygon point count range of 3 to 1000.
 4. IF the bed polygon is not entirely within or touching the boundary of the Lot_Boundary, THEN THE Server SHALL return a warning message of at most 200 characters stating that the bed extends outside the lot boundary, naming the Lot_Boundary edge with the greatest overshoot by its zero-based edge index (for example "lot edge 2") and stating the overshoot distance in metres rounded to 2 decimal places, without adding the Bed to the Design.
 5. IF the bed polygon shares interior area with any Structure polygon, THEN THE Server SHALL return a warning message identifying the name of the conflicting Structure, without adding the Bed to the Design.
 6. IF `design_id` does not correspond to an existing Design, THEN THE Server SHALL return an error indicating the design was not found.
-7. THE Geometry_Engine SHALL determine containment and overlap using closed-polygon semantics (first point equals last point semantically), where containment requires all points and edges of the bed polygon to lie within or on the boundary of the Lot_Boundary, and overlap is defined as a non-zero shared interior area between the bed polygon and a Structure polygon.
+7. THE Geometry_Engine SHALL determine containment and overlap using closed-polygon semantics (first point equals last point semantically), where containment requires all points and edges of the bed polygon to lie within or on the boundary of the Lot_Boundary, and overlap is defined as a non-zero shared interior area between the bed polygon and a Structure polygon or an existing Bed polygon. Polygons that only touch along an edge or at a point do not overlap.
 8. IF the `name` is empty or exceeds 100 characters, THEN THE Validator SHALL return a validation error naming the `name` field and stating the required length of 1 to 100 characters.
 9. IF the bed `name` is identical to the name of an existing Bed within the same Design, THEN THE Server SHALL return an error indicating that a bed with that name already exists in the Design, without adding the Bed.
 10. WHEN a bed polygon is not entirely within or touching the Lot_Boundary, THE Geometry_Engine SHALL compute, for each Lot_Boundary edge that the bed polygon crosses, the overshoot as the maximum distance in metres from that edge to any bed polygon point lying beyond it, and SHALL report the edge index and overshoot of the edge with the greatest overshoot, with the overshoot rounded to 2 decimal places.
+11. THE `add_bed` tool description and input descriptions SHALL state that left, right, up and down refer to the page and not the compass, and that when a user names a compass direction the client uses the design's `northAngle` to work out which side of the page that is.
+12. IF the bed polygon shares interior area with the polygon of any existing Bed in the same Design, THEN THE Server SHALL return a warning message of at most 200 characters identifying the name of the conflicting Bed, without adding the Bed to the Design. A bed that only touches an existing Bed along an edge or at a point SHALL be accepted.
 
 ### Requirement 6: `remove_item` Tool
 
@@ -123,9 +126,9 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 1. THE Validator SHALL check every required field of every tool input before any business logic executes.
 2. WHEN a tool input fails validation, THE Server SHALL return an Error_Result whose message identifies the specific field name and the constraint that was violated, without executing any business logic.
-3. WHEN a geometry rule is violated (bed polygon extends outside the lot boundary, or bed polygon shares interior area with a Structure), THE Server SHALL return a warning string in the tool response that names the violated rule and is at most 200 characters, and WHEN the violated rule is the bed polygon extending outside the lot boundary, THE Server SHALL include in that warning the Lot_Boundary edge index with the greatest overshoot and the overshoot distance in metres rounded to 2 decimal places, truncating any other descriptive text so that the warning remains within 200 characters.
+3. WHEN a geometry rule is violated (bed polygon extends outside the lot boundary, bed polygon shares interior area with a Structure, or bed polygon shares interior area with an existing Bed), THE Server SHALL return a warning string in the tool response that names the violated rule and is at most 200 characters, and WHEN the violated rule is the bed polygon extending outside the lot boundary, THE Server SHALL include in that warning the Lot_Boundary edge index with the greatest overshoot and the overshoot distance in metres rounded to 2 decimal places, truncating any other descriptive text so that the warning remains within 200 characters.
 4. THE Server SHALL never return an empty response body or a response body that is neither an Error_Result nor a Success_Result for any tool call covered by these requirements.
-5. WHEN a tool call is rejected for any of the following reasons, THE Server SHALL return an Error_Result: validation error, design not found, corrupt or invalid Design file, duplicate bed name, bed-outside-lot-boundary warning, bed-structure-overlap warning, item not found, or write failure.
+5. WHEN a tool call is rejected for any of the following reasons, THE Server SHALL return an Error_Result: validation error, design not found, corrupt or invalid Design file, duplicate bed name, bed-outside-lot-boundary warning, bed-structure-overlap warning, bed-bed-overlap warning, item not found, or write failure.
 6. WHEN a tool call succeeds, THE Server SHALL return a Success_Result whose `structuredContent` contains the result object (for example the Design) and whose text content block contains the same result serialized as JSON.
 7. WHEN a geometry rule is violated and the Server returns a warning, THE Server SHALL return the warning text as the message of an Error_Result and SHALL leave the Design unchanged.
 8. THE Server SHALL NOT set `isError` to true on a Success_Result.
@@ -156,6 +159,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 8. THE Test_Suite SHALL include a property-based test using fast-check that verifies: for any string not matching the Design_ID_Pattern, including `../x`, `..\x`, absolute POSIX and Windows paths, drive-letter paths, and strings containing NUL bytes, each tool call and resource read that accepts a design ID is rejected with no filesystem access.
 9. THE Test_Suite SHALL include unit tests verifying that every rejection category listed in Requirement 8 criterion 5 yields an Error_Result and that every successful tool call yields a Success_Result containing both a text content block and `structuredContent`.
 10. THE Test_Suite SHALL include unit tests for `list_designs` covering: a success result listing the id, name, and postcode of several saved Designs; an empty list result when no Designs are saved; a corrupt or invalid Design file being skipped while valid Designs are still listed; the `readOnlyHint: true` and `idempotentHint: true` annotations being present on the tool; and no writes to the Data_Folder (verified with a filesystem spy or mock).
+11. THE Test_Suite SHALL include a unit test and a property-based test using fast-check that verify: for any existing Bed in a Design, `add_bed` rejects a new bed polygon that shares interior area with it, with a warning of at most 200 characters naming that Bed, and leaves the Design unchanged; and accepts a new bed polygon that only touches it along an edge or at a point.
 
 ### Requirement 11: Kiro Connection README
 

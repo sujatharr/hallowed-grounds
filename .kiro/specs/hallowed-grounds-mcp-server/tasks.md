@@ -208,6 +208,22 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - Add a bed outside the lot and confirm a rejected result with a clear warning that mentions the lot edge and the overshoot in metres
     - _Requirements: 3.1, 4.1, 5.1, 5.4, 8.3, 9.1, 11.2_
 
+- [x] 11. Reject beds that overlap existing beds
+  - [x] 11.1 Add the bed-overlap rule to `addBed`
+    - `src/messages.ts`: `bedOverlapWarning(name)` (`Bed overlaps bed "<name>"; bed not added.`, capped at 200 characters)
+    - `src/operations.ts`: after the structure-overlap check, reject with `bed_overlap` when `sharesInterior(polygon, bed.polygon)` is true for any existing bed, naming the first conflicting bed; beds that only touch along an edge or at a point are accepted
+    - _Requirements: 5.1, 5.7, 5.12, 8.3, 8.5_
+
+  - [x] 11.2 Write property test for bed overlap (`src/operations.bedoverlap.property.test.ts`)
+    - **Property 20: Beds that overlap an existing bed are rejected**
+    - fast-check: beds sharing area with an existing bed return `bed_overlap` with a warning of at most 200 characters and leave the design unchanged; beds touching only along an edge or at a corner are added
+    - **Validates: Requirements 5.7, 5.12, 8.3, 10.11**
+
+  - [x] 11.3 Write unit tests for bed overlap
+    - `src/operations.test.ts`: partial overlap and identical polygon rejected naming the bed, edge-only and corner-only touching accepted, structure overlap reported before bed overlap, long bed name keeps the warning within 200 characters
+    - `src/server.tools.test.ts`: `add_bed` returns an Error_Result naming the existing bed and leaves the stored design unchanged
+    - _Requirements: 5.12, 8.5, 10.1, 10.9, 10.11_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Tests without `*` (1.3, 2.3, 3.2, 4.3, 4.4, 4.5) and the manual verification task 10.1 are required.
@@ -228,7 +244,8 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     { "id": 5, "tasks": ["2.5", "7.2"] },
     { "id": 6, "tasks": ["7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9", "7.10", "8.1"] },
     { "id": 7, "tasks": ["7.11", "8.2"] },
-    { "id": 8, "tasks": ["10.1"] }
+    { "id": 8, "tasks": ["10.1", "11.1"] },
+    { "id": 9, "tasks": ["11.2", "11.3"] }
   ]
 }
 ```

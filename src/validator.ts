@@ -79,7 +79,7 @@ export function validateGetDesign(args: unknown): ValidationResult<{ designId: s
 
 export function validateCreateDesign(
   args: unknown,
-): ValidationResult<{ name: string; postcode: string; lotBoundary: Point[] }> {
+): ValidationResult<{ name: string; postcode: string; lotBoundary: Point[]; northAngle: number }> {
   // Any client-supplied `id` / `design_id` is ignored.
   const a = asRecord(args);
   if (typeof a.name !== 'string' || a.name.length === 0) {
@@ -89,7 +89,22 @@ export function validateCreateDesign(
   if (pcErr) return { ok: false, error: pcErr };
   const lot = checkPoints('lot_boundary', a.lot_boundary, 3, MAX_LOT_POINTS);
   if (!lot.ok) return lot;
-  return { ok: true, value: { name: a.name, postcode: a.postcode as string, lotBoundary: lot.value } };
+  let northAngle = 0;
+  if (a.northAngle !== undefined) {
+    if (
+      typeof a.northAngle !== 'number' ||
+      !Number.isFinite(a.northAngle) ||
+      a.northAngle < 0 ||
+      a.northAngle > 359
+    ) {
+      return fail('northAngle', 'Invalid northAngle: must be a number from 0 to 359');
+    }
+    northAngle = a.northAngle;
+  }
+  return {
+    ok: true,
+    value: { name: a.name, postcode: a.postcode as string, lotBoundary: lot.value, northAngle },
+  };
 }
 
 export function validateAddBed(

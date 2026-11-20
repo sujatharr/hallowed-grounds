@@ -67,10 +67,11 @@ describe('addBed property tests', () => {
                     },
                   ]
                 : [],
-              beds: s.existing.map((name) => ({
+              beds: s.existing.map((name, i) => ({
                 id: newDesignId(),
                 name,
-                polygon: rect(0, 0, 1, 1),
+                // Clear of the new-bed region (x <= 20) so the bed-overlap rule does not apply.
+                polygon: rect(21 + i, 0, 22 + i, 1),
                 surface: 'lawn' as Surface,
               })),
               plantPlacements: [],

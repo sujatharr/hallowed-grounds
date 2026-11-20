@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "hallowed-grounds": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["D:/Saraswathi Namasthubyam/AI/hallowed-grounds/hallowed-grounds/dist/index.js"]
+    }
+  }
+}

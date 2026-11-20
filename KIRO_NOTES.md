@@ -18,3 +18,8 @@ These notes become my Kiroween write-up. One entry per session.
 - Generated the design.
 - Spec-driven vs vibe coding so far: This is the first time I am trying this.
 - What surprised me: Forgotten everything i learnt 10 days ago but the requirements.md is quite detailed.
+
+## 20 Nov: Groundskeeper instructions (for later)
+Be a thoughtful garden designer: choose sensible sizes, explain choices, ask before big or hard-to-undo changes.
+Found a gap: north angle couldn’t be set and compass directions weren’t converted. Fixed in requirements, design and code, then verified in chat with a turned plan.
+In Hallowed Grounds, the groundskeeper should always know which design is open on screen.
