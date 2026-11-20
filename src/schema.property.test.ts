@@ -11,7 +11,7 @@ const NUM_RUNS = 100;
 const coord = fc.double({ min: -1000, max: 1000, noNaN: true });
 const point: fc.Arbitrary<Point> = fc.tuple(coord, coord);
 const polygon = fc.array(point, { minLength: 3, maxLength: 8 });
-const surface = fc.constantFrom('lawn', 'mulch', 'gravel');
+const surface = fc.constantFrom('mulch', 'gravel');
 const structureType = fc.constantFrom('house', 'shed', 'fence');
 const postcode = fc.stringMatching(/^[0-9]{4}$/);
 const northAngle = fc.double({ min: 0, max: 359, noNaN: true });
@@ -116,7 +116,7 @@ describe('Feature: hallowed-grounds-mcp-server, Property 2: Schema accepts exact
   });
 
   it('rejects surface and structure type values outside the allowed sets', () => {
-    const bad = fc.string().filter((s) => !['lawn', 'mulch', 'gravel', 'house', 'shed', 'fence'].includes(s));
+    const bad = fc.string().filter((s) => !['mulch', 'gravel', 'house', 'shed', 'fence'].includes(s));
     fc.assert(
       fc.property(validDesign, bad, (d, v) => {
         return (

@@ -13,7 +13,7 @@ const nonFinite = fc.constantFrom(NaN, Infinity, -Infinity);
 const validPostcode = fc.stringMatching(/^[0-9]{4}$/);
 const validName = fc.string({ minLength: 1, maxLength: 100 });
 const validPoints = (min: number, max: number) => fc.array(point, { minLength: min, maxLength: max });
-const surface = fc.constantFrom('lawn', 'mulch', 'gravel');
+const surface = fc.constantFrom('mulch', 'gravel');
 
 const validCreate = fc.record({
   name: validName,
@@ -150,8 +150,8 @@ describe('Feature: hallowed-grounds-mcp-server, Property 7: Invalid input is rej
 
   it('rejects a surface outside the allowed set', () => {
     const badSurface = fc.oneof(
-      fc.string().filter((s) => !['lawn', 'mulch', 'gravel'].includes(s)),
-      fc.constantFrom('LAWN', 'Lawn ', 'paving'),
+      fc.string().filter((s) => !['mulch', 'gravel'].includes(s)),
+      fc.constantFrom('lawn', 'LAWN', 'Lawn ', 'paving'),
     );
     fc.assert(
       fc.property(validBed, badSurface, (v, s) => {

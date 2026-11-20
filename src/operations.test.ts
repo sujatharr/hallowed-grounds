@@ -27,20 +27,20 @@ const NEW_ID = '44444444-4444-4444-8444-444444444444';
 
 describe('addBed rule order and warnings', () => {
   it('returns duplicate_name when the name is a duplicate and the polygon is outside the lot', () => {
-    const r = addBed(baseDesign(), { name: 'Herbs', polygon: rect(30, 30, 32, 32), surface: 'lawn' }, NEW_ID);
+    const r = addBed(baseDesign(), { name: 'Herbs', polygon: rect(30, 30, 32, 32), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.kind).toBe('duplicate_name');
   });
 
   it('returns outside_lot when the polygon is outside the lot and overlaps a structure', () => {
     // Covers the shed and extends past the top edge (y=15).
-    const r = addBed(baseDesign(), { name: 'Big', polygon: rect(7, 4, 13, 16), surface: 'lawn' }, NEW_ID);
+    const r = addBed(baseDesign(), { name: 'Big', polygon: rect(7, 4, 13, 16), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.kind).toBe('outside_lot');
   });
 
   it('returns structure_overlap naming the structure when inside the lot and overlapping it', () => {
-    const r = addBed(baseDesign(), { name: 'Over', polygon: rect(9, 6, 11, 8), surface: 'lawn' }, NEW_ID);
+    const r = addBed(baseDesign(), { name: 'Over', polygon: rect(9, 6, 11, 8), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.kind).toBe('structure_overlap');
@@ -49,7 +49,7 @@ describe('addBed rule order and warnings', () => {
   });
 
   it('names edge 2 and 1.25 m for a bed overshooting the top edge of a 20x15 lot', () => {
-    const r = addBed(baseDesign(), { name: 'Top', polygon: rect(2, 12, 6, 16.25), surface: 'lawn' }, NEW_ID);
+    const r = addBed(baseDesign(), { name: 'Top', polygon: rect(2, 12, 6, 16.25), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.kind).toBe('outside_lot');
@@ -60,7 +60,7 @@ describe('addBed rule order and warnings', () => {
 
   it('names edge 2 when two edges are crossed and edge 2 has the greater overshoot', () => {
     // Overshoots the right edge (1) by 0.5 and the top edge (2) by 1.25.
-    const r = addBed(baseDesign(), { name: 'Corner', polygon: rect(16, 12, 20.5, 16.25), surface: 'lawn' }, NEW_ID);
+    const r = addBed(baseDesign(), { name: 'Corner', polygon: rect(16, 12, 20.5, 16.25), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.kind).toBe('outside_lot');
@@ -73,7 +73,7 @@ describe('addBed rule order and warnings', () => {
   it('adds a valid bed without mutating the input design', () => {
     const d = baseDesign();
     const before = structuredClone(d);
-    const r = addBed(d, { name: 'Lawn', polygon: rect(14, 2, 18, 6), surface: 'lawn' }, NEW_ID);
+    const r = addBed(d, { name: 'Veg', polygon: rect(14, 2, 18, 6), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(true);
     if (r.ok) expect(r.design.beds.map((b) => b.id)).toEqual([before.beds[0]!.id, NEW_ID]);
     expect(d).toEqual(before);
@@ -93,7 +93,7 @@ describe('addBed bed overlap', () => {
   it('rejects a bed that shares area with an existing bed, naming it', () => {
     const d = baseDesign();
     const before = structuredClone(d);
-    const r = addBed(d, { name: 'Over', polygon: rect(2, 2, 4, 4), surface: 'lawn' }, NEW_ID);
+    const r = addBed(d, { name: 'Over', polygon: rect(2, 2, 4, 4), surface: 'mulch' }, NEW_ID);
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.kind).toBe('bed_overlap');
@@ -104,28 +104,28 @@ describe('addBed bed overlap', () => {
   });
 
   it('rejects an identical polygon', () => {
-    const r = addBed(baseDesign(), { name: 'Same', polygon: rect(1, 1, 3, 3), surface: 'lawn' }, NEW_ID);
+    const r = addBed(baseDesign(), { name: 'Same', polygon: rect(1, 1, 3, 3), surface: 'mulch' }, NEW_ID);
     expect(!r.ok && r.kind).toBe('bed_overlap');
   });
 
   it('accepts a bed that only shares an edge or a corner with an existing bed', () => {
-    const edge = addBed(baseDesign(), { name: 'Edge', polygon: rect(3, 1, 5, 3), surface: 'lawn' }, NEW_ID);
+    const edge = addBed(baseDesign(), { name: 'Edge', polygon: rect(3, 1, 5, 3), surface: 'mulch' }, NEW_ID);
     expect(edge.ok).toBe(true);
-    const corner = addBed(baseDesign(), { name: 'Corner', polygon: rect(3, 3, 5, 5), surface: 'lawn' }, NEW_ID);
+    const corner = addBed(baseDesign(), { name: 'Corner', polygon: rect(3, 3, 5, 5), surface: 'mulch' }, NEW_ID);
     expect(corner.ok).toBe(true);
   });
 
   it('reports structure overlap before bed overlap', () => {
     const d = baseDesign();
-    d.beds.push({ id: '55555555-5555-4555-8555-555555555555', name: 'Near shed', polygon: rect(12, 5, 14, 9), surface: 'lawn' });
-    const r = addBed(d, { name: 'Both', polygon: rect(11, 6, 13, 8), surface: 'lawn' }, NEW_ID);
+    d.beds.push({ id: '55555555-5555-4555-8555-555555555555', name: 'Near shed', polygon: rect(12, 5, 14, 9), surface: 'mulch' });
+    const r = addBed(d, { name: 'Both', polygon: rect(11, 6, 13, 8), surface: 'mulch' }, NEW_ID);
     expect(!r.ok && r.kind).toBe('structure_overlap');
   });
 
   it('truncates a long bed name so the warning stays within 200 characters', () => {
     const d = baseDesign();
     d.beds[0]!.name = 'H'.repeat(100);
-    const r = addBed(d, { name: 'Over', polygon: rect(2, 2, 4, 4), surface: 'lawn' }, NEW_ID);
+    const r = addBed(d, { name: 'Over', polygon: rect(2, 2, 4, 4), surface: 'mulch' }, NEW_ID);
     expect(!r.ok && r.message.length).toBeLessThanOrEqual(200);
   });
 });

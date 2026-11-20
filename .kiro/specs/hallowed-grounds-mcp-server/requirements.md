@@ -10,7 +10,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 - **Design**: The top-level yard design entity containing a lot, structures, beds, and plant placements.
 - **Lot_Boundary**: A polygon defined as an ordered list of (x, y) points in metres representing the outer boundary of the yard.
 - **Structure**: A named polygon (house, shed, or fence) placed inside or on the lot representing built elements that beds cannot overlap.
-- **Bed**: A named planting area defined as a polygon in metres with a surface type (lawn, mulch, or gravel).
+- **Bed**: A named planting area defined as a polygon in metres with a surface type (mulch or gravel). Any area of the lot not covered by a Bed or a Structure is lawn; lawn is not a Bed surface.
 - **Plant_Placement**: A record linking a plant species ID to a position (x, y in metres) inside a bed, with a mature spread radius in metres.
 - **Item**: A collective term for a Bed or Plant_Placement, both of which can be removed by item ID.
 - **Data_Folder**: The local filesystem directory where Design JSON files are stored, one file per design.
@@ -31,7 +31,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 #### Acceptance Criteria
 
 1. THE Server SHALL represent each Design with a unique string ID, a name, a Postcode, a North_Angle in decimal degrees (0–359 inclusive), a Lot_Boundary polygon (list of at least three (x, y) points in metres), zero or more Structures, zero or more Beds, and zero or more Plant_Placements.
-2. THE Server SHALL represent each Bed with a unique string ID, a name, a polygon (list of at least three (x, y) points in metres), and a surface type of exactly one of: `lawn`, `mulch`, or `gravel`.
+2. THE Server SHALL represent each Bed with a unique string ID, a name, a polygon (list of at least three (x, y) points in metres), and a surface type of exactly one of: `mulch` or `gravel`.
 3. THE Server SHALL represent each Plant_Placement with a unique string ID, a plant species ID string, a bed ID string that references an existing Bed within the same Design, a position (x, y) in metres, and a mature spread in metres in the range 0.01 to 150 inclusive.
 4. THE Server SHALL represent each Structure with a unique string ID, a name, a type of exactly one of: `house`, `shed`, or `fence`, and a polygon (list of at least three (x, y) points in metres).
 5. THE Server SHALL generate all IDs using a collision-resistant algorithm (such as UUID v4) to ensure uniqueness across designs.
@@ -80,8 +80,8 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 #### Acceptance Criteria
 
-1. WHEN `add_bed` is called with a `design_id` corresponding to an existing Design, a non-empty `name` of 1–100 characters that is unique within the Design, a `polygon` of 3–1000 (x, y) points, a `surface` of `lawn`, `mulch`, or `gravel`, and the polygon is entirely within or touching the boundary of the Lot_Boundary and does not share interior area with any Structure or any existing Bed in the Design, THE Server SHALL add the Bed to the Design, persist the updated Design, and return the updated Design object.
-2. IF `surface` is not one of `lawn`, `mulch`, or `gravel`, THEN THE Validator SHALL return a validation error naming the `surface` field and listing the accepted values.
+1. WHEN `add_bed` is called with a `design_id` corresponding to an existing Design, a non-empty `name` of 1–100 characters that is unique within the Design, a `polygon` of 3–1000 (x, y) points, a `surface` of `mulch` or `gravel`, and the polygon is entirely within or touching the boundary of the Lot_Boundary and does not share interior area with any Structure or any existing Bed in the Design, THE Server SHALL add the Bed to the Design, persist the updated Design, and return the updated Design object.
+2. IF `surface` is not one of `mulch` or `gravel` (including the value `lawn`), THEN THE Validator SHALL return a validation error naming the `surface` field and listing the accepted values.
 3. IF the bed `polygon` contains fewer than three or more than 1000 (x, y) points, THEN THE Validator SHALL return a validation error stating the required polygon point count range of 3 to 1000.
 4. IF the bed polygon is not entirely within or touching the boundary of the Lot_Boundary, THEN THE Server SHALL return a warning message of at most 200 characters stating that the bed extends outside the lot boundary, naming the Lot_Boundary edge with the greatest overshoot by its zero-based edge index (for example "lot edge 2") and stating the overshoot distance in metres rounded to 2 decimal places, without adding the Bed to the Design.
 5. IF the bed polygon shares interior area with any Structure polygon, THEN THE Server SHALL return a warning message identifying the name of the conflicting Structure, without adding the Bed to the Design.

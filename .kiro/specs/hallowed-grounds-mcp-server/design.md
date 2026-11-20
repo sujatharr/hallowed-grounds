@@ -130,7 +130,7 @@ Runtime: Node 20+, ESM, `vitest` for tests, `fast-check` for property tests.
 
 ```ts
 type Point = [number, number];             // metres
-type Surface = 'lawn' | 'mulch' | 'gravel';
+type Surface = 'mulch' | 'gravel';       // areas without a bed are lawn
 type StructureType = 'house' | 'shed' | 'fence';
 
 interface Bed { id: string; name: string; polygon: Point[]; surface: Surface }
@@ -189,7 +189,7 @@ validateRemoveItem(args: unknown): ValidationResult<{ designId: string; itemId: 
 | `northAngle` (`create_design`, optional) | absent means 0; otherwise a finite number from 0 to 359 inclusive (not a string, not null); error names `northAngle` |
 | `lot_boundary` | array of 3 to 10,000 points, each a pair of finite numbers; invalid point reported by index (e.g. `lot_boundary[3]`) |
 | `polygon` | array of 3 to 1000 points, each a pair of finite numbers |
-| `surface` | one of `lawn`, `mulch`, `gravel`; message lists accepted values |
+| `surface` | one of `mulch`, `gravel` (`lawn` is rejected: areas without beds are lawn); message lists accepted values |
 
 The SDK-level zod input schema is kept deliberately permissive (`z.unknown()` per field) so malformed input reaches the Validator and comes back as an Error_Result naming the field, rather than as a generic protocol error. Output is described with an `outputSchema` (see Tool result format).
 
@@ -302,6 +302,7 @@ interface DesignSummary { id: string; name: string; postcode: string }
 - `polygon`: bed outline in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up (page directions, not compass directions).
 - Compass directions: left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's `northAngle` (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.
 - `create_design` accepts an optional `northAngle` (0 to 359, default 0), described as degrees clockwise from the top of the plan to true north.
+- Lawn: the tool and `surface` descriptions say that areas of the lot without a bed are lawn, so the client does not add lawn beds.
 - `design_id`, `name` and `surface` carry one-line descriptions of the same constraints the Validator enforces.
 
 `list_designs` details (Requirement 13):
@@ -351,7 +352,7 @@ One file per design, `data/{design_id}.json`, containing the `Design` object abo
 - Design `id`: string matching `DESIGN_ID_PATTERN`; `name`: non-empty string; `postcode`: `/^[0-9]{4}$/`; `northAngle`: number from 0 to 359.
 - `lotBoundary`: 3 or more finite point pairs.
 - `structures[]`: `id`, `name`, `type` in `house|shed|fence`, `polygon` of 3 or more points.
-- `beds[]`: `id`, `name`, `polygon` of 3 or more points, `surface` in `lawn|mulch|gravel`.
+- `beds[]`: `id`, `name`, `polygon` of 3 or more points, `surface` in `mulch|gravel`. A stored bed with any other surface, including `lawn`, makes the file corrupt.
 - `plantPlacements[]`: `id`, `plantId`, `bedId`, `position` point, `spread` from 0.01 to 150 inclusive. A placement whose `bedId` is not in `beds` fails validation.
 - ID uniqueness across structures, beds, and placements is checked after parsing.
 

@@ -23,3 +23,15 @@ These notes become my Kiroween write-up. One entry per session.
 Be a thoughtful garden designer: choose sensible sizes, explain choices, ask before big or hard-to-undo changes.
 Found a gap: north angle couldn’t be set and compass directions weren’t converted. Fixed in requirements, design and code, then verified in chat with a turned plan.
 In Hallowed Grounds, the groundskeeper should always know which design is open on screen.
+
+## 20 Nov: Building and testing the MCP server
+- Reviewed tasks.md; asked Kiro to add required test tasks and a final hands-on check.
+- Ran all tasks; read types.ts, ids.ts, log.ts and response.ts to understand them.
+- Connected the server to Kiro and tested through chat: created designs, added beds,
+  and confirmed a bed 1 m past the boundary is rejected with "1.00 m past lot edge 0".
+- Gaps I found by testing, each fixed through the spec (requirements → design → code):
+  - North angle couldn't be set, and compass directions weren't converted to the page.
+  - Beds could overlap other beds; now rejected, naming the existing bed.
+  - Lawn removed as a bed surface; anything that isn't a bed is lawn.
+- Learned: Kiro's agent reads my spec and code, so it can explain gaps like it identified the bed was overlapping and probably shouldn't; my future
+  groundskeeper will only see tool descriptions and results.

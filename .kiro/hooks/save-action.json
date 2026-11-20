@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Save Action",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "npm test"
+      },
+      "description": "When a TypeScript file in src/ or test/ is saved, run npm test.\nIf tests fail, explain which test failed and why, and suggest a fix.\nDon't change any files without asking me.",
+      "matcher": ".*\\.ts$",
+      "enabled": true
+    }
+  ]
+}

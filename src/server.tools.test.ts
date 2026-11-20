@@ -31,7 +31,7 @@ const seed: Design = {
   structures: [
     { id: STRUCTURE_ID, name: 'Shed', type: 'shed', polygon: square(10, 10, 4) as Design['lotBoundary'] },
   ],
-  beds: [{ id: BED_ID, name: 'Existing', polygon: square(1, 1, 2) as Design['lotBoundary'], surface: 'lawn' }],
+  beds: [{ id: BED_ID, name: 'Existing', polygon: square(1, 1, 2) as Design['lotBoundary'], surface: 'mulch' }],
   plantPlacements: [{ id: PLACEMENT_ID, plantId: 'basil', bedId: BED_ID, position: [2, 2], spread: 0.5 }],
 };
 
@@ -151,7 +151,8 @@ describe('add_bed', () => {
 
   it('rejects invalid surface, polygon size, name and design_id', async () => {
     const before = await stored();
-    expectError(await call('add_bed', { ...validBed, surface: 'sand' }), /surface.*lawn, mulch, gravel/);
+    expectError(await call('add_bed', { ...validBed, surface: 'sand' }), /surface.*mulch, gravel/);
+    expectError(await call('add_bed', { ...validBed, surface: 'lawn' }), /surface.*mulch, gravel/);
     expectError(await call('add_bed', { ...validBed, polygon: [[0, 0], [1, 1]] }), /polygon.*3 to 1000/);
     expectError(await call('add_bed', { ...validBed, name: '' }), /name.*1 to 100/);
     expectError(await call('add_bed', { ...validBed, name: 'x'.repeat(101) }), /name.*1 to 100/);

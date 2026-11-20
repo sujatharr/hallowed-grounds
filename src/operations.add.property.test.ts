@@ -15,7 +15,7 @@ const rect = (x1: number, y1: number, x2: number, y2: number): Point[] => [
   [x1, y2],
 ];
 
-const surface = fc.constantFrom<Surface>('lawn', 'mulch', 'gravel');
+const surface = fc.constantFrom<Surface>('mulch', 'gravel');
 
 // Lot is [0,W]x[0,H]. A structure occupies x in [20,W] (when present), so
 // beds in x in [0,20] never share interior area with it (touching is allowed).
@@ -72,7 +72,7 @@ describe('addBed property tests', () => {
                 name,
                 // Clear of the new-bed region (x <= 20) so the bed-overlap rule does not apply.
                 polygon: rect(21 + i, 0, 22 + i, 1),
-                surface: 'lawn' as Surface,
+                surface: 'mulch' as Surface,
               })),
               plantPlacements: [],
             };

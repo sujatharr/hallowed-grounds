@@ -9,7 +9,7 @@ export const PolygonSchema = z.array(PointSchema).min(3);
 
 const IdSchema = z.string().min(1);
 
-export const SurfaceSchema = z.enum(['lawn', 'mulch', 'gravel']);
+export const SurfaceSchema = z.enum(['mulch', 'gravel']);
 export const StructureTypeSchema = z.enum(['house', 'shed', 'fence']);
 
 export const BedSchema = z.object({

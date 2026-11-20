@@ -101,7 +101,7 @@ const bed = {
     [3, 1],
     [3, 3],
   ],
-  surface: 'lawn',
+  surface: 'mulch',
 };
 
 const callArb = invalidIdArb.chain((id) =>

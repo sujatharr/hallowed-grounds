@@ -11,7 +11,7 @@ const rect = (x1: number, y1: number, x2: number, y2: number): Point[] => [
   [x1, y2],
 ];
 
-const surface = fc.constantFrom<Surface>('lawn', 'mulch', 'gravel');
+const surface = fc.constantFrom<Surface>('mulch', 'gravel');
 
 const makeDesign = (w: number, h: number, structureName: string, withStructure: boolean): Design => ({
   id: newDesignId(),
@@ -22,7 +22,7 @@ const makeDesign = (w: number, h: number, structureName: string, withStructure: 
   structures: withStructure
     ? [{ id: newDesignId(), name: structureName, type: 'shed', polygon: rect(10, 0, 20, h) }]
     : [],
-  beds: [{ id: newDesignId(), name: 'Existing', polygon: rect(0, 0, 1, 1), surface: 'lawn' }],
+  beds: [{ id: newDesignId(), name: 'Existing', polygon: rect(0, 0, 1, 1), surface: 'mulch' }],
   plantPlacements: [],
 });
 

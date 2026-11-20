@@ -46,7 +46,7 @@ const designArb: fc.Arbitrary<Design> = fc
       { maxLength: 3 },
     ),
     beds: fc.array(
-      fc.record({ name: text, polygon, surface: fc.constantFrom('lawn', 'mulch', 'gravel' as const) }),
+      fc.record({ name: text, polygon, surface: fc.constantFrom('mulch', 'gravel' as const) }),
       { maxLength: 3 },
     ),
     placements: fc.array(

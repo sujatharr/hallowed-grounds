@@ -105,7 +105,7 @@ const polygonArb = fc.oneof(
   fc.constantFrom<unknown>(undefined, 'x', 3),
 );
 const surfaceArb = fc.oneof(
-  fc.constantFrom('lawn', 'mulch', 'gravel', 'sand'),
+  fc.constantFrom('mulch', 'gravel', 'lawn', 'sand'),
   fc.constantFrom<unknown>(undefined, 1),
 );
 const itemIdArb = fc.oneof(

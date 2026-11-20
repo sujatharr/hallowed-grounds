@@ -57,7 +57,7 @@ describe('addBed bed overlap property tests', () => {
           const y = e.ey - h + 0.5 + fy * (e.eh + h - 1);
           const d = designWith(e);
           const before = structuredClone(d);
-          const r = addBed(d, { name: `${e.name}-new`, polygon: rect(x, y, x + w, y + h), surface: 'lawn' }, NEW_ID);
+          const r = addBed(d, { name: `${e.name}-new`, polygon: rect(x, y, x + w, y + h), surface: 'mulch' }, NEW_ID);
           expect(r.ok).toBe(false);
           if (r.ok) return;
           expect(r.kind).toBe('bed_overlap');
@@ -104,7 +104,7 @@ describe('addBed bed overlap property tests', () => {
               y = e.ey + e.eh;
           }
           const d = designWith(e);
-          const r = addBed(d, { name: `${e.name}-new`, polygon: rect(x, y, x + w, y + h), surface: 'lawn' }, NEW_ID);
+          const r = addBed(d, { name: `${e.name}-new`, polygon: rect(x, y, x + w, y + h), surface: 'mulch' }, NEW_ID);
           expect(r.ok).toBe(true);
           if (r.ok) expect(r.design.beds).toHaveLength(2);
         },

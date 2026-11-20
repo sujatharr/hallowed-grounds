@@ -41,7 +41,7 @@ const addBedInput = {
     .describe(
       "Bed outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass.",
     ),
-  surface: z.unknown().describe('Bed surface: lawn, mulch or gravel.'),
+  surface: z.unknown().describe('Bed surface: mulch or gravel. Areas without beds are lawn.'),
 };
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 
@@ -132,7 +132,7 @@ export function createServer(store: DesignStore): McpServer {
     'add_bed',
     {
       description:
-        "Add a garden bed (polygon of [x, y] points in metres, surface lawn|mulch|gravel) to a design. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.",
+        "Add a garden bed (polygon of [x, y] points in metres, surface mulch|gravel) to a design. Areas of the lot without a bed are lawn, so do not add a bed for lawn. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.",
       inputSchema: addBedInput,
       outputSchema: designOutput,
     },

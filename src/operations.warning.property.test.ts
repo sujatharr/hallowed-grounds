@@ -67,7 +67,7 @@ describe('containment warning property tests', () => {
 
             const { design, polygon, edgeMap } = build(d.w, d.h, cents, d.reverse);
             const before = structuredClone(design);
-            const result = addBed(design, { name: 'Bed', polygon, surface: 'lawn' }, newDesignId());
+            const result = addBed(design, { name: 'Bed', polygon, surface: 'mulch' }, newDesignId());
 
             expect(result.ok).toBe(false);
             if (result.ok) return;
@@ -94,7 +94,7 @@ describe('containment warning property tests', () => {
         fc.property(dims, centsArb, (d, c) => {
           // Bottom (edge 0) and left (edge 3) overshoot by the same amount.
           const { design, polygon, edgeMap } = build(d.w, d.h, [c, null, null, c], d.reverse);
-          const result = addBed(design, { name: 'Bed', polygon, surface: 'lawn' }, newDesignId());
+          const result = addBed(design, { name: 'Bed', polygon, surface: 'mulch' }, newDesignId());
           expect(result.ok).toBe(false);
           if (result.ok) return;
           const expectedIndex = Math.min(edgeMap[0]!, edgeMap[3]!);

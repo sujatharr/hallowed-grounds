@@ -31,7 +31,7 @@ const validBedFields = {
     [1, 0],
     [1, 1],
   ],
-  surface: 'lawn',
+  surface: 'mulch',
 };
 
 describe('Feature: hallowed-grounds-mcp-server, Property 5: Blank or non-string IDs are rejected', () => {

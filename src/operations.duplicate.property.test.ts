@@ -10,7 +10,7 @@ const rect = (x1: number, y1: number, x2: number, y2: number): Point[] => [
   [x1, y2],
 ];
 
-const surface = fc.constantFrom<Surface>('lawn', 'mulch', 'gravel');
+const surface = fc.constantFrom<Surface>('mulch', 'gravel');
 
 const scenario = fc.record({
   w: fc.integer({ min: 5, max: 60 }),

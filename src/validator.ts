@@ -11,7 +11,7 @@ export type ValidationResult<T> =
   | { ok: false; error: ValidationError };
 
 const POSTCODE_PATTERN = /^[0-9]{4}$/;
-const SURFACES: readonly Surface[] = ['lawn', 'mulch', 'gravel'];
+const SURFACES: readonly Surface[] = ['mulch', 'gravel'];
 const MAX_LOT_POINTS = 10_000;
 const MAX_BED_POINTS = 1000;
 const MAX_BED_NAME = 100;

@@ -14,7 +14,7 @@ const designArb = fc
     bedCount: fc.integer({ min: 1, max: 6 }),
     placementRefs: fc.array(fc.nat({ max: 5 }), { maxLength: 20 }),
     target: fc.nat({ max: 5 }),
-    surface: fc.constantFrom('lawn', 'mulch', 'gravel' as const),
+    surface: fc.constantFrom('mulch', 'gravel' as const),
   })
   .map(({ bedCount, placementRefs, target, surface }) => {
     const beds: Bed[] = Array.from({ length: bedCount }, (_, i) => ({
@@ -81,7 +81,7 @@ describe('removeItem bed cascade', () => {
       position: [0, 0],
       spread: 1,
     });
-    const bed = (id: string): Bed => ({ id, name: id, polygon: [[0, 0], [1, 0], [1, 1]], surface: 'lawn' });
+    const bed = (id: string): Bed => ({ id, name: id, polygon: [[0, 0], [1, 0], [1, 1]], surface: 'mulch' });
     const design: Design = {
       id: 'd',
       name: 'D',

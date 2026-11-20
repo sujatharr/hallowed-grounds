@@ -37,7 +37,7 @@ The server uses stdio transport. Kiro (the MCP client) launches the server as a 
 | --- | --- |
 | `get_design` | Returns a full design (lot, structures, beds, plant placements) by design ID. |
 | `create_design` | Creates a new empty design from a name, a four-digit Australian postcode and a lot boundary in metres. |
-| `add_bed` | Adds a named bed (lawn, mulch or gravel) to a design, rejecting beds outside the lot or overlapping a structure or another bed. |
+| `add_bed` | Adds a named bed (mulch or gravel) to a design; areas without beds are lawn. It rejects beds outside the lot or overlapping a structure or another bed. |
 | `remove_item` | Removes a bed (and its plant placements) or a single plant placement from a design by item ID. |
 | `list_designs` | Lists the ID, name and postcode of every saved design. |
 

@@ -224,6 +224,13 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - `src/server.tools.test.ts`: `add_bed` returns an Error_Result naming the existing bed and leaves the stored design unchanged
     - _Requirements: 5.12, 8.5, 10.1, 10.9, 10.11_
 
+- [x] 12. Remove lawn as a bed surface
+  - [x] 12.1 Restrict bed surfaces to mulch and gravel
+    - `Surface` type, stored-design schema and Validator accept only `mulch` and `gravel`; `lawn` is rejected naming the `surface` field
+    - `add_bed` tool and `surface` descriptions state that areas of the lot without a bed are lawn
+    - Test fixtures use `mulch`; `src/surface.test.ts` covers accepted surfaces, `lawn` rejected by the Validator, and a stored bed with `lawn` failing the schema
+    - _Requirements: 1.2, 5.1, 5.2_
+
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP. Tests without `*` (1.3, 2.3, 3.2, 4.3, 4.4, 4.5) and the manual verification task 10.1 are required.
@@ -245,7 +252,7 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     { "id": 6, "tasks": ["7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9", "7.10", "8.1"] },
     { "id": 7, "tasks": ["7.11", "8.2"] },
     { "id": 8, "tasks": ["10.1", "11.1"] },
-    { "id": 9, "tasks": ["11.2", "11.3"] }
+    { "id": 9, "tasks": ["11.2", "11.3", "12.1"] }
   ]
 }
 ```

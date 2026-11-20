@@ -1,5 +1,5 @@
 export type Point = [number, number]; // metres
-export type Surface = 'lawn' | 'mulch' | 'gravel';
+export type Surface = 'mulch' | 'gravel'; // areas of the lot without a bed are lawn
 export type StructureType = 'house' | 'shed' | 'fence';
 
 export interface Bed {

@@ -39,7 +39,7 @@ describe('generated ID uniqueness property tests', () => {
                     [x * 5 + 4, y * 5 + 4],
                     [x * 5, y * 5 + 4],
                   ],
-                  surface: 'lawn',
+                  surface: 'mulch',
                 },
                 newDesignId(),
               );
