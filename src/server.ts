@@ -18,7 +18,9 @@ import type { Design } from './types.js';
 
 /** MCP resource-not-found JSON-RPC error code. */
 const RESOURCE_NOT_FOUND = -32002;
-const NOT_FOUND_MESSAGE = 'No design with the given design_id exists.';
+/** Machine-readable code prefix; clients (e.g. the backend) detect not-found by it. */
+export const NOT_FOUND_PREFIX = 'NOT_FOUND:';
+const NOT_FOUND_MESSAGE = NOT_FOUND_PREFIX + ' No design with the given design_id exists.';
 const CORRUPT_MESSAGE = 'The stored design file is corrupt or invalid.';
 
 // Permissive inputs: malformed values reach the Validator and come back as

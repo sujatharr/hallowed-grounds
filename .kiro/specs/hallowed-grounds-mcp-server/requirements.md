@@ -49,7 +49,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 4. IF a write to the Data_Folder fails, THEN THE Server SHALL return an error response containing a human-readable description of the failure.
 5. WHEN the Server reads a Design from disk, THE Server SHALL parse the JSON and validate it against the Design schema before returning the Design.
 6. IF the JSON file for a requested Design fails to parse or fails Design schema validation, THEN THE Server SHALL return an error response indicating the file is corrupt or invalid without modifying the file.
-7. IF the JSON file for a requested Design does not exist or cannot be read, THEN THE Server SHALL return an error response indicating the Design was not found.
+7. IF the JSON file for a requested Design does not exist or cannot be read, THEN THE Server SHALL return an error response indicating the Design was not found, using the message `NOT_FOUND: No design with the given design_id exists.` for tool calls.
 
 ### Requirement 3: `get_design` Tool
 
@@ -59,7 +59,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 1. WHEN `get_design` is called with a valid `design_id`, THE Server SHALL return a JSON object containing the Design's id, name, postcode, northAngle, lotBoundary, structures, beds, and plantPlacements fields.
 2. IF `design_id` is missing, not a string, or a string containing only whitespace, THEN THE Validator SHALL return a validation error indicating the missing or invalid field.
-3. IF no Design file exists for the given `design_id`, THEN THE Server SHALL return an error response indicating the design was not found.
+3. IF no Design file exists for the given `design_id`, THEN THE Server SHALL return an Error_Result whose text is `NOT_FOUND: No design with the given design_id exists.` (the code `NOT_FOUND:`, a space, then the message).
 
 ### Requirement 4: `create_design` Tool
 
@@ -85,7 +85,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 3. IF the bed `polygon` contains fewer than three or more than 1000 (x, y) points, THEN THE Validator SHALL return a validation error stating the required polygon point count range of 3 to 1000.
 4. IF the bed polygon is not entirely within or touching the boundary of the Lot_Boundary, THEN THE Server SHALL return a warning message of at most 200 characters stating that the bed extends outside the lot boundary, naming the Lot_Boundary edge with the greatest overshoot by its zero-based edge index (for example "lot edge 2") and stating the overshoot distance in metres rounded to 2 decimal places, without adding the Bed to the Design.
 5. IF the bed polygon shares interior area with any Structure polygon, THEN THE Server SHALL return a warning message identifying the name of the conflicting Structure, without adding the Bed to the Design.
-6. IF `design_id` does not correspond to an existing Design, THEN THE Server SHALL return an error indicating the design was not found.
+6. IF `design_id` does not correspond to an existing Design, THEN THE Server SHALL return an Error_Result whose text is `NOT_FOUND: No design with the given design_id exists.`
 7. THE Geometry_Engine SHALL determine containment and overlap using closed-polygon semantics (first point equals last point semantically), where containment requires all points and edges of the bed polygon to lie within or on the boundary of the Lot_Boundary, and overlap is defined as a non-zero shared interior area between the bed polygon and a Structure polygon or an existing Bed polygon. Polygons that only touch along an edge or at a point do not overlap.
 8. IF the `name` is empty or exceeds 100 characters, THEN THE Validator SHALL return a validation error naming the `name` field and stating the required length of 1 to 100 characters.
 9. IF the bed `name` is identical to the name of an existing Bed within the same Design, THEN THE Server SHALL return an error indicating that a bed with that name already exists in the Design, without adding the Bed.
@@ -101,7 +101,7 @@ Hallowed Grounds MCP Server is a TypeScript MCP (Model Context Protocol) server 
 
 1. WHEN `remove_item` is called with a valid `design_id` and `item_id` that matches a Bed in the Design, THE Server SHALL atomically remove that Bed and all Plant_Placements whose `bed_id` matches the removed Bed's ID, persist the updated Design, and return the updated Design object.
 2. WHEN `remove_item` is called with a valid `design_id` and `item_id` that matches a Plant_Placement in the Design, THE Server SHALL remove that Plant_Placement, persist the updated Design, and return the updated Design object.
-3. IF `design_id` does not correspond to an existing Design, THEN THE Server SHALL return an error indicating the design was not found, regardless of the value of `item_id`.
+3. IF `design_id` does not correspond to an existing Design, THEN THE Server SHALL return an Error_Result whose text is `NOT_FOUND: No design with the given design_id exists.`, regardless of the value of `item_id`.
 4. IF the Design exists but `item_id` does not match any Bed or Plant_Placement in the Design, THEN THE Server SHALL return an error indicating the item was not found.
 5. IF `item_id` is missing, not a string, or a string containing only whitespace, THEN THE Validator SHALL return a validation error naming the `item_id` field.
 6. IF `design_id` is missing, not a string, or a string containing only whitespace, THEN THE Validator SHALL return a validation error naming the `design_id` field.

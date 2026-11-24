@@ -105,7 +105,7 @@ describe('get_design', () => {
   });
 
   it('returns not-found for an unknown design', async () => {
-    expectError(await call('get_design', { design_id: MISSING_ID }), /No design with the given design_id/);
+    expectError(await call('get_design', { design_id: MISSING_ID }), /^NOT_FOUND: No design with the given design_id/);
   });
 
   it('returns a corrupt error for an invalid file, leaving it unchanged', async () => {
@@ -161,7 +161,7 @@ describe('add_bed', () => {
   });
 
   it('returns not-found for an unknown design', async () => {
-    expectError(await call('add_bed', { ...validBed, design_id: MISSING_ID }), /No design with the given design_id/);
+    expectError(await call('add_bed', { ...validBed, design_id: MISSING_ID }), /^NOT_FOUND: No design with the given design_id/);
   });
 
   it('returns a corrupt error for a corrupt design', async () => {
@@ -237,7 +237,7 @@ describe('remove_item', () => {
 
   it('returns design not-found when both design and item are unknown', async () => {
     const r = await call('remove_item', { design_id: MISSING_ID, item_id: 'zzz' });
-    expectError(r, /No design with the given design_id/);
+    expectError(r, /^NOT_FOUND: No design with the given design_id/);
   });
 
   it('returns a corrupt error for a corrupt design', async () => {

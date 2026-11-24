@@ -1,0 +1,74 @@
+{
+  "id": "0f2f0fda-2ee7-4f9b-9e88-65752786aa18",
+  "name": "Test yard",
+  "postcode": "2000",
+  "northAngle": 0,
+  "lotBoundary": [
+    [
+      0,
+      0
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      20,
+      15
+    ],
+    [
+      0,
+      15
+    ]
+  ],
+  "structures": [],
+  "beds": [
+    {
+      "id": "4d8453b8-eeb0-490b-9a7b-9a7b73c665cc",
+      "name": "Herbs",
+      "polygon": [
+        [
+          2,
+          2
+        ],
+        [
+          6,
+          2
+        ],
+        [
+          6,
+          6
+        ],
+        [
+          2,
+          6
+        ]
+      ],
+      "surface": "mulch"
+    },
+    {
+      "id": "773ce4e0-183a-4622-9670-e805bb3157af",
+      "name": "NE herb bed",
+      "polygon": [
+        [
+          17.5,
+          12.5
+        ],
+        [
+          19.5,
+          12.5
+        ],
+        [
+          19.5,
+          14.5
+        ],
+        [
+          17.5,
+          14.5
+        ]
+      ],
+      "surface": "mulch"
+    }
+  ],
+  "plantPlacements": []
+}

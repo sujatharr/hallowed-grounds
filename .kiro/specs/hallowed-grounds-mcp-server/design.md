@@ -505,7 +505,7 @@ Every row below, except resource errors, is an Error_Result: `errorResult(messag
 | Condition | Message text |
 | --- | --- |
 | Input validation failure (including `design_id` not matching `DESIGN_ID_PATTERN`) | Names the field and the violated constraint, e.g. `Invalid design_id: must be a lowercase UUID v4`; no I/O performed |
-| Design file missing or unreadable | `Design not found` |
+| Design file missing or unreadable (`get_design`, `add_bed`, `remove_item`) | `NOT_FOUND: No design with the given design_id exists.` (code `NOT_FOUND:`, a space, then the message) |
 | Design file corrupt or schema-invalid | `Design file is corrupt or invalid`; file untouched |
 | Duplicate bed name (`duplicate_name`) | `A bed named "<name>" already exists in this design` (name truncated if long) |
 | Bed outside lot (`outside_lot`) | Warning of at most 200 chars with the greatest-overshoot edge index and distance (2 decimal places); design not modified |

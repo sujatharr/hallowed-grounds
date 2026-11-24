@@ -1,0 +1,51 @@
+{
+  "id": "bfce3bf6-c3a6-4afa-9aa6-1fdcbe8771eb",
+  "name": "Turned yard",
+  "postcode": "4000",
+  "northAngle": 90,
+  "lotBoundary": [
+    [
+      0,
+      0
+    ],
+    [
+      20,
+      0
+    ],
+    [
+      20,
+      15
+    ],
+    [
+      0,
+      15
+    ]
+  ],
+  "structures": [],
+  "beds": [
+    {
+      "id": "d83e48d3-fcf1-411d-8a7f-40094c9e2f7e",
+      "name": "NE herb bed",
+      "polygon": [
+        [
+          17.5,
+          0.5
+        ],
+        [
+          19.5,
+          0.5
+        ],
+        [
+          19.5,
+          2.5
+        ],
+        [
+          17.5,
+          2.5
+        ]
+      ],
+      "surface": "mulch"
+    }
+  ],
+  "plantPlacements": []
+}
