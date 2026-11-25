@@ -193,7 +193,7 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
     - "Connecting to Kiro" section with the JSON config block (`command`, `args`, transport), `npm run build` and `npm start`, the five tools and the `design://` resource with one-line descriptions, and a statement that stdio is used, the client launches the process, and no port is needed
     - _Requirements: 11.1, 11.2, 11.3, 11.4_
 
-  - [ ]* 8.2 Write a README content test
+  - [x] 8.2 Write a README content test
     - Assert the section title, config keys, commands, all five tool names, the resource, and the stdio statement
     - _Requirements: 11.1, 11.2, 11.3, 11.4_
 

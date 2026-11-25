@@ -46,3 +46,77 @@ The server uses stdio transport. Kiro (the MCP client) launches the server as a 
 | Resource | Description |
 | --- | --- |
 | `design://{id}` | A saved design as `application/json`. |
+
+## Groundskeeper Backend
+
+The `backend/` folder holds an HTTP server that lets a chat client talk to Claude, which edits designs through the MCP server above.
+
+### Prerequisites
+
+- Node.js 20 or later
+- An Anthropic API key
+
+### Configuration
+
+Copy `backend/.env.example` to `backend/.env` and set your key:
+
+```
+cp backend/.env.example backend/.env
+# then edit backend/.env
+ANTHROPIC_API_KEY=<value>
+```
+
+The `.env` file is optional. You can set the same variables in the process environment instead, and real environment values take precedence over the file. `ANTHROPIC_API_KEY` is required and must not be blank, or the server exits at startup with an error.
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `ANTHROPIC_API_KEY` | Yes | none | Anthropic API key. |
+| `CLAUDE_MODEL` | No | `claude-haiku-5-5` | Claude model ID. |
+| `MCP_SERVER_PATH` | No | `../dist/index.js` | Path to the MCP server entry point. A relative path resolves against `backend/`. |
+| `PORT` | No | `3000` | HTTP port, an integer from 1 to 65535. |
+| `CLAUDE_TOOL_ALLOWLIST` | No | `get_design,add_bed,remove_item` | Comma-separated MCP tools Claude may call. |
+
+### Install, build and start
+
+1. Install and build the MCP server from the repository root. This produces `dist/index.js`, which the backend launches.
+   ```
+   npm install
+   npm run build
+   ```
+2. Install the backend dependencies and build it.
+   ```
+   cd backend
+   npm install
+   npm run build
+   ```
+3. Start the backend (still in `backend/`).
+   ```
+   npm start
+   ```
+
+The server listens on `http://localhost:3000` unless `PORT` is set.
+
+### Endpoints
+
+| Method and path | Description |
+| --- | --- |
+| `POST /api/chat` | Sends a conversation about one design to Claude. Returns `{ reply, toolCalls, design }`. |
+| `GET /api/designs` | Lists saved designs. |
+| `GET /api/designs/:id` | Returns one design, or 404 if it does not exist. |
+
+Errors are returned as `{ "error": "<message>" }`.
+
+### Example
+
+`messages` holds 1 to 100 items, each with a `role` of `user` or `assistant` and non-empty `content`. The last message must be from the `user`.
+
+```
+curl -X POST http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "designId": "0f2f0fda-2ee7-4f9b-9e88-65752786aa18",
+    "messages": [
+      { "role": "user", "content": "Add a gravel bed along the north fence." }
+    ]
+  }'
+```

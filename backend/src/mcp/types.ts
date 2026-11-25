@@ -11,6 +11,8 @@ export interface McpCallResult {
 }
 
 export interface McpClientPort {
+  /** False while the MCP server is unavailable. Ports that omit it are treated as available. */
+  readonly available?: boolean;
   listTools(): Promise<McpToolDef[]>;
   callTool(name: string, args: Record<string, unknown>): Promise<McpCallResult>;
 }

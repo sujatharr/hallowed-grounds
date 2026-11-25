@@ -1,0 +1,119 @@
+import type { Context } from 'hono';
+import { runAgentLoop } from '../agent/loop.js';
+import { buildSystemPrompt, type PromptDesign } from '../claude/systemPrompt.js';
+import { ClaudeClientError, type ClaudeClientPort, type ClaudeToolDef } from '../claude/types.js';
+import { log } from '../log.js';
+import { isDesignNotFound } from '../mcp/designNotFound.js';
+import type { McpCallResult, McpClientPort } from '../mcp/types.js';
+import { toErrorBody } from '../server.js';
+import { parseJsonBody, validateChatRequest } from '../validation/chatRequest.js';
+
+export const DESIGN_LOOKUP_TIMEOUT_MS = 5_000;
+
+export interface ChatDeps {
+  mcp: McpClientPort;
+  claude: ClaudeClientPort;
+  tools: ClaudeToolDef[];
+  /** Overrides the 5 s design lookup timeout (tests). */
+  lookupTimeoutMs?: number;
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`get_design timed out after ${ms} ms`)), ms);
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
+
+function errMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+function extractDesign(result: McpCallResult): PromptDesign {
+  let payload: unknown = result.structuredContent;
+  if (payload === undefined || payload === null) {
+    const block = result.content.find((c) => c.type === 'text' && typeof c.text === 'string');
+    if (!block || typeof block.text !== 'string') throw new Error('get_design result has no payload');
+    payload = JSON.parse(block.text) as unknown;
+  }
+  if (!isPlainObject(payload)) throw new Error('get_design result is not an object');
+  return payload as unknown as PromptDesign;
+}
+
+async function fetchDesign(
+  mcp: McpClientPort,
+  designId: string,
+  timeoutMs: number,
+): Promise<{ kind: 'ok'; design: PromptDesign } | { kind: 'not_found' } | { kind: 'failed'; reason: string }> {
+  try {
+    const result = await withTimeout(mcp.callTool('get_design', { design_id: designId }), timeoutMs);
+    if (isDesignNotFound(result)) return { kind: 'not_found' };
+    if (result.isError === true) return { kind: 'failed', reason: 'get_design returned an error result' };
+    return { kind: 'ok', design: extractDesign(result) };
+  } catch (e) {
+    return { kind: 'failed', reason: errMessage(e) };
+  }
+}
+
+export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> {
+  const { mcp, claude, tools } = deps;
+  const timeoutMs = deps.lookupTimeoutMs ?? DESIGN_LOOKUP_TIMEOUT_MS;
+
+  let raw: string;
+  try {
+    raw = await c.req.text();
+  } catch {
+    return c.json(toErrorBody('Request body is not valid JSON'), 400);
+  }
+  const parsed = parseJsonBody(raw);
+  if (!parsed.ok) return c.json(toErrorBody(parsed.error), 400);
+  const validated = validateChatRequest(parsed.value);
+  if (!validated.ok) return c.json(toErrorBody(validated.error), 400);
+  const { designId, messages } = validated.value;
+
+  if (mcp.available === false) {
+    return c.json(toErrorBody('The MCP server is unavailable'), 503);
+  }
+
+  const lookup = await fetchDesign(mcp, designId, timeoutMs);
+  if (lookup.kind === 'not_found') {
+    return c.json(toErrorBody(`Design not found: designId ${designId}`), 404);
+  }
+  if (lookup.kind === 'failed') {
+    log(`chat design lookup failed: ${lookup.reason}`);
+    return c.json(toErrorBody('The design lookup failed'), 502);
+  }
+
+  let loopResult;
+  try {
+    loopResult = await runAgentLoop({
+      designId,
+      systemPrompt: buildSystemPrompt(lookup.design),
+      messages,
+      claude,
+      mcp,
+      tools,
+    });
+  } catch (e) {
+    // Only ClaudeClientError messages are guaranteed key-free; other errors may echo request details.
+    log(`chat agent loop failed: ${e instanceof ClaudeClientError ? e.message : e instanceof Error ? e.name : "unknown error"}`);
+    return c.json(toErrorBody('The Claude request failed'), 502);
+  }
+
+  let design: unknown = null;
+  try {
+    const final = await mcp.callTool('get_design', { design_id: designId });
+    if (final.isError === true) throw new Error('get_design returned an error result');
+    design = extractDesign(final);
+  } catch (e) {
+    log(`chat final get_design failed: ${errMessage(e)}`);
+    design = null;
+  }
+
+  return c.json({ reply: loopResult.finalText, toolCalls: loopResult.toolCalls, design }, 200);
+}
