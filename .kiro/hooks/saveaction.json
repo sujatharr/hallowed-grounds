@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "SaveAction",
+      "trigger": "PostFileSave",
+      "action": {
+        "type": "command",
+        "command": "npm test > hook-output.txt 2>&1"
+      },
+      "matcher": ".*\\.ts$",
+      "enabled": true
+    }
+  ]
+}

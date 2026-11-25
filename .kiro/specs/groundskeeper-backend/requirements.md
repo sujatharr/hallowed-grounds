@@ -27,6 +27,7 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 - **Log**: Diagnostic output written to stderr.
 - **Not_Found_Code**: The error code prefix `NOT_FOUND:` that begins the text of the MCP_Server Error_Result for a missing Design (for example, "NOT_FOUND: No design with the given design_id exists.").
 - **Design_Not_Found**: The condition in which an MCP tool result has `isError` set to true and text that starts with the Not_Found_Code.
+- **Tool_Allowlist**: The list of MCP tool names that the Backend offers to Claude, set by the `CLAUDE_TOOL_ALLOWLIST` configuration variable. The default is `get_design`, `add_bed`, and `remove_item`. The Tool_Allowlist limits only what Claude is offered; the Backend's own calls (Requirement 5, criterion 6; Requirement 6, criteria 6 and 7; Requirement 9) use any MCP tool directly.
 - **Design_Snapshot**: The full current Design as JSON, as returned by `get_design` before the first Round of a Chat_Request.
 
 ## Requirements
@@ -55,12 +56,12 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 
 #### Acceptance Criteria
 
-1. WHEN the Backend starts, THE Backend SHALL read `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `MCP_SERVER_PATH`, and `PORT` from the Process_Environment and use `ANTHROPIC_API_KEY` as the Anthropic API credential for all subsequent Claude requests.
+1. WHEN the Backend starts, THE Backend SHALL read `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `MCP_SERVER_PATH`, `PORT`, and `CLAUDE_TOOL_ALLOWLIST` from the Process_Environment and use `ANTHROPIC_API_KEY` as the Anthropic API credential for all subsequent Claude requests.
 2. THE Backend SHALL list the Env_File in a `.gitignore` entry so that `git status` does not show the Env_File as untracked and `git check-ignore` reports it as ignored, and SHALL NOT list the Env_Example_File in any `.gitignore` entry, so that `git check-ignore` does not report the Env_Example_File as ignored.
 3. WHEN the Backend starts and the Env_File exists, THE Backend SHALL load the variables defined in the Env_File into the Process_Environment before reading any configuration value.
 4. WHERE a variable is set in the Process_Environment before startup, THE Backend SHALL use that value instead of the value of the same variable in the Env_File.
 5. WHEN the Backend starts and the Env_File does not exist, THE Backend SHALL continue startup using only the Process_Environment and SHALL NOT write an error entry to the Log because of the missing Env_File.
-6. THE Backend SHALL include a committed Env_Example_File that lists `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `MCP_SERVER_PATH`, and `PORT`, one per line in the format `NAME=value`, each with a placeholder value, and SHALL NOT include a real API key in the Env_Example_File.
+6. THE Backend SHALL include a committed Env_Example_File that lists `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `MCP_SERVER_PATH`, `PORT`, and `CLAUDE_TOOL_ALLOWLIST`, one per line in the format `NAME=value`, each with a placeholder value, and SHALL NOT include a real API key in the Env_Example_File.
 7. WHERE `PORT` is not set or is an empty string, THE Backend SHALL listen for HTTP requests on port 3000.
 8. WHERE `PORT` is set to an integer from 1 to 65535, THE Backend SHALL listen for HTTP requests on that port.
 9. IF `PORT` is set to a non-empty value that is not an integer from 1 to 65535, THEN THE Backend SHALL write one error entry naming `PORT` to the Log, exit with a non-zero exit code, and not start listening for requests or launch the MCP_Server.
@@ -69,6 +70,9 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 12. WHEN the Backend starts, THE Backend SHALL read the MCP_Server entry-point path from the environment variable `MCP_SERVER_PATH`, resolving a relative value against the `backend/` directory.
 13. WHERE `MCP_SERVER_PATH` is not set or is an empty string, THE Backend SHALL use `../dist/index.js` relative to `backend/`.
 14. IF `ANTHROPIC_API_KEY` is missing, an empty string, or contains only whitespace at startup, THEN THE Backend SHALL write one error entry naming `ANTHROPIC_API_KEY` as the missing variable to the Log, exit with exit code 1 within 5 seconds of startup, and not start listening for requests or launch the MCP_Server (the secrecy rule is Requirement 10, criterion 2).
+15. WHEN the Backend starts, THE Backend SHALL read the Tool_Allowlist from the environment variable `CLAUDE_TOOL_ALLOWLIST` as a comma-separated list of tool names, with whitespace around each name removed and empty entries ignored.
+16. WHERE `CLAUDE_TOOL_ALLOWLIST` is not set, is an empty string, or contains no names after parsing, THE Backend SHALL use the default Tool_Allowlist `get_design`, `add_bed`, `remove_item`.
+17. IF a name in the Tool_Allowlist is not the name of a tool exposed by the MCP_Server, THEN THE Backend SHALL write one warning entry naming that tool to the Log and continue startup.
 
 ### Requirement 3: MCP server connection
 
@@ -90,11 +94,13 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 
 #### Acceptance Criteria
 
-1. WHEN the Agent_Loop receives a list of 0 to 128 MCP tools, THE Agent_Loop SHALL convert each MCP tool into a Claude tool definition whose `name` equals the MCP tool `name`, whose `description` equals the MCP tool `description`, and whose `input_schema` equals the MCP tool `inputSchema`.
-2. WHEN Claude_Client is called, THE Agent_Loop SHALL include all converted tool definitions in the request, with the number of tool definitions in the request equal to the number of MCP tools received and with no MCP tool omitted or duplicated.
-3. FOR ALL MCP tools, converting a tool to a Claude tool definition SHALL preserve the tool name and input schema so that the converted `name` and `input_schema` are deeply equal to the original `name` and `inputSchema`, with no property added, removed, renamed, or reordered in value.
+1. WHEN the Agent_Loop receives a list of 0 to 128 MCP tools and the Tool_Allowlist, THE Agent_Loop SHALL convert each MCP tool whose `name` is in the Tool_Allowlist into a Claude tool definition whose `name` equals the MCP tool `name`, whose `description` equals the MCP tool `description`, and whose `input_schema` equals the MCP tool `inputSchema`.
+2. WHEN Claude_Client is called, THE Agent_Loop SHALL include all converted tool definitions in the request, with the number of tool definitions in the request equal to the number of valid MCP tools received whose `name` is in the Tool_Allowlist and with no such tool omitted or duplicated.
+3. FOR ALL MCP tools in the Tool_Allowlist, converting a tool to a Claude tool definition SHALL preserve the tool name and input schema so that the converted `name` and `input_schema` are deeply equal to the original `name` and `inputSchema`, with no property added, removed, renamed, or reordered in value.
 4. IF an MCP tool has no `description`, THEN THE Agent_Loop SHALL convert the tool with an empty string as the `description`, and SHALL still convert all other MCP tools in the list.
 5. IF an MCP tool has a missing `name` or a missing `inputSchema`, THEN THE Agent_Loop SHALL exclude that tool from the request, SHALL still convert all other valid MCP tools, and SHALL report an error indicating which tool was invalid.
+6. THE Agent_Loop SHALL NOT include an MCP tool whose `name` is not in the Tool_Allowlist in any request to Claude_Client, and SHALL NOT report an error for such a tool. With the default Tool_Allowlist, `create_design` and `list_designs` are never offered to Claude.
+7. THE Backend SHALL apply the Tool_Allowlist only to the tools offered to Claude, and SHALL still call `list_designs` and `get_design` directly through the MCP_Client for the read endpoints (Requirement 9) and for the Chat_Request design lookups (Requirement 5, criterion 6; Requirement 6, criteria 6 and 7).
 
 ### Requirement 5: Chat endpoint
 
@@ -133,8 +139,8 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 
 #### Acceptance Criteria
 
-1. WHEN a Round starts, THE Agent_Loop SHALL send the System_Prompt, the complete Messages history accumulated so far, and the converted tool definitions for every tool exposed by the MCP_Client to Claude_Client.
-2. WHEN Claude responds with one or more tool requests, THE Agent_Loop SHALL call each requested tool through the MCP_Client exactly once, in the order the requests appear in the response, using the requested arguments unchanged.
+1. WHEN a Round starts, THE Agent_Loop SHALL send the System_Prompt, the complete Messages history accumulated so far, and the converted tool definitions for every tool in the Tool_Allowlist that is exposed by the MCP_Client to Claude_Client.
+2. WHEN Claude responds with one or more tool requests, THE Agent_Loop SHALL, subject to criteria 12 and 14, call each requested tool through the MCP_Client exactly once, in the order the requests appear in the response, using the requested arguments unchanged.
 3. WHEN all requested tools of a Round have returned, THE Agent_Loop SHALL start the next Round by sending to Claude_Client one tool result for each tool request of the previous Round, each carrying the id of its originating tool request.
 4. WHEN an MCP tool result has `isError` set to true, THE Agent_Loop SHALL send that result to Claude_Client with the tool-result error flag set and SHALL continue the loop.
 5. IF a tool call raises an exception in the MCP_Client, THEN THE Agent_Loop SHALL send the exception message to Claude_Client as a tool result with the tool-result error flag set, record the call with status `error`, and continue the loop with the remaining requested tools.
@@ -144,6 +150,9 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 9. THE Agent_Loop SHALL execute each Round, tool call, and tool-result submission through its own code, without using the Anthropic SDK automatic tool runner.
 10. IF Claude_Client raises an error, THEN THE Backend SHALL write the error to the Log, stop the Agent_Loop without starting another Round, and respond with HTTP status 502 and an `error` message (the secrecy rule is Requirement 10, criterion 2).
 11. WHEN an MCP tool result has `isError` set to true, THE Backend SHALL pass that result back to Claude inside the Agent_Loop as described in criterion 4, SHALL NOT respond with an HTTP error status because of that result, and SHALL respond to the Chat_Request with HTTP status 200 once the Agent_Loop finishes (see Requirement 5). THE Backend SHALL use HTTP status 502 only for Claude_Client failures (criterion 10), for design lookup failures before the Agent_Loop starts (Requirement 6, criterion 7), and for failures on the read endpoints (Requirement 9, criterion 4).
+12. IF a tool request's arguments include `design_id` and its value is not equal to the `designId` of the Chat_Request, THEN THE Agent_Loop SHALL NOT call the tool through the MCP_Client, SHALL send Claude_Client a tool result with the tool-result error flag set and the text "You can only change the design in this conversation (<id>).", where <id> is the `designId` of the Chat_Request, SHALL append a Tool_Call_Record with the requested `name` and `arguments` and status `error`, and SHALL continue with the remaining requested tools.
+13. THE Claude_Client SHALL set `max_tokens` to 1024 on every request it sends to Claude.
+14. IF Claude requests a tool whose name is not in the Tool_Allowlist, or is in the Tool_Allowlist but was not offered to Claude because the MCP_Server does not expose it or exposes it invalidly (Requirement 4, criterion 5), THEN THE Agent_Loop SHALL, before any other check or call for that request, NOT call the tool through the MCP_Client, SHALL send Claude_Client a tool result with the tool-result error flag set and the text "Tool <name> is not available", where <name> is the requested tool name, SHALL append a Tool_Call_Record with the requested `name` and `arguments` and status `error`, and SHALL continue with the remaining requested tools.
 
 ### Requirement 8: Groundskeeper system prompt
 
@@ -196,6 +205,9 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 3. THE Backend SHALL include a test in which the fake Claude_Client requests at least one tool call in each of at least 2 consecutive Rounds and then returns a final text answer, and the test SHALL assert all of the following: the fake MCP_Client received the tool calls in the same order as they were requested, the messages sent to the fake Claude_Client in Round N (N ≥ 2) contain the tool results from every Round before N in their original order, and the Agent_Loop returned one Tool_Call_Record per tool call in the same order.
 4. THE Backend SHALL include a test in which the fake MCP_Client returns a tool result with `isError` set to true, and the test SHALL assert all of the following: the next request to the fake Claude_Client contains a tool result for that call with its error flag set to true and the error content returned by the fake MCP_Client, the corresponding Tool_Call_Record has status `error`, and the Agent_Loop does not terminate with an unhandled exception.
 5. THE Backend SHALL include a test in which the fake Claude_Client requests at least one tool call in every Round, and the test SHALL assert all of the following: the fake Claude_Client was called exactly 8 times, the Agent_Loop stopped after Round 8 without starting a Round 9, the Agent_Loop returned the Round_Limit message as its final text, and the returned Tool_Call_Records include every tool call executed during the 8 Rounds.
+6. THE Backend SHALL include a test in which the fake Claude_Client requests a tool call whose arguments include a `design_id` different from the `designId` of the Chat_Request, and the test SHALL assert all of the following: the fake MCP_Client received no call for that request, the next request to the fake Claude_Client contains a tool result for that call with its error flag set to true and the text "You can only change the design in this conversation (<id>).", the corresponding Tool_Call_Record has status `error`, and a tool call whose `design_id` equals the `designId` is still passed to the fake MCP_Client.
+7. THE Backend SHALL include a test in which the fake MCP_Client lists the tools `create_design`, `get_design`, `list_designs`, `add_bed`, and `remove_item` and the default Tool_Allowlist is used, and the test SHALL assert all of the following: the tool definitions sent to the fake Claude_Client are exactly `get_design`, `add_bed`, and `remove_item`, and the tool definitions sent to the fake Claude_Client contain neither `create_design` nor `list_designs`.
+8. THE Backend SHALL include a test in which the default Tool_Allowlist is used and the fake Claude_Client requests the tool `create_design`, and the test SHALL assert all of the following: the fake MCP_Client received no call, the next request to the fake Claude_Client contains a tool result for that call with its error flag set to true and the text "Tool create_design is not available", the corresponding Tool_Call_Record has status `error`, and the Agent_Loop does not terminate with an unhandled exception.
 
 ### Requirement 12: Documentation
 
@@ -205,7 +217,7 @@ Out of scope: the web page and canvas, plants, deployment, database, authenticat
 
 1. THE Backend SHALL include a README section that describes how to copy the Env_Example_File to the Env_File (`backend/.env.example` to `backend/.env`) and set `ANTHROPIC_API_KEY` in it, including the file names, their location relative to the Backend root, and the line format `ANTHROPIC_API_KEY=<value>`, and that states the Env_File is optional and that real environment variables can be used instead, as in a hosted deployment.
 2. THE README section SHALL describe, as separate numbered steps in this order, how to install the Backend dependencies, how to build the MCP_Server (producing `dist/index.js` from the repository root), and how to start the Backend, with one copy-pasteable shell command for each step.
-3. THE README section SHALL list the environment variables `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `MCP_SERVER_PATH`, and `PORT` in a table with columns for name, purpose, required or optional, and default value, and SHALL state that `ANTHROPIC_API_KEY` has no default and is required, that `CLAUDE_MODEL` defaults to `claude-haiku-5-5`, that `MCP_SERVER_PATH` defaults to `../dist/index.js` relative to `backend/` and can be overridden for deployment, and that `PORT` is optional and defaults to 3000.
+3. THE README section SHALL list the environment variables `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `MCP_SERVER_PATH`, `PORT`, and `CLAUDE_TOOL_ALLOWLIST` in a table with columns for name, purpose, required or optional, and default value, and SHALL state that `ANTHROPIC_API_KEY` has no default and is required, that `CLAUDE_MODEL` defaults to `claude-haiku-5-5`, that `MCP_SERVER_PATH` defaults to `../dist/index.js` relative to `backend/` and can be overridden for deployment, that `PORT` is optional and defaults to 3000, and that `CLAUDE_TOOL_ALLOWLIST` is optional, holds comma-separated MCP tool names offered to Claude, and defaults to `get_design,add_bed,remove_item`.
 4. THE README section SHALL describe each of the three HTTP endpoints with its HTTP method, path, and a one-sentence purpose.
 5. THE README section SHALL include an example request for `POST /api/chat` showing the request body and the expected response body, and every endpoint example in the README SHALL use port 3000 (the default `PORT`) and be runnable as written against a Backend started by following the README steps.
 6. THE README section SHALL list the prerequisite software and minimum versions needed to complete the steps in criterion 2, including Node.js 20 or later.

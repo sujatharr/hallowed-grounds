@@ -35,3 +35,8 @@ In Hallowed Grounds, the groundskeeper should always know which design is open o
   - Lawn removed as a bed surface; anything that isn't a bed is lawn.
 - Learned: Kiro's agent reads my spec and code, so it can explain gaps like it identified the bed was overlapping and probably shouldn't; my future
   groundskeeper will only see tool descriptions and results.
+
+## 25 Nov: Hook
+Hook created via the UI but not firing on save; tried reloading, a blank pattern and output to a file. To investigte further or ask in Kiro Discord.
+
+Kiro surprised me - it found a security gap in the change I asked for (when I asked that only the allowed list be sent to Claude, it pointed out Claude could ask any other than the allowed list), and flagged it rather than silently adding it

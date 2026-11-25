@@ -1,0 +1,104 @@
+import { readFileSync } from 'node:fs';
+import { dirname, isAbsolute, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export interface Config {
+  anthropicApiKey: string;
+  claudeModel: string;
+  /** Absolute path to the MCP server entry point. */
+  mcpServerPath: string;
+  port: number;
+  toolAllowlist: string[];
+}
+
+export type ConfigResult = { ok: true; config: Config } | { ok: false; error: string };
+
+export const DEFAULT_CLAUDE_MODEL = 'claude-haiku-5-5';
+export const DEFAULT_MCP_SERVER_PATH = '../dist/index.js';
+export const DEFAULT_PORT = 3000;
+export const DEFAULT_TOOL_ALLOWLIST: readonly string[] = ['get_design', 'add_bed', 'remove_item'];
+
+/** The `backend/` directory (parent of `src/` or `dist/`). */
+const BACKEND_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+/**
+ * Parses a comma-separated allowlist. Entries are trimmed and empty entries dropped.
+ * Falls back to the default when the input is undefined or yields no entries.
+ */
+export function parseToolAllowlist(raw: string | undefined): string[] {
+  const entries = (raw ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  return entries.length > 0 ? entries : [...DEFAULT_TOOL_ALLOWLIST];
+}
+
+/**
+ * Best-effort `.env` reader. A missing/unreadable file yields `{}`.
+ * Blank lines, comments and lines without a valid `KEY=value` form are ignored.
+ */
+export function loadEnvFile(path: string): Record<string, string> {
+  let text: string;
+  try {
+    text = readFileSync(path, 'utf8');
+  } catch {
+    return {};
+  }
+  const out: Record<string, string> = {};
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (line === '' || line.startsWith('#')) continue;
+    const match = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line);
+    if (!match) continue;
+    let value = (match[2] ?? '').trim();
+    if (value.length >= 2) {
+      const q = value[0];
+      if ((q === '"' || q === "'") && value.endsWith(q)) value = value.slice(1, -1);
+    }
+    out[match[1] as string] = value;
+  }
+  return out;
+}
+
+function parsePort(raw: string | undefined): number | null {
+  if (raw === undefined || raw === '') return DEFAULT_PORT;
+  if (!/^\d+$/.test(raw)) return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 1 && n <= 65535 ? n : null;
+}
+
+/** Loads the Env_File first, overlays real environment values, then validates. */
+export function loadConfig(env: NodeJS.ProcessEnv, envFilePath: string): ConfigResult {
+  const merged: Record<string, string | undefined> = { ...loadEnvFile(envFilePath) };
+  for (const [k, v] of Object.entries(env)) {
+    if (v !== undefined) merged[k] = v;
+  }
+
+  const port = parsePort(merged.PORT);
+  if (port === null) {
+    return { ok: false, error: 'PORT must be an integer from 1 to 65535' };
+  }
+
+  const apiKey = merged.ANTHROPIC_API_KEY;
+  if (apiKey === undefined || apiKey.trim() === '') {
+    return { ok: false, error: 'ANTHROPIC_API_KEY is required and must not be blank' };
+  }
+
+  const modelRaw = merged.CLAUDE_MODEL;
+  const claudeModel = modelRaw === undefined || modelRaw === '' ? DEFAULT_CLAUDE_MODEL : modelRaw;
+
+  const pathRaw = merged.MCP_SERVER_PATH;
+  const pathValue = pathRaw === undefined || pathRaw === '' ? DEFAULT_MCP_SERVER_PATH : pathRaw;
+  const mcpServerPath = isAbsolute(pathValue) ? pathValue : resolve(BACKEND_DIR, pathValue);
+
+  return {
+    ok: true,
+    config: {
+      anthropicApiKey: apiKey,
+      claudeModel,
+      mcpServerPath,
+      port,
+      toolAllowlist: parseToolAllowlist(merged.CLAUDE_TOOL_ALLOWLIST),
+    },
+  };
+}

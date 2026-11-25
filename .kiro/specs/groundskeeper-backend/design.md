@@ -9,7 +9,8 @@ Key design decisions:
 - **Separate project, same conventions.** `backend/package.json` mirrors the repository root's conventions (ESM, `"node": ">=20"`, `tsc` build, `vitest --run` test) but is fully independent: its own dependencies, its own lockfile, no dependency on the MCP server's `package.json`. The MCP server is consumed only as a compiled artifact (`dist/index.js`), launched as a subprocess — never imported as a library. This satisfies Requirement 1 and keeps `npm install && npm run build` inside `backend/` working with zero MCP server dependencies installed.
 - **MCP client over stdio, one persistent connection.** On startup the Backend spawns the MCP server with `StdioClientTransport({ command: 'node', args: [mcpServerPath] })` and connects an `@modelcontextprotocol/sdk/client` `Client`. The connection is held for the Backend's lifetime; a `GroundskeeperMcpClient` wrapper exposes `listTools()`, `callTool(name, args)`, and tracks an `available` flag that flips to `false` when the child process exits unexpectedly (Requirement 3.6) so read/chat routes can return 503 without trying a dead connection.
 - **Hand-rolled agent loop, no automatic tool runner.** `runAgentLoop` is a single pure-ish async function parameterized over a `ClaudeClient` port and an `McpClient` port (both narrow interfaces, easy to fake in tests — Requirement 11). It owns the Round counter, the Round_Limit of 8, the message array, and Tool_Call_Record collection. This satisfies Requirement 7.9 and makes the loop testable with fakes and zero network/process I/O.
-- **Tool conversion is a pure function.** `mcpToolsToClaudeTools(mcpTools)` maps `{ name, description, inputSchema }` → Claude's `{ name, description, input_schema }`, defaulting a missing `description` to `""` and dropping (with a collected error) any tool missing `name` or `inputSchema`. This isolates Requirement 4 behind a pure, directly property-testable function.
+- **Tool conversion is a pure function.** `mcpToolsToClaudeTools(mcpTools, allowlist)` keeps only tools whose `name` is on the allowlist, then maps `{ name, description, inputSchema }` → Claude's `{ name, description, input_schema }`, defaulting a missing `description` to `""` and dropping (with a collected error) any tool missing `name` or `inputSchema`. This isolates Requirement 4 behind a pure, directly property-testable function.
+- **Tool allowlist for Claude only.** Config holds a `toolAllowlist` (env `CLAUDE_TOOL_ALLOWLIST`, comma-separated, default `get_design,add_bed,remove_item`). `mcpToolsToClaudeTools` keeps only allowlisted tools, so a tool not on the list is never converted and never reaches Claude. This keeps `create_design` and `list_designs` away from the model (plant tools will be added to the list later). The allowlist is not applied to `McpClientPort.callTool`: the read endpoints and the chat route's own `get_design` calls still call `list_designs` and `get_design` directly.
 - **Stateless chat, snapshot-based system prompt.** `POST /api/chat` never persists messages. Each request: validate body → `get_design(designId)` (pre-loop fetch, Requirement 8.7/8.8) → build System_Prompt from the fetched Design (Design_Snapshot) → run the Agent_Loop with the client-supplied `messages` → a final `get_design` call to return fresh `design` state (Requirement 5.6/5.7). The Design_Snapshot embedded in the prompt is explicitly described to Claude as a start-of-request snapshot that tool results supersede (Requirement 8.9).
 - **NOT_FOUND detection by prefix, shared constant.** The MCP server already exports `NOT_FOUND_PREFIX = 'NOT_FOUND:'` from `src/server.ts`. The Backend does not import across the package boundary (it's a different npm project); instead `backend/src/mcp/designNotFound.ts` defines the identical literal `'NOT_FOUND:'` with a comment pointing at the source of truth, and a helper `isDesignNotFound(result)` that checks `result.isError && typeof text === 'string' && text.startsWith(NOT_FOUND_PREFIX)`. Argument names sent to tools remain the MCP server's snake_case (`design_id`, `item_id`, `name`, `polygon`, `surface`), matching `src/validator.ts`.
 - **Errors never leak the API key.** `ANTHROPIC_API_KEY` is read once into a module-local variable inside the Anthropic client wrapper and never interpolated into a Log line or HTTP response; a dedicated unit test asserts this for the main error paths (Requirement 10.2).
@@ -160,6 +161,7 @@ interface Config {
   claudeModel: string;       // default 'claude-haiku-5-5'
   mcpServerPath: string;     // absolute, resolved against backend/
   port: number;               // default 3000
+  toolAllowlist: string[];    // tools offered to Claude; default ['get_design', 'add_bed', 'remove_item']
 }
 
 type ConfigResult =
@@ -170,7 +172,7 @@ function loadEnvFile(path: string): Record<string, string>;   // best-effort, mi
 function loadConfig(env: NodeJS.ProcessEnv, envFilePath: string): ConfigResult;
 ```
 
-`loadConfig` loads the Env_File first (if present) into a local copy, then overlays real `process.env` values on top (Requirement 2.4), then validates `PORT` (1–65535 integer or empty → 3000) and `ANTHROPIC_API_KEY` (non-blank). `CLAUDE_MODEL` and `MCP_SERVER_PATH` fall back to their defaults when unset or empty. `index.ts` calls `loadConfig`; on `{ ok: false }` it logs one error line naming the variable and calls `process.exit(1)`.
+`loadConfig` loads the Env_File first (if present) into a local copy, then overlays real `process.env` values on top (Requirement 2.4), then validates `PORT` (1–65535 integer or empty → 3000) and `ANTHROPIC_API_KEY` (non-blank). `CLAUDE_MODEL` and `MCP_SERVER_PATH` fall back to their defaults when unset or empty. `CLAUDE_TOOL_ALLOWLIST` is split on commas, each name is trimmed, empty entries are dropped, and the default list is used when nothing remains (Requirement 2, criteria 15 and 16). A pure helper `parseToolAllowlist(raw: string | undefined): string[]` implements this. `index.ts` calls `loadConfig`; on `{ ok: false }` it logs one error line naming the variable and calls `process.exit(1)`.
 
 ### MCP client (`mcp/client.ts`)
 
@@ -201,10 +203,10 @@ class GroundskeeperMcpClient implements McpClientPort {
 interface ClaudeToolDef { name: string; description: string; input_schema: unknown }
 interface ToolConversionResult { tools: ClaudeToolDef[]; errors: string[] }
 
-function mcpToolsToClaudeTools(mcpTools: McpToolDef[]): ToolConversionResult;
+function mcpToolsToClaudeTools(mcpTools: McpToolDef[], allowlist: readonly string[]): ToolConversionResult;
 ```
 
-Pure function: maps each tool with `description ?? ''`; a tool missing `name` or `inputSchema` is omitted and produces one entry in `errors` naming the tool (by name if present, otherwise its index). `errors` is logged by the caller but never blocks startup.
+Pure function: drops every tool whose `name` is not in `allowlist` (no error is reported for these), then maps each remaining tool with `description ?? ''`; a tool missing `name` or `inputSchema` is omitted and produces one entry in `errors` naming the tool (by name if present, otherwise its index). `errors` is logged by the caller but never blocks startup. At startup `index.ts` also logs one warning for each allowlist name that the MCP server does not expose (Requirement 2, criterion 17), then converts once and passes the result as `tools` to the chat route.
 
 ### `NOT_FOUND` detection (`mcp/designNotFound.ts`)
 
@@ -234,7 +236,7 @@ class AnthropicClaudeClient implements ClaudeClientPort {
 }
 ```
 
-`send` wraps `anthropic.messages.create({ model, system, messages, tools, max_tokens })`, maps the SDK's response `content` into the port's plain `ClaudeContentBlock[]`, and applies a 60 s timeout (Requirement 5.8). On any SDK error it throws a `ClaudeClientError` carrying a safe (API-key-free) message; the chat route catches this, logs it, and returns 502.
+`send` wraps `anthropic.messages.create({ model, system, messages, tools, max_tokens: 1024 })` (a module constant `MAX_TOKENS = 1024`, applied to every Claude request, one per Round), maps the SDK's response `content` into the port's plain `ClaudeContentBlock[]`, and applies a 60 s timeout (Requirement 5.8). On any SDK error it throws a `ClaudeClientError` carrying a safe (API-key-free) message; the chat route catches this, logs it, and returns 502.
 
 ### System prompt (`claude/systemPrompt.ts`)
 
@@ -250,11 +252,12 @@ Pure function producing the System_Prompt text: persona and tone instructions (R
 interface ToolCallRecord { name: string; arguments: Record<string, unknown>; status: 'ok' | 'error' }
 
 interface AgentLoopParams {
+  designId: string;                // the Chat_Request designId; used by the design_id guard
   systemPrompt: string;
   messages: ClaudeMessage[];       // initial user/assistant history from the Chat_Request
   claude: ClaudeClientPort;
   mcp: McpClientPort;
-  tools: ClaudeToolDef[];
+  tools: ClaudeToolDef[];          // already filtered to the Tool_Allowlist
   roundLimit?: number;             // default 8
 }
 
@@ -268,7 +271,11 @@ Loop body, once per Round (1..roundLimit):
 2. Partition the response's content blocks into text blocks and `tool_use` blocks.
 3. If there are no `tool_use` blocks, concatenate text blocks and return `{ finalText, toolCalls }` — loop ends (Requirement 7.6).
 4. If this is Round `roundLimit` and there are `tool_use` blocks, stop without calling tools and return a fixed Round_Limit message plus `toolCalls` collected so far (Requirement 7.8).
-5. Otherwise, append the assistant message (the raw response content) to `messages`. For each `tool_use` block in order: call `mcp.callTool(name, input)`; on a resolved result, append a `ToolCallRecord` with `status: result.isError ? 'error' : 'ok'`; on a thrown exception, append a `ToolCallRecord` with `status: 'error'` using the exception message as content. Build one `tool_result` content block per call (`tool_use_id`, `content` = stringified result/message, `is_error` set when status is `error`), append a single `user` message containing all of them, and continue to the next Round.
+5. Otherwise, append the assistant message (the raw response content) to `messages`. For each `tool_use` block in order, first apply the two guards below, allowlist guard then design_id guard; if neither blocks the call, call `mcp.callTool(name, input)`; on a resolved result, append a `ToolCallRecord` with `status: result.isError ? 'error' : 'ok'`; on a thrown exception, append a `ToolCallRecord` with `status: 'error'` using the exception message as content. Build one `tool_result` content block per call (`tool_use_id`, `content` = stringified result/message, `is_error` set when status is `error`), append a single `user` message containing all of them, and continue to the next Round.
+
+**Allowlist guard (Requirement 7.14).** Before anything else for a tool request, `runAgentLoop` checks that `name` is one of the tools it was given in `params.tools`. Those are the allowlisted tools that the MCP server exposes validly, so a tool that is on the allowlist but was dropped as invalid or missing from the server is also rejected. If the name is not offered, the loop does not call `mcp.callTool`. It produces a `tool_result` block with `is_error: true` and the content `Tool <name> is not available`, appends a `ToolCallRecord` with the requested `name`, the `arguments` as requested, and `status: 'error'`, and continues with the remaining tool requests of the Round. The design_id guard is not evaluated for such a request. This covers a model that requests a tool it was never offered (for example `create_design`), which the allowlist alone would not stop because the loop passes any requested name to the MCP client.
+
+**design_id guard (Requirement 7.12).** Before calling any tool, `runAgentLoop` checks whether the tool request's `input` has an own property `design_id`. If it does and `input.design_id !== designId` (strict equality, so a non-string value also fails), the loop does not call `mcp.callTool`. It instead produces a `tool_result` block with `is_error: true` and the content `You can only change the design in this conversation (<designId>).`, where `<designId>` is the Chat_Request `designId`. It appends a `ToolCallRecord` with the requested `name`, the `arguments` as requested, and `status: 'error'`. The loop then continues with the remaining tool requests of the Round and counts the Round as usual. Tools whose input has no `design_id` (`create_design`, `list_designs`) are not affected. The check lives in the loop, not only in the System_Prompt, so a model that ignores the prompt still cannot touch another Design.
 
 `runAgentLoop` never calls `JSON.parse`/network/process APIs directly — all I/O goes through the two injected ports, which is what makes Requirement 11's fakes-only tests possible.
 
@@ -364,13 +371,13 @@ For all non-empty string values of `MCP_SERVER_PATH`, resolving the configured p
 
 ### Property 6: Tool conversion preserves valid tools and excludes invalid ones
 
-For all lists of 0 to 128 MCP tool definitions, each possibly missing `name`, `description`, or `inputSchema`, converting the list to Claude tool definitions SHALL: include exactly one converted entry, in the same relative order, for every input tool that has both `name` and `inputSchema`, with `name` and `input_schema` deeply equal to the original `name` and `inputSchema` (no property added, removed, renamed, or reordered in value) and `description` equal to the original `description` or `""` when the original is missing; exclude every tool missing `name` or `inputSchema` and report one error identifying each excluded tool; and the total count of converted entries plus excluded entries SHALL equal the length of the input list.
+For all lists of 0 to 128 MCP tool definitions, each possibly missing `name`, `description`, or `inputSchema`, and all allowlists, converting the list to Claude tool definitions SHALL: include exactly one converted entry, in the same relative order, for every input tool whose `name` is on the allowlist and that has both `name` and `inputSchema`, with `name` and `input_schema` deeply equal to the original `name` and `inputSchema` (no property added, removed, renamed, or reordered in value) and `description` equal to the original `description` or `""` when the original is missing; exclude every tool missing `name` or `inputSchema` and report one error identifying each such tool; exclude every tool whose `name` is not on the allowlist without reporting an error; and the total count of converted entries, invalid tools, and tools not on the allowlist SHALL equal the length of the input list.
 
-**Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5**
+**Validates: Requirements 4.1, 4.2, 4.3, 4.4, 4.5, 4.6**
 
 ### Property 7: Tool calls are executed once each, in request order, with unchanged arguments
 
-For all Claude responses containing zero or more `tool_use` blocks in a given order, running one Round of the Agent_Loop SHALL call the MCP client exactly once per block, in that same order, passing each block's `input` unchanged as the call arguments.
+For all Claude responses containing zero or more `tool_use` blocks in a given order, running one Round of the Agent_Loop SHALL call the MCP client exactly once per block, in that same order, passing each block's `input` unchanged as the call arguments, except for a block whose `input` has a `design_id` different from the Chat_Request `designId` (see Property 20), and except for a block whose tool name was not offered to Claude (see Property 22).
 
 **Validates: Requirements 7.2**
 
@@ -397,6 +404,24 @@ For all sequences of 2 or more Rounds in which each Round's Claude response requ
 For all scenarios in which the Agent_Loop's Claude response requests at least one tool call in every one of 8 consecutive Rounds, the Agent_Loop SHALL call the Claude client exactly 8 times, SHALL NOT start a 9th Round, SHALL return the fixed Round_Limit message as the final text, and the returned Tool_Call_Records SHALL include every tool call executed during those 8 Rounds, in the order executed.
 
 **Validates: Requirements 7.8, 11.5**
+
+### Property 20: Tool calls aimed at another design are never executed
+
+For all Chat_Request `designId` values and all tool requests whose `input` contains a `design_id` that is not strictly equal to `designId`, the Agent_Loop SHALL NOT call the MCP client for that request, SHALL send Claude a `tool_result` block with the error flag set and the content `You can only change the design in this conversation (<designId>).`, and SHALL record a Tool_Call_Record with the requested `name` and `arguments` and status `error`; requests whose `design_id` equals `designId`, or that have no `design_id`, SHALL be called as usual.
+
+**Validates: Requirements 7.12, 11.6**
+
+### Property 21: Allowlist parsing
+
+For all strings used as `CLAUDE_TOOL_ALLOWLIST`, `parseToolAllowlist` SHALL return the comma-separated entries with surrounding whitespace removed and empty entries dropped, in their original order; for an undefined value, an empty string, or a value with no non-empty entries, it SHALL return `get_design`, `add_bed`, `remove_item`.
+
+**Validates: Requirements 2.15, 2.16**
+
+### Property 22: Tools that were not offered are never executed
+
+For all tool requests whose `name` is not the name of a tool in the `tools` given to the Agent_Loop, the Agent_Loop SHALL NOT call the MCP client for that request, SHALL send Claude a `tool_result` block with the error flag set and the content `Tool <name> is not available`, and SHALL record a Tool_Call_Record with the requested `name` and `arguments` and status `error`; requests for offered tools SHALL be handled as usual, and the Round SHALL continue with the remaining requests.
+
+**Validates: Requirements 7.14, 11.8**
 
 ### Property 12: The System_Prompt embeds the fetched Design's identifying values and snapshot verbatim
 
@@ -476,6 +501,9 @@ Uncaught exceptions inside a route handler are caught by a Hono `onError` hook, 
 - `config.ts`: default values, `.env` file present/absent, malformed `.env` lines ignored, each specific default documented in Requirement 2 (`claude-haiku-5-5`, `../dist/index.js`, port 3000).
 - `GroundskeeperMcpClient`: connects via a fake `StdioClientTransport`/child process, handshake timeout, tool-list failure, unexpected exit flips `available`, `close()` escalates to force-kill after 5 s (using fake timers).
 - `claude/client.ts`: wraps a fake Anthropic SDK client; maps response content blocks; throws a safe, API-key-free error on SDK failure; enforces the 60 s timeout (fake timers).
+- Tool allowlist (`mcp/toolConversion.test.ts` and `routes/chat.test.ts`): given an MCP tool list of `create_design`, `get_design`, `list_designs`, `add_bed`, `remove_item` and the default allowlist, `mcpToolsToClaudeTools` returns exactly `get_design`, `add_bed`, `remove_item`. A chat route test with a fake Claude_Client that records its requests asserts that the `tools` sent contain neither `create_design` nor `list_designs`. A companion route test asserts `GET /api/designs` still calls `list_designs` with the default allowlist. A config unit test covers the default, a custom list, whitespace and empty entries, and the startup warning for an unknown name. Requirements 4.6, 4.7, 11.7.
+- Agent_Loop allowlist guard (`agent/loop.test.ts`): the loop is given the default tools (`get_design`, `add_bed`, `remove_item`) and a fake Claude_Client that requests `create_design`. The test asserts the fake MCP_Client was never called, the next Claude request contains an error `tool_result` with the text `Tool create_design is not available`, the Tool_Call_Record is `{ name: 'create_design', arguments, status: 'error' }`, and the loop returns the final text without throwing. A companion case requests `create_design` and an offered tool in the same Round and asserts only the offered tool reaches the fake MCP_Client. Requirement 11.8.
+- Agent_Loop design_id guard (`agent/loop.test.ts`): a fake Claude_Client requests `add_bed` with a `design_id` that differs from the Chat_Request `designId`; the test asserts the fake MCP_Client received no call, the next Claude request contains an error `tool_result` with the text `You can only change the design in this conversation (<designId>).`, and the Tool_Call_Record has status `error`. A companion case asserts a matching `design_id` is called normally. Requirement 11.6.
 - Routes (`routes/chat.ts`, `routes/designs.ts`): built via `app.ts` with fake `McpClientPort`/`ClaudeClientPort` implementations — covers Requirements 11.2–11.5's mandated concrete scenarios (single tool call, multi-round, `isError` result, Round_Limit reached), the 404/502/503/400 status mappings, and the exact `{ reply, toolCalls, design }` field set.
 - Logging middleware: asserts one line per request, no bytes to stdout, survives a throwing `process.stderr.write`.
 - README-adjacent: `.env.example` content, `.gitignore` entries — simple file-content assertions.

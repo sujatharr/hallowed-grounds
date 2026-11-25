@@ -15,3 +15,4 @@ main().catch((err) => {
   log('fatal error:', err);
   process.exit(1);
 });
+
