@@ -9,6 +9,10 @@ export interface Config {
   mcpServerPath: string;
   port: number;
   toolAllowlist: string[];
+  /** Optional DATA_DIR; undefined when unset or blank. Passed to the MCP child only when defined. */
+  dataDir?: string;
+  /** True when NODE_ENV === 'production'. */
+  production: boolean;
 }
 
 export type ConfigResult = { ok: true; config: Config } | { ok: false; error: string };
@@ -91,14 +95,18 @@ export function loadConfig(env: NodeJS.ProcessEnv, envFilePath: string): ConfigR
   const pathValue = pathRaw === undefined || pathRaw === '' ? DEFAULT_MCP_SERVER_PATH : pathRaw;
   const mcpServerPath = isAbsolute(pathValue) ? pathValue : resolve(BACKEND_DIR, pathValue);
 
-  return {
-    ok: true,
-    config: {
-      anthropicApiKey: apiKey,
-      claudeModel,
-      mcpServerPath,
-      port,
-      toolAllowlist: parseToolAllowlist(merged.CLAUDE_TOOL_ALLOWLIST),
-    },
+  const dataDirRaw = merged.DATA_DIR?.trim();
+  const dataDir = dataDirRaw === undefined || dataDirRaw === '' ? undefined : dataDirRaw;
+
+  const config: Config = {
+    anthropicApiKey: apiKey,
+    claudeModel,
+    mcpServerPath,
+    port,
+    toolAllowlist: parseToolAllowlist(merged.CLAUDE_TOOL_ALLOWLIST),
+    production: merged.NODE_ENV === 'production',
   };
+  if (dataDir !== undefined) config.dataDir = dataDir;
+
+  return { ok: true, config };
 }

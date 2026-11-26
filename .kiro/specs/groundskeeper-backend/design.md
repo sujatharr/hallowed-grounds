@@ -2,7 +2,7 @@
 
 ## Overview
 
-The Groundskeeper Backend is a Node.js/TypeScript HTTP service in a new `backend/` folder at the repository root, next to `src/` and the repository-root `package.json`. It exposes three HTTP endpoints (`POST /api/chat`, `GET /api/designs`, `GET /api/designs/:id`) built on Hono. It launches the existing Hallowed Grounds MCP server (`dist/index.js`, built from the repository-root `src/`) as a stdio child process, using the MCP TypeScript SDK's `Client` and `StdioClientTransport`. It calls Claude through `@anthropic-ai/sdk`, driving a hand-written agent loop (no SDK tool runner) that exchanges tool calls and tool results between Claude and the MCP server. The Backend keeps no chat history and reads no design files directly; `backend/` has its own `package.json`, lockfile, and `tsconfig.json`, independent of the MCP server's build.
+The Groundskeeper Backend is a Node.js/TypeScript HTTP service in a new `backend/` folder at the repository root, next to `src/` and the repository-root `package.json`. It exposes four HTTP endpoints (`POST /api/chat`, `GET /api/designs`, `GET /api/designs/:id`, `POST /api/designs`) built on Hono, and in production (`NODE_ENV=production`) it also serves the built web app from `frontend/dist`. It launches the existing Hallowed Grounds MCP server (`dist/index.js`, built from the repository-root `src/`) as a stdio child process, using the MCP TypeScript SDK's `Client` and `StdioClientTransport`. It calls Claude through `@anthropic-ai/sdk`, driving a hand-written agent loop (no SDK tool runner) that exchanges tool calls and tool results between Claude and the MCP server. The Backend keeps no chat history and reads or writes no design files directly (all design access, including creation, goes through MCP tools; static serving touches only `frontend/dist`, never the data folder); `backend/` has its own `package.json`, lockfile, and `tsconfig.json`, independent of the MCP server's build.
 
 Key design decisions:
 
@@ -10,9 +10,12 @@ Key design decisions:
 - **MCP client over stdio, one persistent connection.** On startup the Backend spawns the MCP server with `StdioClientTransport({ command: 'node', args: [mcpServerPath] })` and connects an `@modelcontextprotocol/sdk/client` `Client`. The connection is held for the Backend's lifetime; a `GroundskeeperMcpClient` wrapper exposes `listTools()`, `callTool(name, args)`, and tracks an `available` flag that flips to `false` when the child process exits unexpectedly (Requirement 3.6) so read/chat routes can return 503 without trying a dead connection.
 - **Hand-rolled agent loop, no automatic tool runner.** `runAgentLoop` is a single pure-ish async function parameterized over a `ClaudeClient` port and an `McpClient` port (both narrow interfaces, easy to fake in tests — Requirement 11). It owns the Round counter, the Round_Limit of 8, the message array, and Tool_Call_Record collection. This satisfies Requirement 7.9 and makes the loop testable with fakes and zero network/process I/O.
 - **Tool conversion is a pure function.** `mcpToolsToClaudeTools(mcpTools, allowlist)` keeps only tools whose `name` is on the allowlist, then maps `{ name, description, inputSchema }` → Claude's `{ name, description, input_schema }`, defaulting a missing `description` to `""` and dropping (with a collected error) any tool missing `name` or `inputSchema`. This isolates Requirement 4 behind a pure, directly property-testable function.
-- **Tool allowlist for Claude only.** Config holds a `toolAllowlist` (env `CLAUDE_TOOL_ALLOWLIST`, comma-separated, default `get_design,add_bed,remove_item`). `mcpToolsToClaudeTools` keeps only allowlisted tools, so a tool not on the list is never converted and never reaches Claude. This keeps `create_design` and `list_designs` away from the model (plant tools will be added to the list later). The allowlist is not applied to `McpClientPort.callTool`: the read endpoints and the chat route's own `get_design` calls still call `list_designs` and `get_design` directly.
+- **Tool allowlist for Claude only.** Config holds a `toolAllowlist` (env `CLAUDE_TOOL_ALLOWLIST`, comma-separated, default `get_design,add_bed,remove_item`). `mcpToolsToClaudeTools` keeps only allowlisted tools, so a tool not on the list is never converted and never reaches Claude. This keeps `create_design` and `list_designs` away from the model (plant tools will be added to the list later). The allowlist is not applied to `McpClientPort.callTool`: the read endpoints and the chat route's own `get_design` calls still call `list_designs` and `get_design` directly, and `POST /api/designs` calls `create_design` directly.
 - **Stateless chat, snapshot-based system prompt.** `POST /api/chat` never persists messages. Each request: validate body → `get_design(designId)` (pre-loop fetch, Requirement 8.7/8.8) → build System_Prompt from the fetched Design (Design_Snapshot) → run the Agent_Loop with the client-supplied `messages` → a final `get_design` call to return fresh `design` state (Requirement 5.6/5.7). The Design_Snapshot embedded in the prompt is explicitly described to Claude as a start-of-request snapshot that tool results supersede (Requirement 8.9).
 - **NOT_FOUND detection by prefix, shared constant.** The MCP server already exports `NOT_FOUND_PREFIX = 'NOT_FOUND:'` from `src/server.ts`. The Backend does not import across the package boundary (it's a different npm project); instead `backend/src/mcp/designNotFound.ts` defines the identical literal `'NOT_FOUND:'` with a comment pointing at the source of truth, and a helper `isDesignNotFound(result)` that checks `result.isError && typeof text === 'string' && text.startsWith(NOT_FOUND_PREFIX)`. Argument names sent to tools remain the MCP server's snake_case (`design_id`, `item_id`, `name`, `polygon`, `surface`), matching `src/validator.ts`.
+- **One shared data folder via `DATA_DIR`.** The MCP server reads `DATA_DIR` (blank means unset). Its default is `data` under the repository root, computed from the server module's own location (`dist/index.js` resolves the parent of `dist`), not from `process.cwd()`, so every client that launches the server sees the same designs. A relative `DATA_DIR` resolves against the repository root. The Backend config has an optional `dataDir`; when set, `GroundskeeperMcpClient.connect` passes `DATA_DIR` in the child's environment, and when unset it passes nothing so the server default applies. The Backend never opens the folder itself (Requirements 3.8 to 3.12).
+- **Design creation is a direct MCP call.** `POST /api/designs` validates `{ name, postcode, lotWidth, lotDepth, northAngle? }` in a pure function, builds the rectangular lot boundary `[[0,0],[w,0],[w,d],[0,d]]`, and calls `create_design` through `McpClientPort`. Like the read routes and the chat route's `get_design` calls, it is not subject to the Tool_Allowlist, and Claude is never involved. The Backend still accesses design files only through MCP tools (Requirement 9.5, 9.6 to 9.10).
+- **Production static serving is separate from the API.** A small `static.ts` module is installed by `buildApp` only when `NODE_ENV=production`. It serves files from `frontend/dist` (resolved from the repository root via the module location), falls back to `index.html` for unknown non-`/api` GET paths, never falls back for `/api` paths (those keep a JSON 404), refuses paths that resolve outside `frontend/dist`, and logs one warning at startup if the folder is missing. It does not touch MCP or the data folder (Requirement 13).
 - **Errors never leak the API key.** `ANTHROPIC_API_KEY` is read once into a module-local variable inside the Anthropic client wrapper and never interpolated into a Log line or HTTP response; a dedicated unit test asserts this for the main error paths (Requirement 10.2).
 - **Logging is structured but minimal.** `backend/src/log.ts` mirrors `src/log.ts` (stderr-only, one line per call) plus a tiny Hono middleware that writes exactly one line per request with method, path (no query string), and status code (Requirement 10.3/10.4).
 
@@ -30,7 +33,11 @@ flowchart TD
     Hono --> ChatRoute["POST /api/chat"]
     Hono --> ListRoute["GET /api/designs"]
     Hono --> GetRoute["GET /api/designs/:id"]
+    Hono --> CreateRoute["POST /api/designs"]
+    Hono -. "production only" .-> Static["static.ts: frontend/dist + index.html fallback"]
 
+    CreateRoute --> ValidateCreate[validateCreateDesignRequest]
+    CreateRoute --> McpClient
     ChatRoute --> Validate[validateChatRequest]
     ChatRoute --> AgentLoop[runAgentLoop]
     AgentLoop --> ClaudeClient[ClaudeClient - Anthropic SDK]
@@ -129,7 +136,8 @@ backend/
     app.ts                 # buildApp(deps): Hono instance, routes, logging middleware
     routes/
       chat.ts              # POST /api/chat handler
-      designs.ts           # GET /api/designs, GET /api/designs/:id handlers
+      designs.ts           # GET /api/designs, GET /api/designs/:id, POST /api/designs handlers
+    static.ts              # production-only static serving of frontend/dist + index.html fallback
     mcp/
       client.ts            # GroundskeeperMcpClient: connect/listTools/callTool/close/available
       designNotFound.ts    # NOT_FOUND_PREFIX literal + isDesignNotFound()
@@ -142,6 +150,7 @@ backend/
       types.ts             # Message, ToolCallRecord, Round types, port interfaces
     validation/
       chatRequest.ts       # validateChatRequest (pure)
+      createDesign.ts      # validateCreateDesignRequest + buildLotBoundary (pure)
     server.ts              # HTTP status/body constants, JSON error helper
   test/
     *.test.ts              # vitest unit tests
@@ -162,6 +171,8 @@ interface Config {
   mcpServerPath: string;     // absolute, resolved against backend/
   port: number;               // default 3000
   toolAllowlist: string[];    // tools offered to Claude; default ['get_design', 'add_bed', 'remove_item']
+  dataDir?: string;           // optional DATA_DIR; undefined when unset or blank, passed to the MCP child only when defined
+  production: boolean;        // NODE_ENV === 'production'
 }
 
 type ConfigResult =
@@ -172,7 +183,19 @@ function loadEnvFile(path: string): Record<string, string>;   // best-effort, mi
 function loadConfig(env: NodeJS.ProcessEnv, envFilePath: string): ConfigResult;
 ```
 
-`loadConfig` loads the Env_File first (if present) into a local copy, then overlays real `process.env` values on top (Requirement 2.4), then validates `PORT` (1–65535 integer or empty → 3000) and `ANTHROPIC_API_KEY` (non-blank). `CLAUDE_MODEL` and `MCP_SERVER_PATH` fall back to their defaults when unset or empty. `CLAUDE_TOOL_ALLOWLIST` is split on commas, each name is trimmed, empty entries are dropped, and the default list is used when nothing remains (Requirement 2, criteria 15 and 16). A pure helper `parseToolAllowlist(raw: string | undefined): string[]` implements this. `index.ts` calls `loadConfig`; on `{ ok: false }` it logs one error line naming the variable and calls `process.exit(1)`.
+`loadConfig` loads the Env_File first (if present) into a local copy, then overlays real `process.env` values on top (Requirement 2.4), then validates `PORT` (1–65535 integer or empty → 3000) and `ANTHROPIC_API_KEY` (non-blank). `CLAUDE_MODEL` and `MCP_SERVER_PATH` fall back to their defaults when unset or empty. `CLAUDE_TOOL_ALLOWLIST` is split on commas, each name is trimmed, empty entries are dropped, and the default list is used when nothing remains (Requirement 2, criteria 15 and 16). A pure helper `parseToolAllowlist(raw: string | undefined): string[]` implements this. `DATA_DIR` is trimmed and becomes `dataDir` only when non-blank; `production` is `NODE_ENV === 'production'` (Requirement 2, criteria 18 to 20). `backend/.env.example` lists `DATA_DIR` as a commented line (`# DATA_DIR=<value>`) so copying it does not set the variable.
+
+| Variable | Purpose | Required | Default |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | Anthropic API credential | yes | none |
+| `CLAUDE_MODEL` | Claude model name | no | `claude-haiku-5-5` |
+| `MCP_SERVER_PATH` | MCP server entry point (relative to `backend/`) | no | `../dist/index.js` |
+| `PORT` | HTTP listen port | no | `3000` |
+| `CLAUDE_TOOL_ALLOWLIST` | Tool names offered to Claude | no | `get_design,add_bed,remove_item` |
+| `DATA_DIR` | Folder where the MCP server stores designs; passed to the child only when set. Server default is `data` under the repository root, relative values resolve against the repository root | no | unset |
+| `NODE_ENV` | `production` turns on static serving of `frontend/dist` | no | unset (not production) |
+
+The MCP server side (repository-root `src/`) resolves its data folder with a small helper, for example `resolveDataDir(env, moduleUrl)`: blank or unset `DATA_DIR` gives `<repositoryRoot>/data`, a relative value resolves against `<repositoryRoot>`, an absolute value is used unchanged, where `<repositoryRoot>` is the parent of the folder holding the compiled `dist/index.js` (derived from `import.meta.url`, never `process.cwd()`). The store constructor keeps accepting an explicit directory so existing tests are unaffected (Requirement 3, criteria 8 to 10). `index.ts` calls `loadConfig`; on `{ ok: false }` it logs one error line naming the variable and calls `process.exit(1)`.
 
 ### MCP client (`mcp/client.ts`)
 
@@ -187,7 +210,7 @@ interface McpClientPort {
 
 class GroundskeeperMcpClient implements McpClientPort {
   available: boolean;
-  async connect(serverPath: string, timeoutMs = 10_000): Promise<void>;
+  async connect(serverPath: string, timeoutMs = 10_000, options?: { dataDir?: string }): Promise<void>;
   async listTools(): Promise<McpToolDef[]>;
   async callTool(name: string, args: Record<string, unknown>): Promise<McpCallResult>;
   async close(graceMs = 5_000): Promise<void>;
@@ -195,7 +218,7 @@ class GroundskeeperMcpClient implements McpClientPort {
 }
 ```
 
-`connect` builds a `StdioClientTransport` (command `node`, args `[serverPath]`), creates an SDK `Client`, calls `client.connect(transport)`, then `client.listTools()`, racing a 10 s timeout; on failure it logs the reason, kills the child, and rejects so `index.ts` can exit 1 (Requirement 3.1–3.3). The transport's underlying child process `exit`/`close` event flips `available = false` and invokes the registered `onExit` handler when no shutdown was requested (Requirement 3.6); route handlers check `available` before calling `callTool` for MCP-dependent routes and short-circuit with 503.
+`connect` builds a `StdioClientTransport` (command `node`, args `[serverPath]`; when `options.dataDir` is defined, an `env` that adds `DATA_DIR` to the SDK's default safe environment, and no `DATA_DIR` otherwise; Requirement 3, criteria 11 and 12), creates an SDK `Client`, calls `client.connect(transport)`, then `client.listTools()`, racing a 10 s timeout; on failure it logs the reason, kills the child, and rejects so `index.ts` can exit 1 (Requirement 3.1–3.3). The transport's underlying child process `exit`/`close` event flips `available = false` and invokes the registered `onExit` handler when no shutdown was requested (Requirement 3.6); route handlers check `available` before calling `callTool` for MCP-dependent routes and short-circuit with 503.
 
 ### Tool conversion (`mcp/toolConversion.ts`)
 
@@ -299,7 +322,20 @@ async function handleChat(c: HonoContext, deps: { mcp: McpClientPort; claude: Cl
 // routes/designs.ts
 async function handleListDesigns(c: HonoContext, deps: { mcp: McpClientPort }): Promise<Response>;
 async function handleGetDesign(c: HonoContext, deps: { mcp: McpClientPort }): Promise<Response>;
+async function handleCreateDesign(c: HonoContext, deps: { mcp: McpClientPort }): Promise<Response>;
+
+// validation/createDesign.ts (pure)
+interface CreateDesignRequest { name: string; postcode: string; lotWidth: number; lotDepth: number; northAngle: number }
+function validateCreateDesignRequest(body: unknown): ValidationResult<CreateDesignRequest>;  // northAngle defaults to 0
+function buildLotBoundary(w: number, d: number): [number, number][];                         // [[0,0],[w,0],[w,d],[0,d]]
+
+// static.ts
+function installStaticServing(app: Hono, opts: { distDir: string }): void;  // called by buildApp only when production
 ```
+
+`handleCreateDesign` parses the body (400 for non-JSON or a non-object), validates (400 with `error` naming the field: `name` non-blank string, `postcode` exactly 4 digits, `lotWidth`/`lotDepth` finite numbers > 0, `northAngle` finite 0 to 359 when present), then checks `mcp.available` (503), then calls `mcp.callTool('create_design', { name, postcode, lot_boundary, northAngle })` with a 5 s timeout. A result without `isError` gives 201 with the Design; `isError`, a thrown error, or a timeout gives 502. Validation runs before the availability check, so bad input is always 400. Claude_Client is not a dependency of this handler. The handler converts the tool result with the same helper the read routes use.
+
+`installStaticServing` registers, after all API routes, a `GET *` handler: paths equal to `/api` or starting with `/api/` get the JSON 404 `{ error }`; for other paths it decodes and normalises the path, resolves it against `distDir`, and refuses (falls through to the `index.html` response, never reading the target) any path whose resolved location is not inside `distDir`; an existing regular file inside `distDir` is served, anything else gets `index.html`. If `distDir` or its `index.html` is missing, `buildApp` logs one warning and installs nothing static (the `/api` JSON 404 still applies). `distDir` is `<repositoryRoot>/frontend/dist`, resolved from the module location, and `buildApp` receives it (and the `production` flag) through its deps so tests can point at a temp folder. Outside production, no static handler is registered and unmatched requests behave as before.
 
 `app.ts`'s `buildApp(deps)` wires these into a Hono instance plus the logging middleware, so the same app can be built in tests with fake `mcp`/`claude` ports and in `index.ts` with the real ones.
 
@@ -423,6 +459,36 @@ For all tool requests whose `name` is not the name of a tool in the `tools` give
 
 **Validates: Requirements 7.14, 11.8**
 
+### Property 23: Valid create requests build the rectangular lot boundary
+
+For all finite `lotWidth` w > 0 and `lotDepth` d > 0, a valid name and 4-digit postcode, and `northAngle` absent or any finite number from 0 to 359, `POST /api/designs` SHALL call `create_design` exactly once with `lot_boundary` equal to `[[0,0],[w,0],[w,d],[0,d]]`, `name` and `postcode` unchanged, and `northAngle` equal to the given value or 0 when absent, and SHALL respond 201 with the Design returned by the tool.
+
+**Validates: Requirements 9.7, 9.8, 9.9**
+
+### Property 24: Invalid create requests are rejected by field without any tool call
+
+For all bodies in which at least one of `name` (not a string or blank), `postcode` (not exactly 4 digits), `lotWidth` or `lotDepth` (not a finite number, zero, or negative), or `northAngle` (present but not a finite number from 0 to 359) is invalid, `POST /api/designs` SHALL respond 400 with an `error` of 1 to 500 characters naming an invalid field, and neither the MCP client nor the Claude client SHALL be called.
+
+**Validates: Requirements 9.6**
+
+### Property 25: DATA_DIR reaches the MCP child only when configured
+
+For all values of `DATA_DIR` in the Backend's environment, the environment given to the MCP server child SHALL contain `DATA_DIR` equal to the trimmed value when that value is non-blank, and SHALL contain no `DATA_DIR` entry when the value is unset or blank.
+
+**Validates: Requirements 3.11, 3.12**
+
+### Property 26: The MCP server's data folder does not depend on the working directory
+
+For all working directories and all `DATA_DIR` values, the resolved Data_Dir SHALL equal `<repositoryRoot>/data` when `DATA_DIR` is unset or blank, the value resolved against `<repositoryRoot>` when it is relative, and the value unchanged when it is absolute; the result SHALL be identical for any two working directories.
+
+**Validates: Requirements 3.8, 3.9, 3.10**
+
+### Property 27: Static serving never leaves `frontend/dist` and never shadows the API
+
+For all GET paths (including `..` segments, encoded separators, and arbitrary segments) in Production_Mode, the response SHALL never contain the content of a file outside the Web_Build; a path that names an existing Web_Build file SHALL return that file; every other path not starting with `/api` SHALL return `index.html`; and every path equal to `/api` or starting with `/api/` that matches no API route SHALL return a JSON 404 and never HTML. Outside Production_Mode, no Web_Build file SHALL be served.
+
+**Validates: Requirements 13.1, 13.2, 13.3, 13.4, 13.6**
+
 ### Property 12: The System_Prompt embeds the fetched Design's identifying values and snapshot verbatim
 
 For all Design objects (arbitrary `id`, `name`, `northAngle`, and structure/bed/plant contents), building the System_Prompt from that Design SHALL produce text containing the exact `id`, the exact `name`, the exact `northAngle`, and a JSON representation of the Design_Snapshot whose parsed value is deeply equal to the input Design.
@@ -486,6 +552,12 @@ For all non-empty strings used as `ANTHROPIC_API_KEY` and for each of the Backen
 | MCP child process unavailable (`available === false`) for an MCP-dependent route | route handler, checked before calling `mcp.callTool` | 503 | `{ error }` stating the MCP server is unavailable | one line |
 | `GET /api/designs/:id` not found | `isDesignNotFound` | 404 | `{ error }` naming the id | one line |
 | `GET /api/designs(/:id)` fails otherwise | route handler | 502 | `{ error }` non-empty | one line |
+| `POST /api/designs` body not JSON, not an object, or a field invalid | `validateCreateDesignRequest` | 400 | `{ error }` naming the field | one line |
+| `POST /api/designs` while MCP unavailable (valid body) | `handleCreateDesign`, `available === false` | 503 | `{ error }` stating the MCP server is unavailable | one line |
+| `POST /api/designs` `create_design` fails (`isError`, exception, 5 s timeout) | `handleCreateDesign` | 502 | `{ error }` non-empty | one line, with reason |
+| Unknown `/api` path (any mode) | Hono not-found handler | 404 | `{ error }` | one line |
+| Unknown non-`/api` GET path in production | `static.ts` | 200 | `index.html` | one line |
+| Production and `frontend/dist` missing | `buildApp` at startup | n/a | n/a | one warning, API still served |
 | Startup: invalid `PORT`/blank `ANTHROPIC_API_KEY`/other config error | `loadConfig`, checked in `index.ts` before serving | n/a (process exits 1) | n/a | one line naming the variable |
 | Startup: MCP handshake/tool-list failure | `GroundskeeperMcpClient.connect`, checked in `index.ts` | n/a (process exits 1) | n/a | one line with the reason, child process killed first |
 | SIGINT/SIGTERM | `index.ts` signal handlers | n/a (process exits 0, or non-zero if forced kill needed) | n/a | one line if a forced kill was needed |
@@ -505,6 +577,9 @@ Uncaught exceptions inside a route handler are caught by a Hono `onError` hook, 
 - Agent_Loop allowlist guard (`agent/loop.test.ts`): the loop is given the default tools (`get_design`, `add_bed`, `remove_item`) and a fake Claude_Client that requests `create_design`. The test asserts the fake MCP_Client was never called, the next Claude request contains an error `tool_result` with the text `Tool create_design is not available`, the Tool_Call_Record is `{ name: 'create_design', arguments, status: 'error' }`, and the loop returns the final text without throwing. A companion case requests `create_design` and an offered tool in the same Round and asserts only the offered tool reaches the fake MCP_Client. Requirement 11.8.
 - Agent_Loop design_id guard (`agent/loop.test.ts`): a fake Claude_Client requests `add_bed` with a `design_id` that differs from the Chat_Request `designId`; the test asserts the fake MCP_Client received no call, the next Claude request contains an error `tool_result` with the text `You can only change the design in this conversation (<designId>).`, and the Tool_Call_Record has status `error`. A companion case asserts a matching `design_id` is called normally. Requirement 11.6.
 - Routes (`routes/chat.ts`, `routes/designs.ts`): built via `app.ts` with fake `McpClientPort`/`ClaudeClientPort` implementations — covers Requirements 11.2–11.5's mandated concrete scenarios (single tool call, multi-round, `isError` result, Round_Limit reached), the 404/502/503/400 status mappings, and the exact `{ reply, toolCalls, design }` field set.
+- `POST /api/designs` (`routes/designs.ts`, via `app.ts` with a fake MCP port): exact `create_design` arguments and boundary order, 201 body, each validation failure (400 naming the field, non-JSON body), default `northAngle` 0, 502 for `isError`/exception/timeout, 503 when unavailable, and the Claude port never called. Requirement 9, criteria 6 to 10.
+- `DATA_DIR`: the MCP server's resolver returns `<repositoryRoot>/data` regardless of `process.cwd()`, honours the env var, and treats blank as unset; the Backend's child environment contains `DATA_DIR` only when configured; `.env.example` has `DATA_DIR` only as a comment. Requirement 3, criteria 8 to 12; Requirement 2, criteria 18 and 19.
+- Static serving (`static.ts`): with a temp `dist` folder, an existing asset is served, an unknown path returns `index.html`, an unknown `/api/...` path returns a JSON 404, a traversal attempt is refused, nothing is served when not in production, and a missing `dist` logs exactly one warning while `/api/designs` still works. Requirement 13.
 - Logging middleware: asserts one line per request, no bytes to stdout, survives a throwing `process.stderr.write`.
 - README-adjacent: `.env.example` content, `.gitignore` entries — simple file-content assertions.
 
@@ -516,6 +591,7 @@ Uncaught exceptions inside a route handler are caught by a Hono `onError` hook, 
 - The validation properties (13–16) generate random Chat_Request bodies (valid skeletons with one field mutated to an invalid value) against `validateChatRequest`.
 - Property 17 (`isDesignNotFound`) generates random `CallToolResult`-shaped objects, including boundary cases where the text starts with a similar-but-different prefix.
 - Property 18 (logging) drives the logging middleware through `app.ts` with random method/path/query/status combinations using a spy in place of `process.stderr.write`.
+- Properties 23 and 24 (create design) generate valid and invalid Create_Design_Request bodies against `buildApp` with a recording fake MCP port and a fake Claude port. Properties 25 and 26 (`DATA_DIR`) generate arbitrary strings and working directories against the child-environment builder and the data-folder resolver. Property 27 (static serving) generates request paths, including traversal-like ones, against `buildApp` pointed at a temp folder that holds a sibling secret file outside `dist`.
 - Property 19 (API key secrecy) generates random non-empty key strings, injects each as `ANTHROPIC_API_KEY`, triggers each error path with fakes, and scans all captured Log lines and response bodies for the substring.
 
 Property-based tests cover universal behavior across the input space (arbitrary tool lists, message arrays, env combinations, round sequences); unit tests cover the specific named scenarios the requirements call out explicitly (the four README-mandated defaults, the five Requirement 11 scenarios, the error-status table above) and integration points between components (Hono wiring, SDK wrapping). Together they give comprehensive coverage without duplicating effort: properties are not re-asserted example-by-example beyond the scenarios the requirements explicitly mandate.

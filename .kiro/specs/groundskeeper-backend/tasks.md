@@ -221,7 +221,48 @@ Build the Hono/TypeScript backend in `backend/` bottom-up: project setup and sha
     - Prerequisites (Node.js 20 or later), `.env.example` to `.env` setup with `ANTHROPIC_API_KEY=<value>` and the note that the file is optional, numbered steps for install, MCP server build (`dist/index.js`), and start, environment variable table with defaults, the three endpoints, and a `POST /api/chat` example on port 3000
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6_
 
-- [~] 12. Final checkpoint - Ensure all tests pass
+- [x] 12. Update requirements and design for the new additions
+  - [x] 12.1 Update `requirements.md` and `design.md`
+    - Add requirements and design for: (a) MCP server `DATA_DIR` env var (default `data` under the repository root resolved from the module location, not the current directory) and the Backend passing `DATA_DIR` through to the MCP_Server child process; (b) `POST /api/designs` with `{ name, postcode, lotWidth, lotDepth, northAngle }` (metres, degrees), building lot boundary `[[0,0],[w,0],[w,d],[0,d]]`, calling `create_design` directly through the MCP_Client (not through Claude), validating inputs (400 with `error`), returning 201 with the new design, 502/503 mappings as for the other design routes; (c) production static serving of `frontend/dist` with `index.html` fallback for unknown non-`/api` paths (unknown `/api` paths keep returning JSON 404)
+    - Update the glossary, endpoint list, the configuration table and the README requirement as needed; keep existing numbering and the correctness-property list consistent
+    - _Requirements: 2, 3, 9, 12_
+
+- [x] 13. Share the data folder through `DATA_DIR`
+  - [x] 13.1 Implement `DATA_DIR` in the MCP server (`src/index.ts`, `src/store.ts` as needed)
+    - Read `DATA_DIR`; when unset or blank default to `data` under the repository root, resolved from the module's own location (so `dist/index.js` resolves the parent of `dist`), not `process.cwd()`; relative values in `DATA_DIR` resolve against the repository root; keep the store's constructor behaviour for tests
+    - Update the root `README.md` data folder sentence
+    - _Requirements: 3_
+
+  - [x] 13.2 Pass `DATA_DIR` through from the backend
+    - Add optional `DATA_DIR` to backend config (documented in `backend/.env.example` and the README table); when set, include it in the environment of the launched MCP_Server child; when unset, do not set it so the MCP server default applies
+    - _Requirements: 2, 3_
+
+  - [x] 13.3 Write tests for `DATA_DIR`
+    - MCP server: default resolves to repository root `data` regardless of cwd, env var override, blank treated as unset; backend: child env contains `DATA_DIR` only when configured
+    - _Requirements: 2, 3_
+
+- [x] 14. Add `POST /api/designs`
+  - [x] 14.1 Implement the route in `backend/src/routes/designs.ts` and register it in `backend/src/app.ts`
+    - Validate `name` (non-blank string), `postcode` (4 digits, as the MCP server requires), `lotWidth` and `lotDepth` (finite numbers > 0), `northAngle` (finite number 0 to 359, optional default 0); 400 with `error` naming the field otherwise, also for non-JSON bodies; build `[[0,0],[w,0],[w,d],[0,d]]` and call `create_design` directly through the MCP_Client; 201 with the new design; 502 on tool failure or `isError`, 503 when MCP unavailable; never involve Claude
+    - _Requirements: 9_
+
+  - [x] 14.2 Write unit tests and a property test for `POST /api/designs`
+    - Fake MCP port: exact `create_design` arguments (boundary order), 201 body, each validation failure, 502/503, Claude port never called; property: valid inputs always produce the rectangular boundary with the given width and depth
+    - _Requirements: 9_
+
+- [x] 15. Serve the built web app in production
+  - [x] 15.1 Implement static serving in `backend/src/app.ts` (or a small `backend/src/static.ts`)
+    - When `NODE_ENV` is `production`, serve files from `frontend/dist` (resolved from the repository root, not cwd) and send `index.html` for unknown non-`/api` GET paths; `/api` paths never fall back to HTML; no behaviour change outside production; missing `frontend/dist` logs one warning and the API still works; prevent path traversal
+    - _Requirements: 13_
+
+  - [x] 15.2 Write tests for static serving
+    - Temp `dist` folder: existing asset served, unknown path returns `index.html`, unknown `/api/...` returns JSON 404, traversal attempt rejected, nothing served when not production
+    - _Requirements: 13_
+- [x] 16. Update the README for the additions
+  - [x] 16.1 Update the Groundskeeper Backend section of `README.md`
+    - Document `DATA_DIR` (default, passthrough), the `POST /api/designs` endpoint with a curl example, and production serving of `frontend/dist` with `NODE_ENV=production`, per Requirement 12 criteria; keep `src/readme.test.ts` and any backend README test passing
+    - _Requirements: 12_
+- [ ] 17. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
@@ -244,7 +285,11 @@ Build the Hono/TypeScript backend in `backend/` bottom-up: project setup and sha
     { "id": 5, "tasks": ["9.1", "9.2", "9.3"] },
     { "id": 6, "tasks": ["9.4"] },
     { "id": 7, "tasks": ["9.5", "9.6", "9.7", "9.8", "10.1", "11.1"] },
-    { "id": 8, "tasks": ["12"] }
+    { "id": 8, "tasks": ["12.1"] },
+    { "id": 9, "tasks": ["13.1", "13.2", "14.1", "15.1"] },
+    { "id": 10, "tasks": ["13.3", "14.2", "15.2"] },
+    { "id": 11, "tasks": ["16.1"] },
+    { "id": 12, "tasks": ["17"] }
   ]
 }
 ```

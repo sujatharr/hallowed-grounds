@@ -21,7 +21,7 @@ async function main(): Promise<void> {
 
   const mcp = new GroundskeeperMcpClient();
   try {
-    await mcp.connect(config.mcpServerPath);
+    await mcp.connect(config.mcpServerPath, undefined, { dataDir: config.dataDir });
   } catch (e) {
     log(`MCP startup failed: ${e instanceof Error ? e.message : String(e)}`);
     process.exit(1);
@@ -50,7 +50,7 @@ async function main(): Promise<void> {
   for (const err of errors) log(err);
 
   const claude = new AnthropicClaudeClient({ apiKey: config.anthropicApiKey, model: config.claudeModel });
-  const app = buildApp({ mcp, claude, tools });
+  const app = buildApp({ mcp, claude, tools, production: config.production });
 
   const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
     log(`Groundskeeper backend listening on port ${info.port}`);

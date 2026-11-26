@@ -4,8 +4,9 @@ import { log } from './log.js';
 import type { McpClientPort } from './mcp/types.js';
 import { requestLog } from './requestLog.js';
 import { handleChat } from './routes/chat.js';
-import { handleGetDesign, handleListDesigns } from './routes/designs.js';
+import { handleCreateDesign, handleGetDesign, handleListDesigns } from './routes/designs.js';
 import { toErrorBody } from './server.js';
+import { DEFAULT_DIST_DIR, installStaticServing } from './static.js';
 
 export interface AppDeps {
   mcp: McpClientPort;
@@ -13,6 +14,10 @@ export interface AppDeps {
   tools: ClaudeToolDef[];
   /** Overrides the 5 s design lookup timeout in the chat route (tests). */
   lookupTimeoutMs?: number;
+  /** True in Production_Mode (NODE_ENV=production): serve the Web_Build. */
+  production?: boolean;
+  /** Overrides the Web_Build folder (tests). Defaults to `<repositoryRoot>/frontend/dist`. */
+  distDir?: string;
 }
 
 export const INTERNAL_ERROR_MESSAGE = 'The request failed unexpectedly';
@@ -28,7 +33,12 @@ export function buildApp(deps: AppDeps): Hono {
 
   app.post('/api/chat', (c) => handleChat(c, deps));
   app.get('/api/designs', (c) => handleListDesigns(c, deps));
+  app.post('/api/designs', (c) => handleCreateDesign(c, deps));
   app.get('/api/designs/:id', (c) => handleGetDesign(c, deps));
+
+  if (deps.production === true) {
+    installStaticServing(app, { distDir: deps.distDir ?? DEFAULT_DIST_DIR });
+  }
 
   app.onError((err, c) => {
     // Only the error name is logged, never its message or stack, so secrets cannot leak.

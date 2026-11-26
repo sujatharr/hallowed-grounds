@@ -3,6 +3,7 @@ import { log } from '../log.js';
 import { isDesignNotFound } from '../mcp/designNotFound.js';
 import type { McpCallResult, McpClientPort } from '../mcp/types.js';
 import { toErrorBody } from '../server.js';
+import { validateCreateDesign } from '../validation/createDesign.js';
 
 export const MCP_CALL_TIMEOUT_MS = 5_000;
 
@@ -51,6 +52,43 @@ export async function handleListDesigns(c: Context, deps: { mcp: McpClientPort }
     return c.json(list, 200);
   } catch (e) {
     log(`list_designs failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
+export async function handleCreateDesign(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(toErrorBody('Request body must be valid JSON'), 400);
+  }
+  const v = validateCreateDesign(body);
+  if (!v.ok) return c.json(toErrorBody(v.error), 400);
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  const { name, postcode, lotWidth: w, lotDepth: d, northAngle } = v.value;
+  const lot_boundary = [
+    [0, 0],
+    [w, 0],
+    [w, d],
+    [0, d],
+  ];
+  try {
+    const result = await withTimeout(
+      deps.mcp.callTool('create_design', { name, postcode, lot_boundary, northAngle }),
+      MCP_CALL_TIMEOUT_MS,
+    );
+    if (result.isError === true) {
+      log('create_design returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('create_design result is not an object');
+    return c.json(payload, 201);
+  } catch (e) {
+    log(`create_design failed: ${errMessage(e)}`);
     return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
   }
 }

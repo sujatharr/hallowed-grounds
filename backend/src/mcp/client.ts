@@ -1,5 +1,5 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { log } from '../log.js';
 import type { McpCallResult, McpClientPort, McpToolDef } from './types.js';
 
@@ -47,14 +47,23 @@ export class GroundskeeperMcpClient implements McpClientPort {
   private exitNotified = false;
 
   /** Launches the server, completes the handshake and fetches the tool list, all within `timeoutMs`. */
-  async connect(serverPath: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+  async connect(
+    serverPath: string,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    options?: { dataDir?: string },
+  ): Promise<void> {
     this.shuttingDown = false;
     this.exitNotified = false;
     this.exitInfo = undefined;
+    const dataDir = options?.dataDir;
     const transport = new StdioClientTransport({
       command: 'node',
       args: [serverPath],
       stderr: 'inherit',
+      // Only set DATA_DIR when configured; otherwise leave env to the SDK default.
+      ...(dataDir !== undefined && dataDir.trim() !== ''
+        ? { env: { ...getDefaultEnvironment(), DATA_DIR: dataDir } }
+        : {}),
     });
     const client = new Client({ name: 'groundskeeper-backend', version: '0.1.0' });
     this.transport = transport;

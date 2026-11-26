@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { getDefaultEnvironment, StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // Integration tests over real stdio against the built server (run `npm run build` first).
@@ -32,8 +32,8 @@ afterEach(async () => {
 });
 
 describe('built server over stdio (SDK client)', () => {
-  it('creates ./data and advertises five tools and the design:// template', async () => {
-    const transport = new StdioClientTransport({ command: process.execPath, args: [ENTRY], cwd, stderr: 'ignore' });
+  it('creates DATA_DIR and advertises five tools and the design:// template', async () => {
+    const transport = new StdioClientTransport({ command: process.execPath, args: [ENTRY], cwd, env: { ...getDefaultEnvironment(), DATA_DIR: path.join(cwd, 'data') }, stderr: 'ignore' });
     const client = new Client({ name: 'it', version: '0.0.0' });
     const parseErrors: Error[] = [];
     transport.onerror = (e) => parseErrors.push(e);
@@ -55,7 +55,7 @@ describe('built server over stdio (SDK client)', () => {
 
 describe('built server stdout purity (raw process)', () => {
   it('emits only JSON-RPC lines during a create/get/add/remove session', async () => {
-    const child = spawn(process.execPath, [ENTRY], { cwd, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(process.execPath, [ENTRY], { cwd, env: { ...process.env, DATA_DIR: path.join(cwd, 'data') }, stdio: ['pipe', 'pipe', 'pipe'] });
     child.stderr.resume();
     let buffer = '';
     const lines: string[] = [];
