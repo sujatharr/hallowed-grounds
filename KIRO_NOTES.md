@@ -47,3 +47,6 @@ Haiku got page corners wrong and the calculation had to be included in the code.
 
 Groundskeeper instructions (for later)
 Don't make sun, shade or plant-health claims unless a tool result provides them.
+
+## 27 Nov: Same MCP Server two clients
+I added a bed from Kiro chat and my webapp to validate that both pointed to the same MCP server.

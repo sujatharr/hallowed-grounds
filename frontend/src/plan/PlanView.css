@@ -1,0 +1,75 @@
+.plan-view {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  background: var(--color-panel);
+}
+
+.plan-view__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-body);
+}
+
+.plan-view__message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-md);
+}
+
+.plan-view__lot {
+  fill: var(--color-lawn);
+  stroke: var(--color-lot-outline);
+  stroke-width: var(--stroke-width-plan);
+  stroke-linejoin: round;
+}
+
+.plan-view__bed--mulch {
+  fill: var(--surface-mulch);
+}
+
+.plan-view__bed--gravel {
+  fill: var(--surface-gravel);
+}
+
+.plan-view__bed-name {
+  fill: var(--color-plan-label);
+  font-size: var(--font-size-sm);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+
+.plan-view__scale-bar {
+  stroke: var(--color-scale-bar);
+  stroke-width: var(--stroke-width-plan);
+  fill: none;
+}
+
+.plan-view__scale-label {
+  fill: var(--color-scale-bar);
+  font-size: var(--font-size-xs);
+  text-anchor: start;
+}
+
+.plan-view__compass {
+  fill: var(--color-compass);
+  stroke: var(--color-compass);
+  stroke-width: var(--stroke-width-plan);
+}
+
+.plan-view__compass-label {
+  fill: var(--color-compass);
+  stroke: none;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  text-anchor: middle;
+}
