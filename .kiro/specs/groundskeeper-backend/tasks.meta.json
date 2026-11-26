@@ -1331,6 +1331,25 @@
         "chatSessionId": "sess_62964805-460e-4831-8eae-b9fbb743e312",
         "timestamp": 1795640962782
       }
+    ],
+    "5.4 Add a compass-to-page table to `buildSystemPrompt`": [
+      {
+        "executionId": "4844681c-49a3-4e6f-8ac6-c056ff748c36",
+        "chatSessionId": "sess_62964805-460e-4831-8eae-b9fbb743e312",
+        "timestamp": 1795678867556
+      },
+      {
+        "executionId": "4844681c-49a3-4e6f-8ac6-c056ff748c36",
+        "chatSessionId": "sess_62964805-460e-4831-8eae-b9fbb743e312",
+        "timestamp": 1795679388423
+      }
+    ],
+    "5.5 Write unit tests for the compass table": [
+      {
+        "executionId": "4844681c-49a3-4e6f-8ac6-c056ff748c36",
+        "chatSessionId": "sess_62964805-460e-4831-8eae-b9fbb743e312",
+        "timestamp": 1795679388604
+      }
     ]
   }
 }

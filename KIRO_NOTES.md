@@ -40,3 +40,10 @@ In Hallowed Grounds, the groundskeeper should always know which design is open o
 Hook created via the UI but not firing on save; tried reloading, a blank pattern and output to a file. To investigte further or ask in Kiro Discord.
 
 Kiro surprised me - it found a security gap in the change I asked for (when I asked that only the allowed list be sent to Claude, it pointed out Claude could ask any other than the allowed list), and flagged it rather than silently adding it
+
+
+## 26 Nov: Claude Call
+Haiku got page corners wrong and the calculation had to be included in the code. Once the calculation was added in the code, both Haiku and Sonnet responded the same way.
+
+Groundskeeper instructions (for later)
+Don't make sun, shade or plant-health claims unless a tool result provides them.

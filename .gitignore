@@ -68,7 +68,9 @@ web_modules/
 # dotenv environment variable files
 .env
 .env.*
-!.env.example
+.env.example
+backend/.env
+backend/.env.example
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache
@@ -147,3 +149,11 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+data/
+
+hook-output.txt
+
+.config.kiro
+
+693906847816.txt

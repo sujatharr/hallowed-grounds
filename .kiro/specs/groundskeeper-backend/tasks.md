@@ -117,6 +117,15 @@ Build the Hono/TypeScript backend in `backend/` bottom-up: project setup and sha
     - Assert the fixed instruction text for each of criteria 8.1, 8.3, 8.4, 8.5, 8.6, 8.9
     - _Requirements: 8.1, 8.3, 8.4, 8.5, 8.6, 8.9_
 
+  - [x] 5.4 Add a compass-to-page table to `buildSystemPrompt`
+    - From design.northAngle (degrees clockwise from the top of the page to true north) compute a table of the page side for north, east, south and west (e.g. northAngle 90: north = right edge (x = max), east = bottom (y = 0), south = left (x = 0), west = top (y = max)), plus the page coordinates of the NE, NW, SE and SW corners of the lot's bounding box (from `lotBoundary`), and embed it in the prompt. Keep the function pure. Handle non-multiples of 90 by naming the nearest side or stating the angle, and handle a missing or empty `lotBoundary` without throwing
+    - Instruct the groundskeeper to use this table instead of working out directions itself, and to say plainly when it corrects its own mistake
+    - Follow the coordinate convention in `.kiro/steering/structure.md` (metres, origin bottom-left, x right, y up)
+    - _Requirements: 8.2_
+
+  - [x] 5.5 Write unit tests for the compass table
+    - Cover northAngle 0, 90, 180, 270, a non-multiple of 90, corner coordinates for a non-square lot not at the origin, the instruction text, and that existing system prompt tests still pass
+    - _Requirements: 8.2_
 - [x] 6. Implement the Claude client
   - [x] 6.1 Implement `backend/src/claude/client.ts`
     - `AnthropicClaudeClient` wrapping `messages.create` with `max_tokens` 1024, 60 s timeout, mapping SDK content to port types, throwing `ClaudeClientError` with an API-key-free message
@@ -230,8 +239,8 @@ Build the Hono/TypeScript backend in `backend/` bottom-up: project setup and sha
     { "id": 0, "tasks": ["1.1"] },
     { "id": 1, "tasks": ["1.2"] },
     { "id": 2, "tasks": ["2.1", "3.1", "3.2", "3.3", "4.1", "5.1", "6.1", "7.1"] },
-    { "id": 3, "tasks": ["2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", "3.4", "3.5", "3.6", "4.2", "4.3", "4.4", "4.5", "5.2", "5.3", "6.2", "7.2", "7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9"] },
-    { "id": 4, "tasks": ["8"] },
+    { "id": 3, "tasks": ["2.2", "2.3", "2.4", "2.5", "2.6", "2.7", "2.8", "3.4", "3.5", "3.6", "4.2", "4.3", "4.4", "4.5", "5.2", "5.3", "5.4", "6.2", "7.2", "7.3", "7.4", "7.5", "7.6", "7.7", "7.8", "7.9"] },
+    { "id": 4, "tasks": ["5.5", "8"] },
     { "id": 5, "tasks": ["9.1", "9.2", "9.3"] },
     { "id": 6, "tasks": ["9.4"] },
     { "id": 7, "tasks": ["9.5", "9.6", "9.7", "9.8", "10.1", "11.1"] },
