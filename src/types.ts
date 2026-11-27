@@ -1,12 +1,27 @@
 export type Point = [number, number]; // metres
 export type Surface = 'mulch' | 'gravel'; // areas of the lot without a bed are lawn
-export type StructureType = 'house' | 'shed' | 'fence';
+export type ObstacleType =
+  | 'house' | 'shed' | 'fence' | 'water_tank' | 'compost_bin' | 'patio' | 'path' | 'seating';
+export type EnclosureType = 'netted_enclosure' | 'shade_house' | 'glasshouse';
+export type StructureType = ObstacleType | EnclosureType;
+
+export const OBSTACLE_TYPES: readonly ObstacleType[] = [
+  'house', 'shed', 'fence', 'water_tank', 'compost_bin', 'patio', 'path', 'seating',
+];
+export const ENCLOSURE_TYPES: readonly EnclosureType[] = [
+  'netted_enclosure', 'shade_house', 'glasshouse',
+];
+
+export function isEnclosureType(t: StructureType): t is EnclosureType {
+  return (ENCLOSURE_TYPES as readonly string[]).includes(t);
+}
 
 export interface Bed {
   id: string;
   name: string;
   polygon: Point[];
   surface: Surface;
+  enclosureId?: string; // derived; see withDerivedEnclosureIds
 }
 
 export interface Structure {
@@ -14,6 +29,7 @@ export interface Structure {
   name: string;
   type: StructureType;
   polygon: Point[];
+  height?: number; // metres, 0..30; optional so legacy files load unchanged
 }
 
 export interface PlantPlacement {

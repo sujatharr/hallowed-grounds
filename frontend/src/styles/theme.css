@@ -26,6 +26,24 @@
   --color-compass: #8a1f1f;
   --color-plan-label: #ffffff;
 
+  /* Structures (plan view) */
+  --color-structure-house: #5b4a52;
+  --color-structure-path: #8d8576;
+  --color-structure-fence: #3b3226;
+  --color-structure-water-tank: #3f5f73;
+  --color-structure-compost-bin: #4a3a22;
+  --color-structure-shed: #6b5238;
+  --color-structure-patio: #b3a48a;
+  --color-structure-seating: #7b4a3a;
+  --color-structure-fallback: #6e6a60;
+
+  /* Enclosures and protected-bed markers */
+  --color-enclosure-mesh: #4b3b63;
+  --color-enclosure-outline: #35284a;
+  --enclosure-opacity: 0.45;
+  --color-protected-marker: #d9c27a;
+  --color-protected-marker-outline: #3b3b34;
+
   /* Font families */
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;

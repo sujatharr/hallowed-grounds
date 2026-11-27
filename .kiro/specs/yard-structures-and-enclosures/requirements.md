@@ -4,17 +4,17 @@
 
 This feature lets users and the groundskeeper place structures on a design: the house and other yard items (obstacles), and wildlife enclosures that protect beds. The target climate is Brisbane, where possums, rats, bush turkeys and birds raid beds.
 
-It changes three existing parts of the project:
+It also gives every structure an optional height in metres, for later use in shade calculations. It changes three existing parts of the project:
 
 - **MCP server** (repo root `src/`): `StructureType` is currently `house | shed | fence` and no tool can add a structure. This feature expands the types into obstacles and enclosures, adds an `add_structure` tool, changes `add_bed` and `remove_item`, and adds an optional `enclosureId` to each bed. The `enclosureId` is derived, not stored as truth: a pure function computes it from the geometry whenever a design is loaded or returned. Placement rules live in the pure functions in `src/operations.ts`, using the geometry helpers `containedIn` and `sharesInterior` in `src/geometry.ts`.
 - **Backend** (`backend/`): the groundskeeper tool allowlist (`DEFAULT_TOOL_ALLOWLIST` in `backend/src/config.ts`), the system prompt (`backend/src/claude/systemPrompt.ts`) and the eval cases (`backend/evals.md`).
-- **Web app**: the plan view defined in the `hallowed-grounds-web-app` spec draws the new structure types and the protected marker. The `frontend/` folder does not exist yet, so these requirements extend the plan-drawing behaviour of that spec and apply when the Plan_View is built.
+- **Web app** (`frontend/`, built and working): `PlanView` in `frontend/src/plan/PlanView.tsx` currently draws only the lot boundary, the beds, the scale bar and the compass arrow, and ignores `structures`. This feature makes it draw every structure type, the protected marker, a legend and a tooltip on each structure. It adds colours to `frontend/src/styles/theme.css`, styles to `frontend/src/plan/PlanView.css`, and updates the frontend's own copy of the wire types in `frontend/src/api/types.ts`. Tests sit next to the files they test, using Vitest and React Testing Library.
 
 All geometry uses the project coordinate convention: units are metres, (0,0) is the bottom-left of the lot as drawn, x increases right, y increases up the page, and `northAngle` is the clockwise rotation from the top of the page to true north. Left, right, up and down always mean the page. The web app flips y when drawing.
 
-Existing design files on disk have no `enclosureId` and only the three original structure types. They must keep loading unchanged. Any `enclosureId` found in a file on disk is ignored and replaced by the derived value, so no design is invalid because of its stored `enclosureId`.
+Existing design files on disk have no `enclosureId`, no structure `height`, and only the three original structure types. They must keep loading unchanged. Any `enclosureId` found in a file on disk is ignored and replaced by the derived value, so no design is invalid because of its stored `enclosureId`.
 
-Out of scope: heights or 3D, costs, sun shading from structures, and plants.
+Out of scope: using heights in any calculation (sun shading from structures, shadows), 3D drawing, costs, and plants. Height is only stored, validated, described to the AI and shown in the plan view tooltip.
 
 ## Glossary
 
@@ -23,7 +23,10 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 - **Validator**: The input-checking functions in `src/validator.ts`.
 - **Design**: The stored yard design object with `id`, `name`, `postcode`, `northAngle`, `lotBoundary`, `structures`, `beds` and `plantPlacements`.
 - **Lot_Boundary**: The polygon `Design.lotBoundary`, in metres.
-- **Structure**: An entry in `Design.structures` with `id`, `name`, `type` and `polygon`.
+- **Structure**: An entry in `Design.structures` with `id`, `name`, `type`, `polygon` and an optional `height`.
+- **Height**: The optional `Structure.height`, a finite number of metres from 0 to 30 inclusive.
+- **Default_Height**: The height for a Structure_Type when none is given: `house` 5, `shed` 2.5, `fence` 1.8, `glasshouse` 2.5, `shade_house` 2.5, `netted_enclosure` 2, `water_tank` 2, `compost_bin` 1, `seating` 0.5, `patio` 0, `path` 0. It is computed by `defaultHeightFor` in `src/structureHeight.ts`. The frontend keeps its own copy in `frontend/src/plan/structureHeight.ts`, because it never imports from outside `frontend/`.
+- **Effective_Height**: `Structure.height` when present, else the Default_Height of the Structure's type, else 0 for an unknown type. It is computed by `resolveHeight`.
 - **Structure_Type**: The `type` of a Structure. It is an Obstacle_Type or an Enclosure_Type.
 - **Obstacle_Type**: One of `house`, `shed`, `fence`, `water_tank`, `compost_bin`, `patio`, `path`, `seating`.
 - **Enclosure_Type**: One of `netted_enclosure`, `shade_house`, `glasshouse`.
@@ -42,8 +45,11 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 - **System_Prompt**: The text built by `buildSystemPrompt` in `backend/src/claude/systemPrompt.ts`.
 - **Tool_Allowlist**: `DEFAULT_TOOL_ALLOWLIST` in `backend/src/config.ts`, the tool names the Groundskeeper may call.
 - **Eval_File**: `backend/evals.md`.
-- **Plan_View**: The SVG panel of the web app that draws the Design.
-- **Theme_File**: The single CSS file in the web app that defines all colours, fonts and spacing as CSS custom properties.
+- **Plan_View**: The `PlanView` component in `frontend/src/plan/PlanView.tsx`, an SVG panel that draws the Design.
+- **Plan_Transform**: The pure `createPlanTransform` in `frontend/src/plan/transform.ts`. Its `toScreen` maps plan metres to screen pixels and flips y.
+- **Scale_Bar**: The bar drawn at the bottom-left of the Plan_View. **Compass_Arrow**: the arrow drawn at the top-right of the Plan_View.
+- **Theme_File**: `frontend/src/styles/theme.css`, the only file that defines colours, fonts and spacing, as CSS custom properties on `:root`.
+- **Structure_Tooltip**: The `<title>` element inside each drawn structure, which the browser shows on hover.
 - **Protected_Marker**: A small marker drawn on a Bed whose `enclosureId` is set.
 - **Legend**: A small key in the Plan_View that names each drawn structure style.
 
@@ -67,7 +73,7 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 
 #### Acceptance Criteria
 
-1. THE Server SHALL register a tool named `add_structure` with the inputs `design_id`, `name`, `type` and `polygon`.
+1. THE Server SHALL register a tool named `add_structure` with the inputs `design_id`, `name`, `type` and `polygon`, and the optional input `height`.
 2. THE Server SHALL describe the `polygon` input of `add_structure` as `[x, y]` points in metres using the project coordinate convention.
 3. THE Server SHALL describe in the `add_structure` tool description that a Fence is a thin polygon about 0.1 m wide, and that Enclosure_Types may cover beds.
 4. IF `design_id` is not a lowercase UUID v4 string, THEN THE Validator SHALL return an Error_Result naming the `design_id` field.
@@ -76,6 +82,8 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 7. IF `polygon` is not an array of 3 to 1000 pairs of finite numbers, THEN THE Validator SHALL return an Error_Result naming the `polygon` field and stating the point count range.
 8. IF no Design exists for `design_id`, THEN THE Server SHALL return an Error_Result whose text is `NOT_FOUND: No design with the given design_id exists.`
 9. WHEN `add_structure` succeeds, THE Server SHALL persist the updated Design and return the complete Design as a Success_Result.
+10. IF `height` is present and is not a finite number from 0 to 30 inclusive, THEN THE Validator SHALL return an Error_Result naming the `height` field and stating the range 0 to 30 metres.
+11. THE Server SHALL describe `height` in the `add_structure` tool description as optional metres from 0 to 30, give the Default_Height for each Structure_Type, and say it will be used later for shade calculations.
 
 ### Requirement 3: Structure placement rules
 
@@ -167,11 +175,16 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 9. THE Server test suite SHALL include a property-based test showing that, for rectangular Bed and Enclosure polygons, `addStructure` accepts the Enclosure when it contains the Bed and rejects it when it only partly covers the Bed.
 10. THE Server test suite SHALL include a property-based test showing that, for rectangular polygons, a Structure placed edge to edge against a Bed is accepted.
 11. THE Server test suite SHALL include a round-trip property that a Design with structures, whose Beds carry the `enclosureId` values computed by the Enclosure_Deriver, passes `DesignSchema` after JSON serialisation and parsing and equals the original.
-12. THE Server test suite SHALL include a server-level test that `add_structure` is listed with its input fields and that a rejected placement returns `isError` true.
+12. THE Server test suite SHALL include a server-level test that `add_structure` is listed with its input fields, including `height` and its description of defaults, and that a rejected placement returns `isError` true.
 13. THE Server test suite SHALL update the existing tests that assert the original three Structure_Types, the `add_bed` structure-overlap message or the `remove_item` not-found message.
 14. THE Server test suite SHALL include a unit test showing that a stored Design file with a wrong `enclosureId` and a stored Design file with a dangling `enclosureId` both load without error and return the Enclosure_Deriver value for each Bed.
 15. THE Server test suite SHALL include a property-based test showing that, for any Design and any `enclosureId` values assigned to its Beds in storage, loading the Design returns the same Beds as `withDerivedEnclosureIds` applied to that Design.
 16. THE Server test suite SHALL include a property-based test showing that `withDerivedEnclosureIds` is idempotent and ignores the `enclosureId` values on its input.
+17. THE Server test suite SHALL include a property-based test showing that `validateAddStructure` rejects every `height` that is not a finite number from 0 to 30 with an Error_Result naming `height`, and accepts every height in that range and an absent height.
+18. THE Server test suite SHALL include a unit test for each Structure_Type showing that `addStructure` without `height` stores the Default_Height, and that an explicit `height` is stored unchanged, including 0 and 30.
+19. THE Server test suite SHALL include a unit test showing that a stored Design file with structures that have no `height` loads as `ok` and keeps them without a `height`, and that a stored file with a `height` outside 0 to 30 is `corrupt`.
+20. THE Server test suite SHALL include a round-trip property showing that a Design whose structures carry heights in 0 to 30 passes `DesignSchema` after JSON serialisation and parsing and equals the original.
+21. THE Server test suite SHALL include a property-based test showing that `addStructure` and `addBed` give the same accept or reject result for two inputs that differ only in `height`.
 
 ### Requirement 9: Groundskeeper tool access
 
@@ -217,7 +230,7 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 
 #### Acceptance Criteria
 
-1. THE Plan_View SHALL draw every Structure from its `polygon` using the Plan_Transform, so that plan y increases up the page.
+1. THE Plan_View SHALL draw every Structure from its `polygon` using `toScreen` from the Plan_Transform, so that plan y increases up the page. It SHALL wrap each drawn Structure in a `<g data-testid="structure">`, as it does for Beds with `data-testid="bed"`.
 2. THE Plan_View SHALL draw a `house` as a solid filled polygon.
 3. THE Plan_View SHALL draw a `path` as a polygon filled with a light paving colour.
 4. THE Plan_View SHALL draw a `fence` as a thick line, with a minimum on-screen thickness of 3 pixels at any scale.
@@ -226,7 +239,7 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 7. THE Plan_View SHALL draw each Enclosure as a semi-transparent mesh pattern with an outline, so that Beds and the lawn stay visible beneath it.
 8. THE Plan_View SHALL draw Enclosures after Beds and Paths, and SHALL draw every other Obstacle before the Enclosures, so that the mesh appears over its Beds.
 9. THE Plan_View SHALL draw the `name` of each Structure that is not a Fence at the centre of its bounding box.
-10. THE Plan_View SHALL define every fill, stroke, opacity and pattern colour for structures as CSS custom properties in the Theme_File and reference them only through `var(--name)`.
+10. THE Plan_View SHALL define every fill, stroke, opacity and pattern colour for structures as CSS custom properties in the Theme_File, named in the existing `--color-*` style, and `PlanView.css` SHALL reference them only through `var(--name)`.
 11. IF a Structure has fewer than 3 points or an unknown `type`, THEN THE Plan_View SHALL draw it with a neutral fallback style or skip it, and SHALL draw the remaining elements.
 
 ### Requirement 13: Protected marker and legend
@@ -242,7 +255,7 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 5. THE Plan_View SHALL draw a Legend that lists each structure style present in the loaded Design, using the same fill, stroke or pattern as the drawn structure.
 6. THE Plan_View SHALL list the Protected_Marker in the Legend whenever at least one Bed has an `enclosureId`.
 7. WHEN a Chat_Response replaces the Design, THE Plan_View SHALL redraw the structures, the Protected_Markers and the Legend from the new Design.
-8. THE Plan_View SHALL keep the Legend within the Plan_View panel at any panel size, without covering the Scale_Bar or the Compass_Arrow.
+8. THE Plan_View SHALL keep the Legend within the Plan_View panel at any panel size, in the bottom-right corner, without covering the Scale_Bar (bottom-left) or the Compass_Arrow (top-right).
 
 ### Requirement 14: Web app tests
 
@@ -254,4 +267,23 @@ Out of scope: heights or 3D, costs, sun shading from structures, and plants.
 2. THE Web_App test suite SHALL include a component test that a Bed with an `enclosureId` shows a Protected_Marker and a Bed without one does not.
 3. THE Web_App test suite SHALL include a component test that the Legend lists only the structure styles present in the Design.
 4. THE Web_App test suite SHALL include a test that Enclosures are drawn after Beds in document order.
-5. THE Web_App test suite SHALL include a test that the structure stylesheets reference colours only through `var(--name)`.
+5. THE Web_App test suite SHALL include a test that `PlanView.css` references colours only through `var(--name)`. No such test exists today, so this feature adds it.
+6. THE Web_App test suite SHALL include a component test that each drawn Structure has a Structure_Tooltip containing its name, its type and its Effective_Height in metres, that an explicit height is shown in place of the default, and that a Structure with no `height` shows the Default_Height for its type.
+7. THE Web_App test suite SHALL include unit tests for `defaultHeightFor` and `resolveHeight` in the frontend copy, covering all eleven types and an unknown type.
+
+### Requirement 15: Structure height
+**User Story:** As a landscape designer, I want each structure to have a height, so that later shade calculations know how tall it is.
+
+#### Acceptance Criteria
+
+1. THE Server SHALL store an optional `height` on each Structure, as a finite number of metres from 0 to 30 inclusive.
+2. THE Server SHALL use these Default_Height values: `house` 5, `shed` 2.5, `fence` 1.8, `glasshouse` 2.5, `shade_house` 2.5, `netted_enclosure` 2, `water_tank` 2, `compost_bin` 1, `seating` 0.5, `patio` 0 and `path` 0.
+3. WHEN `add_structure` succeeds without a `height`, THE Operations SHALL store the Default_Height of the Structure's type as its `height`.
+4. WHEN `add_structure` succeeds with a `height`, THE Operations SHALL store that value unchanged.
+5. THE Server SHALL include `height` in the `structuredContent` of every tool result and resource that returns a Design, for each Structure that has one.
+6. THE `DesignSchema` SHALL accept a Structure with no `height` and a Structure with a `height` from 0 to 30, and SHALL reject any other `height`, so a stored file with an out-of-range height is `corrupt`.
+7. WHEN a stored Design file has Structures without `height`, THE Server SHALL load the Design without error and SHALL NOT add a `height` to those Structures.
+8. THE Server SHALL NOT use `height` in any placement rule, so `addStructure` and `addBed` give the same accept or reject result for any two inputs that differ only in `height`.
+9. THE Plan_View SHALL show in the Structure_Tooltip of every drawn Structure, including a Fence, text of the form `<name> (<type>), height <Effective_Height> m`.
+10. THE Plan_View SHALL NOT change a Structure's shape or position because of its `height`.
+11. THE frontend copy of the wire types in `frontend/src/api/types.ts` SHALL declare `height?: number` on `Structure`.

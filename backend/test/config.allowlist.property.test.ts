@@ -43,7 +43,17 @@ describe('Property 21: Allowlist parsing', () => {
   });
 
   it('returns defaults for undefined and empty input', () => {
-    expect(parseToolAllowlist(undefined)).toEqual(['get_design', 'add_bed', 'remove_item']);
-    expect(parseToolAllowlist('')).toEqual(['get_design', 'add_bed', 'remove_item']);
+    const defaults = ['get_design', 'add_bed', 'add_structure', 'remove_item'];
+    expect(parseToolAllowlist(undefined)).toEqual(defaults);
+    expect(parseToolAllowlist('')).toEqual(defaults);
+  });
+
+  // **Validates: Requirements 9.1, 9.4**
+  it('default allowlist includes add_structure alongside the existing tools', () => {
+    expect(DEFAULT_TOOL_ALLOWLIST).toContain('add_structure');
+    expect(DEFAULT_TOOL_ALLOWLIST).toEqual(
+      expect.arrayContaining(['get_design', 'add_bed', 'remove_item']),
+    );
+    expect(parseToolAllowlist(undefined)).toContain('add_structure');
   });
 });

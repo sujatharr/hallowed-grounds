@@ -149,3 +149,128 @@ describe('Feature: hallowed-grounds-mcp-server, Property 2: Schema accepts exact
     );
   });
 });
+
+// ---- yard-structures-and-enclosures: heights and enclosureId round trip ----
+
+const ENCLOSURE_TYPES = ['netted_enclosure', 'shade_house', 'glasshouse'];
+const allStructureTypes = fc.constantFrom(
+  'house', 'shed', 'fence', 'water_tank', 'compost_bin', 'patio', 'path', 'seating',
+  ...ENCLOSURE_TYPES,
+);
+// `+ 0` turns -0 into 0, which JSON cannot preserve.
+const cleanPoint: fc.Arbitrary<Point> = fc.tuple(coord.map((n) => n + 0), coord.map((n) => n + 0));
+const cleanPolygon = fc.array(cleanPoint, { minLength: 3, maxLength: 6 });
+const heightInRange = fc.double({ min: 0, max: 30, noNaN: true }).map((n) => n + 0);
+const heightOutOfRange = fc.oneof(
+  fc.double({ min: -1e6, max: -1e-9, noNaN: true }),
+  fc.double({ min: 30.000001, max: 1e6, noNaN: true }),
+  fc.constantFrom(NaN, Infinity, -Infinity),
+);
+
+const structureWithHeight = fc.record({
+  type: allStructureTypes,
+  polygon: cleanPolygon,
+  height: fc.option(heightInRange, { nil: undefined }),
+});
+
+// Designs with 0..4 structures (heights absent or in range) and 0..3 beds.
+// Bed enclosureId values are built by hand: the id of an Enclosure structure, or absent.
+const designWithStructures = fc
+  .record({
+    structures: fc.array(structureWithHeight, { maxLength: 4 }),
+    beds: fc.array(
+      fc.record({
+        polygon: cleanPolygon,
+        surface,
+        pick: fc.option(fc.nat(), { nil: undefined }),
+      }),
+      { maxLength: 3 },
+    ),
+    lot: cleanPolygon,
+    postcode,
+    northAngle,
+  })
+  .map((o) => {
+    const structures = o.structures.map((s, i) => {
+      const base = { id: `s${i}`, name: `S${i}`, type: s.type, polygon: s.polygon };
+      return s.height === undefined ? base : { ...base, height: s.height };
+    });
+    const enclosureIds = structures.filter((s) => ENCLOSURE_TYPES.includes(s.type)).map((s) => s.id);
+    const beds = o.beds.map((b, i) => {
+      const base = { id: `b${i}`, name: `B${i}`, polygon: b.polygon, surface: b.surface };
+      return b.pick === undefined || enclosureIds.length === 0
+        ? base
+        : { ...base, enclosureId: enclosureIds[b.pick % enclosureIds.length] };
+    });
+    return {
+      id: newDesignId(),
+      name: 'Test',
+      postcode: o.postcode,
+      northAngle: o.northAngle + 0,
+      lotBoundary: o.lot,
+      structures,
+      beds,
+      plantPlacements: [] as unknown[],
+    };
+  });
+
+describe('Feature: yard-structures-and-enclosures, Property 32: DesignSchema accepts exactly the heights in range', () => {
+  // Feature: yard-structures-and-enclosures, Property 32: DesignSchema accepts exactly the heights in range
+  // **Validates: Requirements 15.1, 15.6, 8.19, 8.20**
+  it('round-trips designs whose structure heights are absent or in 0..30', () => {
+    fc.assert(
+      fc.property(designWithStructures, (d) => {
+        const parsed = DesignSchema.parse(JSON.parse(JSON.stringify(d)));
+        expect(parsed).toEqual(d);
+      }),
+      opts,
+    );
+  });
+
+  // Feature: yard-structures-and-enclosures, Property 32: DesignSchema accepts exactly the heights in range
+  it('rejects a structure height outside 0..30 or not finite', () => {
+    fc.assert(
+      fc.property(
+        designWithStructures.filter((d) => d.structures.length > 0),
+        heightOutOfRange,
+        fc.nat(),
+        (d, h, idx) => {
+          const i = idx % d.structures.length;
+          const structures = d.structures.map((s, j) => (j === i ? { ...s, height: h } : s));
+          return !accepts({ ...d, structures });
+        },
+      ),
+      opts,
+    );
+  });
+
+  // Feature: yard-structures-and-enclosures, Property 32: DesignSchema accepts exactly the heights in range
+  it('accepts the boundary heights 0 and 30', () => {
+    fc.assert(
+      fc.property(
+        designWithStructures.filter((d) => d.structures.length > 0),
+        (d) => {
+          const withH = (h: number) => ({ ...d, structures: d.structures.map((s) => ({ ...s, height: h })) });
+          return accepts(withH(0)) && accepts(withH(30)) && !accepts(withH(30.0001)) && !accepts(withH(-0.0001));
+        },
+      ),
+      opts,
+    );
+  });
+});
+
+describe('Feature: yard-structures-and-enclosures, Round-trip: Designs with structures, enclosureId and heights survive JSON and DesignSchema', () => {
+  // Feature: yard-structures-and-enclosures, Property 32 (round-trip with derived enclosureId): serialisation round trip
+  // **Validates: Requirements 8.11, 15.1, 15.6**
+  it('keeps enclosureId values and heights unchanged through stringify and parse', () => {
+    fc.assert(
+      fc.property(designWithStructures, (d) => {
+        const parsed = DesignSchema.parse(JSON.parse(JSON.stringify(d)));
+        expect(parsed.beds).toEqual(d.beds);
+        expect(parsed.structures).toEqual(d.structures);
+        expect(parsed).toEqual(d);
+      }),
+      opts,
+    );
+  });
+});

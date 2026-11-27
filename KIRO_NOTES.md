@@ -50,3 +50,10 @@ Don't make sun, shade or plant-health claims unless a tool result provides them.
 
 ## 27 Nov: Same MCP Server two clients
 I added a bed from Kiro chat and my webapp to validate that both pointed to the same MCP server.
+The first working end-to-end chat, the two-data-folders bug that DATA_DIR fixed, and Kiro and the app sharing designs.
+
+
+## Polish list:
+"N" lies on its side when the compass rotates
+Bed names spill past small beds
+Haiku's replies are plain; consider Sonnet for the demo

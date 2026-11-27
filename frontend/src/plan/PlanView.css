@@ -73,3 +73,66 @@
   font-weight: var(--font-weight-bold);
   text-anchor: middle;
 }
+
+.plan-view__structure { stroke: var(--color-enclosure-outline); stroke-width: var(--stroke-width-plan); stroke-linejoin: round; }
+.plan-view__structure--house { fill: var(--color-structure-house); }
+.plan-view__structure--path { fill: var(--color-structure-path); }
+.plan-view__structure--fence { fill: var(--color-structure-fence); }
+.plan-view__structure--water_tank { fill: var(--color-structure-water-tank); }
+.plan-view__structure--compost_bin { fill: var(--color-structure-compost-bin); }
+.plan-view__structure--shed { fill: var(--color-structure-shed); }
+.plan-view__structure--patio { fill: var(--color-structure-patio); }
+.plan-view__structure--seating { fill: var(--color-structure-seating); }
+.plan-view__structure--fallback { fill: var(--color-structure-fallback); }
+.plan-view__structure--fence { fill: none; stroke: var(--color-structure-fence); stroke-linecap: round; }
+.plan-view__structure--netted_enclosure,
+.plan-view__structure--shade_house,
+.plan-view__structure--glasshouse {
+  opacity: var(--enclosure-opacity);
+  stroke: var(--color-enclosure-outline);
+}
+.plan-view__mesh-line { stroke: var(--color-enclosure-mesh); stroke-width: var(--stroke-width-plan); }
+.plan-view__structure-name {
+  fill: var(--color-plan-label);
+  font-size: var(--font-size-xs);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.plan-view__protected-marker {
+  fill: var(--color-protected-marker);
+  stroke: var(--color-protected-marker-outline);
+  stroke-width: var(--stroke-width-plan);
+}
+.plan-view__legend {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  max-width: 40%;
+  max-height: 40%;
+  overflow: auto;
+  padding: var(--space-2);
+  background: var(--color-panel);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: var(--font-size-xs);
+  color: var(--color-text);
+}
+.plan-view__legend-item { display: flex; align-items: center; gap: var(--space-2); }
+.plan-view__swatch {
+  display: inline-block;
+  width: var(--space-4);
+  height: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+}
+.plan-view__swatch.plan-view__structure--fence { background: var(--color-structure-fence); }
+.plan-view__swatch.plan-view__structure--netted_enclosure,
+.plan-view__swatch.plan-view__structure--shade_house,
+.plan-view__swatch.plan-view__structure--glasshouse {
+  background: var(--color-enclosure-mesh);
+}
+.plan-view__swatch--protected {
+  background: var(--color-protected-marker);
+  border-color: var(--color-protected-marker-outline);
+  border-radius: 50%;
+}

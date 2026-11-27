@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addBed, createDesign } from './operations.js';
+import { addBed, addStructure, createDesign, removeItem } from './operations.js';
 import type { Design, Point } from './types.js';
 
 const rect = (x1: number, y1: number, x2: number, y2: number): Point[] => [
@@ -127,5 +127,112 @@ describe('addBed bed overlap', () => {
     d.beds[0]!.name = 'H'.repeat(100);
     const r = addBed(d, { name: 'Over', polygon: rect(2, 2, 4, 4), surface: 'mulch' }, NEW_ID);
     expect(!r.ok && r.message.length).toBeLessThanOrEqual(200);
+  });
+});
+
+describe('structure and enclosure placement scenarios', () => {
+  const BED_ID = '33333333-3333-4333-8333-333333333333';
+  const ENC_ID = '66666666-6666-4666-8666-666666666666';
+  const OTHER_ID = '77777777-7777-4777-8777-777777777777';
+
+  const withEnclosure = (): Design => {
+    const r = addStructure(
+      baseDesign(),
+      { name: 'Net', type: 'netted_enclosure', polygon: rect(14, 2, 19, 8) },
+      ENC_ID,
+    );
+    if (!r.ok) throw new Error(r.message);
+    return r.design;
+  };
+
+  it('accepts an enclosure over a bed and sets enclosureId on that bed', () => {
+    const r = addStructure(
+      baseDesign(),
+      { name: 'Net', type: 'netted_enclosure', polygon: rect(0.5, 0.5, 3.5, 3.5) },
+      ENC_ID,
+    );
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.design.beds.find((b) => b.id === BED_ID)?.enclosureId).toBe(ENC_ID);
+  });
+
+  it('rejects an obstacle placed over a bed, naming the bed', () => {
+    const d = baseDesign();
+    const before = structuredClone(d);
+    const r = addStructure(d, { name: 'Tank', type: 'water_tank', polygon: rect(0.5, 0.5, 3.5, 3.5) }, NEW_ID);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.kind).toBe('bed_overlap');
+      expect(r.message).toContain('Herbs');
+    }
+    expect(d).toEqual(before);
+  });
+
+  it('rejects an enclosure that covers only part of a bed', () => {
+    const r = addStructure(
+      baseDesign(),
+      { name: 'Net', type: 'netted_enclosure', polygon: rect(2, 0, 5, 2) },
+      ENC_ID,
+    );
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.kind).toBe('bed_partial_cover');
+      expect(r.message).toContain('Herbs');
+      expect(r.message.length).toBeLessThanOrEqual(200);
+    }
+  });
+
+  it('rejects a bed that is partly inside an enclosure', () => {
+    const r = addBed(withEnclosure(), { name: 'Half', polygon: rect(18, 4, 20, 6), surface: 'mulch' }, NEW_ID);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.message).toContain('Net');
+  });
+
+  it('adds a bed fully inside an enclosure with that enclosureId', () => {
+    const r = addBed(withEnclosure(), { name: 'Inside', polygon: rect(15, 3, 17, 5), surface: 'mulch' }, NEW_ID);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.design.beds.find((b) => b.id === NEW_ID)?.enclosureId).toBe(ENC_ID);
+  });
+
+  it('keeps beds and clears enclosureId when an enclosure is removed', () => {
+    const covered = addStructure(
+      baseDesign(),
+      { name: 'Net', type: 'netted_enclosure', polygon: rect(0.5, 0.5, 3.5, 3.5) },
+      ENC_ID,
+    );
+    if (!covered.ok) throw new Error(covered.message);
+    const r = removeItem(covered.design, ENC_ID);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.design.structures.some((s) => s.id === ENC_ID)).toBe(false);
+      expect(r.design.beds).toHaveLength(1);
+      expect(r.design.beds[0]!.id).toBe(BED_ID);
+      expect(r.design.beds[0]!.enclosureId).toBeUndefined();
+    }
+  });
+
+  it('accepts structures that only touch a bed or another structure along an edge', () => {
+    // Herbs is rect(1,1,3,3); the shed is rect(8,5,12,9).
+    const nextToBed = addStructure(baseDesign(), { name: 'Tank', type: 'water_tank', polygon: rect(3, 1, 5, 3) }, NEW_ID);
+    expect(nextToBed.ok).toBe(true);
+    const nextToShed = addStructure(baseDesign(), { name: 'Bin', type: 'compost_bin', polygon: rect(12, 5, 14, 9) }, NEW_ID);
+    expect(nextToShed.ok).toBe(true);
+    const enclosureNextToBed = addStructure(
+      baseDesign(),
+      { name: 'Net', type: 'netted_enclosure', polygon: rect(3, 1, 6, 3) },
+      ENC_ID,
+    );
+    expect(enclosureNextToBed.ok).toBe(true);
+    if (enclosureNextToBed.ok) expect(enclosureNextToBed.design.beds[0]!.enclosureId).toBeUndefined();
+  });
+
+  it('accepts a path inside an enclosure and rejects a shed inside it', () => {
+    const path = addStructure(withEnclosure(), { name: 'Track', type: 'path', polygon: rect(15, 3, 17, 5) }, OTHER_ID);
+    expect(path.ok).toBe(true);
+    const shed = addStructure(withEnclosure(), { name: 'Shed 2', type: 'shed', polygon: rect(15, 3, 17, 5) }, OTHER_ID);
+    expect(shed.ok).toBe(false);
+    if (!shed.ok) {
+      expect(shed.kind).toBe('structure_overlap');
+      expect(shed.message).toContain('Net');
+    }
   });
 });

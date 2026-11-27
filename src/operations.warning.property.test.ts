@@ -1,8 +1,8 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { newDesignId } from './ids.js';
-import { addBed } from './operations.js';
-import type { Design, Point } from './types.js';
+import { addBed, addStructure } from './operations.js';
+import type { Design, Point, StructureType } from './types.js';
 
 const rect = (x1: number, y1: number, x2: number, y2: number): Point[] => [
   [x1, y1],
@@ -101,6 +101,176 @@ describe('containment warning property tests', () => {
           expect(result.message.length).toBeLessThanOrEqual(200);
           expect(result.message).toContain(`lot edge ${expectedIndex}`);
           expect(result.message).toContain(`${(c / 100).toFixed(2)} m`);
+        }),
+        { numRuns: 100 },
+      );
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
+// Rejection-message properties for addStructure / addBed (Properties 26-28)
+// ---------------------------------------------------------------------------
+
+type Scenario = {
+  label: string;
+  conflictName: string;
+  /** For Partial_Cover scenarios: which word the message must contain. */
+  partialCover?: 'Bed' | 'Enclosure';
+  run: () => { ok: boolean; message?: string };
+};
+
+const lot = rect(0, 0, 100, 100);
+const existingPoly = rect(10, 10, 30, 30);
+const partialPoly = rect(20, 20, 40, 40); // shares interior, not contained either way
+const farPoly = rect(60, 60, 70, 70);
+
+const nameChars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 _-';
+const nameArb = fc
+  .oneof(
+    { weight: 2, arbitrary: fc.integer({ min: 1, max: 60 }) },
+    { weight: 3, arbitrary: fc.integer({ min: 100, max: 500 }) },
+  )
+  .chain((len) =>
+    fc
+      .array(fc.constantFrom(...nameChars.split('')), { minLength: len, maxLength: len })
+      .map((cs) => cs.join('')),
+  )
+  .filter((n) => n !== 'Cand');
+
+function baseDesign(): Design {
+  return {
+    id: newDesignId(),
+    name: 'Lot',
+    postcode: '0800',
+    northAngle: 0,
+    lotBoundary: lot,
+    structures: [],
+    beds: [],
+    plantPlacements: [],
+  };
+}
+
+const obstacleTypeArb = fc.constantFrom<StructureType>('house', 'shed', 'fence', 'water_tank');
+const enclosureTypeArb = fc.constantFrom<StructureType>('netted_enclosure', 'shade_house', 'glasshouse');
+
+function withStructure(name: string, type: StructureType, polygon: Point[]): Design {
+  const d = baseDesign();
+  d.structures.push({ id: newDesignId(), name, type, polygon });
+  return d;
+}
+
+function withBed(name: string, polygon: Point[]): Design {
+  const d = baseDesign();
+  d.beds.push({ id: newDesignId(), name, polygon, surface: 'mulch' });
+  return d;
+}
+
+const scenarioArb: fc.Arbitrary<Scenario> = fc.oneof(
+  // addBed rejections
+  fc.tuple(nameArb).map(([n]): Scenario => ({
+    label: 'addBed duplicate',
+    conflictName: n,
+    run: () => addBed(withBed(n, existingPoly), { name: n, polygon: farPoly, surface: 'mulch' }, newDesignId()),
+  })),
+  fc.tuple(nameArb, obstacleTypeArb).map(([n, t]): Scenario => ({
+    label: 'addBed vs obstacle',
+    conflictName: n,
+    run: () =>
+      addBed(withStructure(n, t, existingPoly), { name: 'Cand', polygon: partialPoly, surface: 'gravel' }, newDesignId()),
+  })),
+  fc.tuple(nameArb, enclosureTypeArb).map(([n, t]): Scenario => ({
+    label: 'addBed partial cover by enclosure',
+    conflictName: n,
+    partialCover: 'Bed',
+    run: () =>
+      addBed(withStructure(n, t, existingPoly), { name: 'Cand', polygon: partialPoly, surface: 'mulch' }, newDesignId()),
+  })),
+  fc.tuple(nameArb).map(([n]): Scenario => ({
+    label: 'addBed vs bed',
+    conflictName: n,
+    run: () => addBed(withBed(n, existingPoly), { name: 'Cand', polygon: partialPoly, surface: 'mulch' }, newDesignId()),
+  })),
+  // addStructure rejections
+  fc.tuple(nameArb, fc.oneof(obstacleTypeArb, enclosureTypeArb)).map(([n, t]): Scenario => ({
+    label: 'addStructure duplicate',
+    conflictName: n,
+    run: () => addStructure(withStructure(n, 'shed', existingPoly), { name: n, type: t, polygon: farPoly }, newDesignId()),
+  })),
+  fc.tuple(nameArb, obstacleTypeArb).map(([n, t]): Scenario => ({
+    label: 'addStructure obstacle vs bed',
+    conflictName: n,
+    run: () => addStructure(withBed(n, existingPoly), { name: 'Cand', type: t, polygon: partialPoly }, newDesignId()),
+  })),
+  fc.tuple(nameArb, enclosureTypeArb).map(([n, t]): Scenario => ({
+    label: 'addStructure enclosure partial cover of bed',
+    conflictName: n,
+    partialCover: 'Enclosure',
+    run: () => addStructure(withBed(n, existingPoly), { name: 'Cand', type: t, polygon: partialPoly }, newDesignId()),
+  })),
+  fc
+    .tuple(nameArb, fc.oneof(obstacleTypeArb, enclosureTypeArb), fc.oneof(obstacleTypeArb, enclosureTypeArb))
+    .map(([n, existing, cand]): Scenario => ({
+      label: 'addStructure vs structure',
+      conflictName: n,
+      run: () => addStructure(withStructure(n, existing, existingPoly), { name: 'Cand', type: cand, polygon: partialPoly }, newDesignId()),
+    })),
+);
+
+describe('rejection message property tests (structures and beds)', () => {
+  it(
+    'Feature: yard-structures-and-enclosures, Property 26: Every placement rejection message is at most 200 characters',
+    () => {
+      // **Validates: Requirements 7.1**
+      fc.assert(
+        fc.property(scenarioArb, (s) => {
+          const result = s.run();
+          expect(result.ok).toBe(false);
+          expect(result.message!.length).toBeLessThanOrEqual(200);
+        }),
+        { numRuns: 200 },
+      );
+    },
+  );
+
+  it(
+    'Feature: yard-structures-and-enclosures, Property 27: Rejection messages always name the conflicting item, truncated to fit',
+    () => {
+      // **Validates: Requirements 7.2**
+      fc.assert(
+        fc.property(scenarioArb, (s) => {
+          const result = s.run();
+          expect(result.ok).toBe(false);
+          const msg = result.message!;
+          const n = s.conflictName;
+          // The fixed wording around the name is under 100 characters, so at least
+          // the first 50 characters of any name always survive truncation.
+          expect(msg).toContain(n.slice(0, 50));
+          if (n.length <= 80) expect(msg).toContain(n);
+          if (n.length > 200) {
+            expect(msg.length).toBe(200);
+            expect(msg).toContain('\u2026');
+            expect(msg).not.toContain(n);
+          }
+        }),
+        { numRuns: 200 },
+      );
+    },
+  );
+
+  it(
+    'Feature: yard-structures-and-enclosures, Property 28: Partial_Cover messages always identify whether a Bed or an Enclosure is the rejected item',
+    () => {
+      // **Validates: Requirements 7.3**
+      const partialArb = scenarioArb.filter((s) => s.partialCover !== undefined);
+      fc.assert(
+        fc.property(partialArb, (s) => {
+          const result = s.run();
+          expect(result.ok).toBe(false);
+          const msg = result.message!;
+          // The rejected item is named first in the message.
+          expect(msg.startsWith(s.partialCover!)).toBe(true);
+          expect(msg).toContain(s.partialCover!);
         }),
         { numRuns: 100 },
       );

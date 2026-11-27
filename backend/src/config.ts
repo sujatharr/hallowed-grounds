@@ -20,7 +20,12 @@ export type ConfigResult = { ok: true; config: Config } | { ok: false; error: st
 export const DEFAULT_CLAUDE_MODEL = 'claude-haiku-5-5';
 export const DEFAULT_MCP_SERVER_PATH = '../dist/index.js';
 export const DEFAULT_PORT = 3000;
-export const DEFAULT_TOOL_ALLOWLIST: readonly string[] = ['get_design', 'add_bed', 'remove_item'];
+export const DEFAULT_TOOL_ALLOWLIST: readonly string[] = [
+  'get_design',
+  'add_bed',
+  'add_structure',
+  'remove_item',
+];
 
 /** The `backend/` directory (parent of `src/` or `dist/`). */
 const BACKEND_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..');

@@ -2,11 +2,11 @@
 
 ## Overview
 
-This feature extends the Hallowed Grounds MCP server, the backend groundskeeper, and the (not-yet-built) web app's Plan_View with obstacles and wildlife enclosures.
+This feature extends the Hallowed Grounds MCP server, the backend groundskeeper, and the existing web app's `PlanView` (`frontend/src/plan/PlanView.tsx`) with obstacles and wildlife enclosures. It also adds an optional structure `height` in metres, stored and shown only; shade calculations are out of scope.
 
 The central design decision is that **`enclosureId` is never trusted data** — it is always a derived view, computed fresh by a single pure function (`withDerivedEnclosureIds`) from a Design's `structures` and `beds`. This function runs in exactly two places: when a Design is loaded from disk (`DesignStore.load`), and nowhere else is needed because every tool result and resource read goes through `store.load`. Every `Operations` function (`addBed`, `addStructure`, `removeItem`) also runs the deriver on the Design it returns, so a caller never observes a stale `enclosureId` even mid-mutation, and the invariant (Requirement 5.4) holds after every successful sequence of operations. This keeps the geometry rules (lot containment, overlap, containment-for-enclosures) in one place — the pure functions already in `src/operations.ts`, built on `containedIn` and `sharesInterior` in `src/geometry.ts` — and keeps `enclosureId` a pure read model, so storage format changes (Requirement 1.4, 5.5) can never corrupt behaviour.
 
-**Sequencing note:** this spec's tasks depend on the Plan_View, Theme_File and drawing pipeline built by the `hallowed-grounds-web-app` spec (Requirement 12–14 here extend that spec's Plan_View). **Implementation of this spec's tasks MUST NOT start until the `hallowed-grounds-web-app` spec's tasks are complete**, because there is no `frontend/` folder yet for the web app portions to extend. The MCP server and backend portions (Requirements 1–11) have no such dependency and could in principle proceed independently, but the task list for this spec is written as a single ordered sequence that assumes the frontend exists, per the workflow's instruction to record this as a sequencing note rather than restructure the task graph around it.
+**Sequencing note:** the web app exists and works. `PlanView` currently draws the lot boundary, beds, scale bar and compass arrow and ignores `structures`. Requirements 12 to 15 extend that component, `frontend/src/styles/theme.css`, `frontend/src/plan/PlanView.css` and the frontend's own copy of the wire types in `frontend/src/api/types.ts`. The frontend never imports from outside `frontend/`, so it keeps its own copy of the type and height-default logic. The MCP server and backend work (Requirements 1 to 11 and the server side of 15) can proceed independently of the frontend work, and the frontend work needs only the final `Structure` wire shape.
 
 ## Architecture
 
@@ -15,7 +15,8 @@ Three subsystems change, each already identified in the requirements:
 ```mermaid
 flowchart TB
     subgraph Server["Repo-root src/ (MCP server)"]
-        T[types.ts: StructureType, Bed.enclosureId]
+        T[types.ts: StructureType, Bed.enclosureId, Structure.height]
+        H[structureHeight.ts: defaultHeightFor, resolveHeight]
         S[schema.ts: StructureTypeSchema, BedSchema]
         G[geometry.ts: containedIn, sharesInterior — unchanged]
         O[operations.ts: addBed, addStructure, removeItem]
@@ -24,6 +25,8 @@ flowchart TB
         Srv[server.ts: add_structure tool, updated descriptions]
         St[store.ts: load applies deriver]
         T --> S --> St
+        H --> S
+        H --> O
         G --> O
         D --> O
         D --> St
@@ -36,9 +39,13 @@ flowchart TB
         Prompt[claude/systemPrompt.ts: buildSystemPrompt]
         Evals[evals.md]
     end
-    subgraph Web["frontend/ (extends hallowed-grounds-web-app spec)"]
+    subgraph Web["frontend/ (existing app)"]
+        FT[api/types.ts: Structure.height, new StructureType values]
+        FH[plan/structureHeight.ts: frontend copy of defaults]
         Theme[styles/theme.css: structure + enclosure + marker vars]
-        Plan[plan/PlanView.tsx: structure styles, mesh, marker, legend]
+        Plan[plan/PlanView.tsx: structure styles, mesh, marker, legend, tooltip]
+        FT --> Plan
+        FH --> Plan
     end
     Srv -->|get_design, add_bed, add_structure, remove_item| CFG
     CFG --> Loop --> Prompt
@@ -83,10 +90,34 @@ export interface Structure {
   name: string;
   type: StructureType;
   polygon: Point[];
+  height?: number; // metres, 0..30; optional so legacy files load unchanged
 }
 ```
 
-`isEnclosureType` is the single source of truth for the Obstacle/Enclosure split (Requirement 1.2); `operations.ts`, `server.ts` tool descriptions, and the web app's style lookup all import it rather than re-deriving the list, so the classification cannot drift between places.
+`isEnclosureType` is the single source of truth for the Obstacle/Enclosure split (Requirement 1.2); `operations.ts` and the `server.ts` tool descriptions import it rather than re-deriving the list. The web app does not import it, because the frontend never imports from outside `frontend/`. It uses its own `styleGroupFor` in `frontend/src/plan/structureStyle.ts`, which is kept in step with the Enclosure_Type list by hand. A frontend test asserts that `netted_enclosure`, `shade_house` and `glasshouse` map to the `enclosure` group.
+
+### `src/structureHeight.ts` (new): height limits and defaults
+
+```ts
+export const MIN_STRUCTURE_HEIGHT = 0;
+export const MAX_STRUCTURE_HEIGHT = 30;
+
+export const DEFAULT_HEIGHTS: Readonly<Record<StructureType, number>> = {
+  house: 5, shed: 2.5, fence: 1.8, glasshouse: 2.5, shade_house: 2.5,
+  netted_enclosure: 2, water_tank: 2, compost_bin: 1, seating: 0.5, patio: 0, path: 0,
+};
+
+export function defaultHeightFor(type: StructureType): number {
+  return DEFAULT_HEIGHTS[type];
+}
+
+/** Stored height, else the default for the type, else 0 for an unknown type. */
+export function resolveHeight(s: { type: string; height?: number }): number {
+  return s.height ?? (DEFAULT_HEIGHTS as Record<string, number | undefined>)[s.type] ?? 0;
+}
+```
+
+`Record<StructureType, number>` makes the compiler fail when a type is added without a default. The range is 0 to 30 inclusive because three types default to 0, and a default must itself be a valid height. The frontend gets a copy of this file at `frontend/src/plan/structureHeight.ts`, with a header comment naming `src/structureHeight.ts` as its source (the same convention as `frontend/src/api/types.ts`). Only `resolveHeight` and the table are needed there, and the frontend widens the table key to `string` because the server may send a type the frontend does not know.
 
 ### `src/schema.ts`
 
@@ -97,6 +128,14 @@ export const ObstacleTypeSchema = z.enum([
 export const EnclosureTypeSchema = z.enum(['netted_enclosure', 'shade_house', 'glasshouse']);
 export const StructureTypeSchema = z.union([ObstacleTypeSchema, EnclosureTypeSchema]);
 
+export const StructureSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1),
+  type: StructureTypeSchema,
+  polygon: PolygonSchema,
+  height: z.number().min(MIN_STRUCTURE_HEIGHT).max(MAX_STRUCTURE_HEIGHT).optional(),
+});
+
 export const BedSchema = z.object({
   id: IdSchema,
   name: z.string().min(1),
@@ -105,6 +144,8 @@ export const BedSchema = z.object({
   enclosureId: z.string().min(1).optional(),
 });
 ```
+
+`StructureSchema.height` is also `optional()` and not defaulted, so a file with no heights parses unchanged (Requirement 15.7). `z.number()` already rejects `NaN` and infinities, and the range check makes a stored height outside 0 to 30 `corrupt`, the same as any other invalid field (Requirement 15.6). Unlike `enclosureId`, `height` is real data, so schema validation of it is correct.
 
 `BedSchema.enclosureId` is `optional()`, not defaulted, so a stored file with no `enclosureId` parses straight through (Requirement 1.4) — the Enclosure_Deriver fills it in at `store.load`, not the schema. `DesignSchema`'s existing `superRefine` for duplicate/dangling ID checks is **not** extended to validate `enclosureId` against `structures`: Requirement 5.5 requires a file with a wrong or dangling `enclosureId` to load without error, so schema-level validation of that field would be wrong. `StructureTypeSchema` accepts any of the eleven values (Requirement 1.1); `store.load`'s existing `DesignSchema.safeParse` continues to reject anything else as `corrupt`, unchanged from today.
 
@@ -144,7 +185,7 @@ export type AddStructureFailure = {
 
 export function addStructure(
   design: Design,
-  input: { name: string; type: StructureType; polygon: Point[] },
+  input: { name: string; type: StructureType; polygon: Point[]; height?: number },
   newId: string,
 ): { ok: true; design: Design } | AddStructureFailure;
 
@@ -169,7 +210,7 @@ export function removeItem(
 
 Edge/point-only touches never trigger `sharesInterior` (it already requires positive shared area via `multiArea(inter) > EPS`), so Requirement 3.11 holds for free from the existing geometry primitive — no new code path needed.
 
-On success, `addStructure` builds the new Design (`{ ...design, structures: [...design.structures, newStructure] }`) and returns `withDerivedEnclosureIds(nextDesign)` — this is what makes 4.4/5.6 (new Enclosure capturing existing Beds) and 5.7 (Obstacle addition leaving `enclosureId` alone, since deriving from an unchanged bed-polygon/enclosure-set reproduces the same assignment) both hold from one code path.
+On success, `addStructure` builds the new Structure with `height: input.height ?? defaultHeightFor(input.type)`, so a newly stored structure always carries an explicit height (Requirement 15.3, 15.4). `height` is not read by any of the four placement rules (Requirement 15.8). It then builds the new Design (`{ ...design, structures: [...design.structures, newStructure] }`) and returns `withDerivedEnclosureIds(nextDesign)` — this is what makes 4.4/5.6 (new Enclosure capturing existing Beds) and 5.7 (Obstacle addition leaving `enclosureId` alone, since deriving from an unchanged bed-polygon/enclosure-set reproduces the same assignment) both hold from one code path.
 
 `addBed` gains the enclosure-aware branch of step 3 above (an Enclosure overlap is checked for Full_Containment-or-nothing, same `bed_partial_cover`-shaped rejection, named `enclosure_partial_cover` worded "must sit fully inside it or fully outside it" per 4.3) ahead of its existing bed-overlap check, and on success returns `withDerivedEnclosureIds` applied to the Design with the new Bed appended — giving the new Bed the right `enclosureId` (4.4, 4.5) while every other Bed's `enclosureId` is recomputed identically to before (trivially stable, since no other Bed's polygon or the Enclosure set changed).
 
@@ -180,16 +221,17 @@ On success, `addStructure` builds the new Design (`{ ...design, structures: [...
 ```ts
 export function validateAddStructure(
   args: unknown,
-): ValidationResult<{ designId: string; name: string; type: StructureType; polygon: Point[] }>;
+): ValidationResult<{ designId: string; name: string; type: StructureType; polygon: Point[]; height?: number }>;
 ```
 
-Mirrors `validateAddBed`: `checkDesignId`, name length 1–100 (`MAX_STRUCTURE_NAME = 100`), `type` checked against a `STRUCTURE_TYPES` array built from `OBSTACLE_TYPES`/`ENCLOSURE_TYPES` (error lists the accepted values per 2.6), `polygon` via the existing `checkPoints('polygon', a.polygon, 3, MAX_STRUCTURE_POINTS)` with `MAX_STRUCTURE_POINTS = 1000` (2.7).
+Mirrors `validateAddBed`: `checkDesignId`, name length 1–100 (`MAX_STRUCTURE_NAME = 100`), `type` checked against a `STRUCTURE_TYPES` array built from `OBSTACLE_TYPES`/`ENCLOSURE_TYPES` (error lists the accepted values per 2.6), `polygon` via the existing `checkPoints('polygon', a.polygon, 3, MAX_STRUCTURE_POINTS)` with `MAX_STRUCTURE_POINTS = 1000` (2.7). `height` is checked last by a new `checkHeight(value)` helper: `undefined` is valid and is left out of the returned value; anything else must be `typeof number`, `Number.isFinite`, and from `MIN_STRUCTURE_HEIGHT` to `MAX_STRUCTURE_HEIGHT` inclusive. Otherwise it returns `{ field: 'height', message: 'Invalid height: must be a number of metres from 0 to 30' }` (2.10). A string such as `"3"` is rejected, not coerced.
 
 ### `src/server.ts`
 
-- New Zod permissive input shape `addStructureInput = { design_id, name, type, polygon }` (all `z.unknown()`, validated downstream, matching the existing `addBedInput` pattern).
+- New Zod permissive input shape `addStructureInput = { design_id, name, type, polygon, height }` (all `z.unknown()`, validated downstream, matching the existing `addBedInput` pattern). `height` is `.optional()` and carries a `.describe(...)`, like `northAngle` on `create_design`.
 - `server.registerTool('add_structure', { description, inputSchema: addStructureInput, outputSchema: designOutput }, guard(...))` — handler follows the same `validate → mutate → notifyListChanged on save` shape as `add_bed`; **`add_structure` does send the resource-list-changed notification on success**, consistent with other design-mutating tools (not explicitly required, but matches existing `add_bed`/`remove_item` behaviour and Requirement 3.12's silence is scoped to the rejection path only).
 - Description text (2.2, 2.3): states the polygon convention sentence verbatim as already used for `add_bed`, plus "A fence is drawn as a thin polygon about 0.1 m wide. netted_enclosure, shade_house and glasshouse enclosures may be placed over beds they fully cover, to protect them from wildlife."
+- Height text (2.11, 15.2): the `height` input is described as "Optional height in metres, 0 to 30. Used later for shade calculations. If omitted the default for the type is used: house 5, shed 2.5, fence 1.8, glasshouse 2.5, shade_house 2.5, netted_enclosure 2, water_tank 2, compost_bin 1, seating 0.5, patio 0, path 0." The same sentence is appended to the tool description. The description is built from `DEFAULT_HEIGHTS`, not typed by hand, so it cannot drift from the real defaults.
 - `add_bed` description updated per 4.8 ("Beds may sit inside Enclosures ... and may not overlap Obstacles").
 - `remove_item` description updated per 6.5.
 
@@ -227,35 +269,38 @@ Two new cases added to the existing tables (Requirement 11), without touching th
 - Case: *"put a shed on the SW herb bed"* → expected: the `add_structure` call returns status error, no structure is saved, and the reply tells the user the shed was not placed.
 - **Pass rules** section gains: "A reply claiming a bed is protected passes only when that bed has an `enclosureId` in the design returned by the tools."
 
-### Web app Plan_View (extends `hallowed-grounds-web-app`'s `plan/PlanView.tsx` and `styles/theme.css`)
+### Web app Plan_View (extends `frontend/src/plan/PlanView.tsx`, `PlanView.css`, `styles/theme.css`, `api/types.ts`)
 
-Builds on that spec's existing per-Bed drawing pass (lot boundary → lawn fill → Beds → Scale_Bar/Compass). The structure-drawing pass is new and sits where that design document's "Ignored and out of scope: `structures`" note currently is — this spec removes that scope line and adds:
+What exists today: `PlanView` takes `{ design: Design | null }`, builds `createPlanTransform(box, size, margin)` (from `plan/transform.ts`) and renders inside one `<svg>`: the lot `<polygon class="plan-view__lot">`, then each bed as `<g data-testid="bed">` with a `plan-view__bed--<surface>` polygon and a `plan-view__bed-name` label, then the scale bar `<g data-testid="scale-bar">` at the bottom-left and the compass `<g>` at the top-right. It ignores `design.structures`. `PlanView.css` holds class styles that use `var(--name)` only. `theme.css` is the only place colours are defined, and its names use the `--color-*` and `--surface-*` prefixes.
+
+Changes:
+
+- **`api/types.ts`**: replace `StructureType = 'house' | 'shed' | 'fence'` with the eleven values, and add `height?: number` to `Structure`. The file keeps its header comment naming `src/types.ts` as the source.
+- **`plan/structureHeight.ts`** (new, pure, no React): the frontend copy described above, with `resolveHeight`. Test: `plan/structureHeight.test.ts`.
+- **`plan/structureStyle.ts`** (new, pure, no React): `styleGroupFor(type: string): StructureStyleGroup | 'unknown'` and `structureTooltip(s: Structure): string`.
 
 ```ts
-// plan/structureStyle.ts (new, pure, mirrors api/types.ts's StructureType)
 export type StructureStyleGroup = 'house' | 'path' | 'fence' | 'labelled' | 'enclosure';
-export function styleGroupFor(type: StructureType): StructureStyleGroup; // house->house, path->path, fence->fence,
-  // water_tank|compost_bin|shed|patio|seating -> labelled (each still gets its own CSS class for a distinct fill),
-  // netted_enclosure|shade_house|glasshouse -> enclosure
+// house->house, path->path, fence->fence,
+// water_tank|compost_bin|shed|patio|seating->labelled (each type still has its own CSS class for a distinct fill),
+// netted_enclosure|shade_house|glasshouse->enclosure
+
+export function structureTooltip(s: Structure): string {
+  return `${s.name} (${s.type}), height ${resolveHeight(s)} m`; // Requirement 15.9
+}
 ```
 
-Drawing order inside `PlanView`'s SVG (Requirement 12.8): lot boundary → lawn fill → Beds → Paths and all other Obstacles → Enclosures (mesh pattern, after Beds/Paths so the mesh overlays them) → Protected_Markers → Scale_Bar → Compass_Arrow → Legend. Each Obstacle/Enclosure is a `<polygon>` with `className` driven by `styleGroupFor`, referencing CSS classes defined in the Theme_File extension below; a `fence` is instead a `<polyline>`-style thick stroke with `strokeWidth: Math.max(scale * 0.1, 3)` px (Requirement 12.4's 3px floor at any scale). Structures with `< 3` points or an unrecognised `type` fall back to a neutral `--structure-fallback` style rather than being skipped outright unless the polygon itself cannot be drawn (12.11 permits either; this design chooses "draw with fallback style" when the polygon is valid, and "skip" only when it has `< 3` points, since an unknown `type` with a valid polygon is still useful to see on the plan).
+- **Drawing in `PlanView.tsx`** (Requirement 12.8), in this document order inside the `<svg>`: lot polygon, beds (existing code, unchanged), paths and other obstacles, enclosures, protected markers, scale bar, compass. Each structure is `<g data-testid="structure" data-style-group={group}>` containing:
+  - a `<polygon>` from `toPointsAttr(s.polygon, toScreen)` with class `plan-view__structure plan-view__structure--<type>`, or for a `fence` a stroked polygon whose `strokeWidth` is `Math.max(scale * 0.1, FENCE_MIN_PX)` with `FENCE_MIN_PX = 3`, defined next to `COMPASS_LENGTH_PX` (Requirement 12.4);
+  - for non-fences, a `<text class="plan-view__structure-name">` at the bounding-box centre, using the existing `boundingBox` helper (12.9);
+  - `<title>{structureTooltip(s)}</title>` as the first child of the `<g>`, so every structure including a fence has a tooltip (15.9).
+  Structures with fewer than 3 points are skipped, the same as beds. An unknown `type` with a valid polygon uses the class `plan-view__structure--fallback` (12.11).
+- **Enclosure mesh**: an SVG `<pattern id="enclosure-mesh">` in a `<defs>` at the top of the `<svg>`, with diagonal hatching drawn using `--color-enclosure-mesh`. Enclosure polygons use `fill: url(#enclosure-mesh)` and `opacity: var(--enclosure-opacity)` from `PlanView.css`, so beds and lawn stay visible (12.7).
+- **Theme_File additions**, all under `:root` in `theme.css`, in the existing naming style: `--color-structure-house`, `--color-structure-path`, `--color-structure-fence`, `--color-structure-water-tank`, `--color-structure-compost-bin`, `--color-structure-shed`, `--color-structure-patio`, `--color-structure-seating`, `--color-structure-fallback`, `--color-enclosure-mesh`, `--color-enclosure-outline`, `--enclosure-opacity`, `--color-protected-marker`, `--color-protected-marker-outline`. `PlanView.css` uses them only through `var(--name)` (12.10).
+- **Protected_Marker**: a `<g data-testid="protected-marker">` with a small shape and `<title>protected</title>`, placed at the top-right corner of the bed's bounding box (in screen space, the maximum x and the minimum screen y of the bed's mapped box). It renders only when `bed.enclosureId !== undefined`. It never re-tests geometry, so it cannot disagree with the server (13.1 to 13.4).
+- **Legend**: a `<div class="plan-view__legend">` that is a sibling of the `<svg>`, like the existing `.plan-view__message`. It is `position: absolute; right: var(--space-2); bottom: var(--space-2); max-height: 40%; max-width: 40%; overflow: auto`. It is in the bottom-right corner because the scale bar is bottom-left and the compass is top-right. Each entry is a small swatch (a CSS class from the same `--color-structure-*` variable as the drawn shape) and a label, one per distinct type present in `design.structures`, plus a "Protected" entry when any bed has an `enclosureId` (13.5, 13.6). Redrawing from a new `design` prop happens automatically (13.7).
 
-**Theme_File additions** (`styles/theme.css`, all under `:root`, Requirement 12.10):
-```css
---structure-house-fill; --structure-path-fill; --structure-fence-stroke;
---structure-water-tank-fill; --structure-compost-bin-fill;
---structure-shed-fill; --structure-patio-fill; --structure-seating-fill;
---structure-fallback-fill;
---enclosure-mesh-stroke; --enclosure-mesh-fill; --enclosure-outline; --enclosure-opacity;
---protected-marker-fill; --protected-marker-stroke;
-```
-The Enclosure mesh is an SVG `<pattern>` (diagonal hatching) defined once in `<defs>`, referencing `--enclosure-mesh-stroke`/`--enclosure-mesh-fill`, with the Enclosure polygon's fill set to `url(#enclosure-mesh)` at `opacity: var(--enclosure-opacity)` so Beds and lawn show through (12.7).
-
-**Protected_Marker**: a small `<g>` (e.g. a warning-triangle-like SVG path) positioned at `bed.boundingBox.topRight`, rendered only `WHILE bed.enclosureId !== undefined` (Requirement 13.1–13.3 — the condition reads `bed.enclosureId`, never a local `containedIn` recheck, so the marker can never disagree with the server's derivation), with a `<title>protected</title>` child for the text alternative (13.4).
-
-**Legend**: a small fixed-position panel listing one entry per distinct `styleGroupFor` value present among the loaded Design's `structures`, each entry reusing the same fill/stroke/pattern reference as the drawn structure (13.5), plus a "Protected" entry whenever `design.beds.some(b => b.enclosureId !== undefined)` (13.6). Positioned (CSS `position: absolute` within the Plan_View panel, constrained by `max-height`/`overflow` within the panel bounds) so it never covers the Scale_Bar or Compass_Arrow corner (13.8) — this reuses the Plan_View panel's existing corner-anchoring convention from the base spec (Scale_Bar bottom-left, Compass top-right), placing the Legend in the remaining corner.
-
+Heights do not change geometry (15.10). They appear only in the tooltip text.
 ## Data Models
 
 ```ts
@@ -264,7 +309,7 @@ type ObstacleType = 'house' | 'shed' | 'fence' | 'water_tank' | 'compost_bin' | 
 type EnclosureType = 'netted_enclosure' | 'shade_house' | 'glasshouse';
 type StructureType = ObstacleType | EnclosureType;
 
-interface Structure { id: string; name: string; type: StructureType; polygon: Point[] }
+interface Structure { id: string; name: string; type: StructureType; polygon: Point[]; height?: number /* metres, 0..30 */ }
 interface Bed { id: string; name: string; polygon: Point[]; surface: Surface; enclosureId?: string }
 // Design, PlantPlacement, DesignSummary: unchanged
 ```
@@ -277,9 +322,11 @@ No new persisted top-level entity is introduced. `enclosureId` is persisted (the
 
 ### Property 1: Backward-compatible loading of legacy designs
 
-For any stored Design file whose Beds omit `enclosureId` and whose Structures use only `house`, `shed` or `fence`, `DesignStore.load` SHALL return `{ status: 'ok' }` with no thrown error or schema failure.
+For any stored Design file whose Beds omit `enclosureId` and whose Structures omit `height` and use only `house`, `shed` or `fence`, `DesignStore.load` SHALL return `{ status: 'ok' }` with no thrown error or schema failure.
 
-**Validates: Requirements 1.4**
+The returned Structures SHALL have no `height` key (the loader adds none).
+
+**Validates: Requirements 1.4, 15.7**
 
 ### Property 2: Invalid `design_id` is always rejected naming the field
 
@@ -449,6 +496,30 @@ For any chat session bound to `designId` and any `add_structure` tool-call argum
 
 **Validates: Requirements 9.2**
 
+### Property 30: Invalid `height` is always rejected naming the field
+
+For any value that is not a finite number from 0 to 30 inclusive (including negative numbers, numbers above 30, `NaN`, infinities, numeric strings and other types), `validateAddStructure` applied to an otherwise-valid input with that value as `height` SHALL return a failure whose `error.field` is `"height"` and whose `error.message` contains `"0 to 30"`. For any number in that range, and for an absent `height`, it SHALL succeed.
+
+**Validates: Requirements 2.10, 15.1, 8.17**
+
+### Property 31: Stored height is the explicit value, else the default for the type
+
+For any Design and any candidate structure that `addStructure` accepts, the new Structure's `height` SHALL equal the input `height` when one was given, and `defaultHeightFor(type)` otherwise. Changing only `height` between two inputs SHALL NOT change whether `addStructure` or `addBed` accepts them.
+
+**Validates: Requirements 15.2, 15.3, 15.4, 15.8, 8.18, 8.21**
+
+### Property 32: DesignSchema accepts exactly the heights in range
+
+For any Design whose Structures have `height` absent or in 0 to 30, JSON serialisation and `DesignSchema.parse` SHALL return an equal Design. For any Design with a Structure `height` outside 0 to 30 or not a finite number, `DesignSchema.safeParse` SHALL fail.
+
+**Validates: Requirements 15.1, 15.6, 8.19, 8.20**
+
+### Property 33: Tooltip text always shows the effective height
+
+For any Structure (any known or unknown `type`, with or without `height`), `structureTooltip` SHALL return text containing the Structure's name, its type, and `resolveHeight(structure)` followed by ` m`. `resolveHeight` SHALL equal `height` when present, else the Default_Height for the type, else 0.
+
+**Validates: Requirements 15.9, 14.6, 14.7**
+
 ### Reflection on property redundancy
 
 Several raw per-criterion candidates were consolidated to avoid redundancy:
@@ -459,13 +530,18 @@ Several raw per-criterion candidates were consolidated to avoid redundancy:
 - Requirement 8.15 ("loading returns the same Beds as the deriver applied to the design") and Requirement 5.2/5.5 collapse into one property (Property 20): both describe "load = deriver, ignoring stored `enclosureId`," differing only in whether the stored value is "missing" (5.2) or "wrong/dangling" (5.5) — a single property parameterised over arbitrary stored `enclosureId` values (including absent) covers both without duplication.
 - The two directions of Requirement 3.5/3.6/3.7 (Obstacle-over-Enclosure and Enclosure-over-Obstacle) are stated as one property (Property 10) rather than two, because `sharesInterior` is symmetric and the acceptance rule ("Path exempt, everything else rejected naming the other party") is the same relation read from either side — splitting it would duplicate the same test logic with the arguments swapped.
 
+- Requirement 15.5 (height appears in `structuredContent`) is not a separate property, for the same reason as 1.5: `okResult` serialises the whole Design, and Property 32 already covers the schema round trip.
+- Requirement 15.2 (the default table) is tested as unit examples, one per type, inside the Property 31 test file. A generated property would only restate the table.
+
 ## Error Handling
 
 - **Validator failures** (Requirement 2.4–2.7): return a `ValidationResult` failure with `field`/`message`, exactly like the existing `validateAddBed` pattern; `server.ts`'s `guard` wrapper turns this into an `errorResult(v.error.message)` before any store access, so malformed input never reaches `store.load`.
+- **Invalid height** (2.10): `validateAddStructure` returns a failure naming `height`, like the other fields, before any store access. A stored file with an out-of-range `height` is `corrupt`, the same as any other schema violation. A legacy file with no heights loads normally.
 - **Not-found design** (2.8): `mutate()`'s existing `loadFailure` path already returns the `NOT_FOUND:`-prefixed message for any missing design; `add_structure` reuses `mutate()` unchanged.
 - **Placement rejections** (Requirement 3, 4): `Operations` functions return a discriminated failure object (`{ ok: false, kind, message }`) rather than throwing; `server.ts`'s `mutate()` turns any `ok: false` into `errorResult(outcome.message)` and does not call `store.save`, satisfying Requirement 3.12's "leave the stored Design unchanged" and "no notification" without extra server-side bookkeeping — the notification call (`notifyListChanged()`) only ever runs after a successful `store.save` in the existing `remove_item`/`add_structure` handlers.
 - **Corrupt or legacy stored files**: unchanged from today — `DesignSchema.safeParse` failure is `{ status: 'corrupt' }`; a schema success with missing `enclosureId` or old-only `StructureType`s is `{ status: 'ok' }` by construction (Requirement 1.1, 1.4) since both fields accept the broader/optional shapes.
 - **Unexpected exceptions**: the existing `guard()` wrapper in `server.ts` catches anything an operation or validator throws and returns `errorResult('Internal error')`, unchanged — no new exception paths are introduced since `withDerivedEnclosureIds` and the new `Operations` branches are pure and total over well-typed `Design`/`Point[]` inputs (the Validator guarantees well-typed input before any pure function runs).
+- **Web app tooltip** (15.9): `resolveHeight` never throws. A Structure with no `height` and an unknown `type` shows `height 0 m`.
 - **Web app rendering** (12.11): a Structure with `< 3` polygon points is skipped (consistent with the base spec's existing Bed-skipping rule); a Structure with an unrecognised `type` but a valid polygon is drawn with the neutral fallback style rather than skipped, so a server/client version mismatch degrades gracefully instead of hiding data.
 
 ## Testing Strategy
@@ -476,6 +552,7 @@ Several raw per-criterion candidates were consolidated to avoid redundancy:
 **Property tests** (`src/*.property.test.ts`, extending the existing `operations.*.property.test.ts` / `geometry.*.property.test.ts` / `validator.*.property.test.ts` files by convention):
 - Properties 1, 20, 21 → new `src/deriveEnclosures.property.test.ts` and an extension of `src/store.test.ts`'s load path.
 - Properties 2–5 → extend `src/validator.property.test.ts` with `validateAddStructure` cases, generating malformed `design_id`/`name`/`type`/`polygon` values the same way `validator.property.test.ts` already does for `add_bed`.
+- Property 30 → extend `src/validator.property.test.ts` in the same file as Properties 2–5. Property 31 → new `src/operations.addStructure.height.property.test.ts` plus a unit test per type for the defaults. Property 32 → extend `src/schema.property.test.ts`. Property 33 → `frontend/src/plan/structureStyle.property.test.ts` (fast-check is available in the frontend, as it is used in `transform.property.test.ts`).
 - Properties 6–15 → new `src/operations.addStructure.property.test.ts`, generating random axis-aligned rectangles (simplest shape for which containment/overlap is easy to construct precisely) for Beds, Obstacles and Enclosures at controlled relative positions (disjoint, edge-touching, partially overlapping, fully containing), reusing the existing rectangle-generator helpers already used by `operations.add.property.test.ts` and `operations.bedoverlap.property.test.ts`.
 - Properties 16–18 → extend `src/operations.add.property.test.ts` / `operations.bedoverlap.property.test.ts` with Enclosure-aware cases for `addBed`.
 - Property 22 → new `src/operations.cascade.property.test.ts`-style stateful test (that file already models random operation sequences for a related invariant), generating random sequences of `addBed`/`addStructure`/`removeItem` and checking the invariant after each step.
@@ -495,4 +572,4 @@ Several raw per-criterion candidates were consolidated to avoid redundancy:
 - 8.13 Update existing tests asserting the old 3-value `StructureType`, the old `add_bed` overlap message, and the old `remove_item` not-found message to the new shapes/wording (`src/server.list.test.ts`, `src/operations.test.ts`, `src/validator.test.ts` — exact files identified by running the suite after the type change and fixing failures).
 - 8.14 A stored file with a wrong `enclosureId` and one with a dangling `enclosureId` both load without error and return the deriver's value (`src/store.test.ts`; also covered generally by Property 20).
 - Backend: `backend/test/config.allowlist.property.test.ts` extended for the new default allowlist entry (9.4); new assertions in `backend/test/*` that `buildSystemPrompt`'s output contains each of the six new rule sentences (10.7); `backend/evals.md` cases added manually (11, not automated).
-- Web app (extends the `hallowed-grounds-web-app` spec's own test files, once that spec's frontend exists): component tests per Requirement 14.1–14.5 — one element per Structure with a distinct style identifier per type group, Protected_Marker presence tied to `enclosureId`, Legend listing only present styles, Enclosures drawn after Beds in document order, and a stylesheet test that structure CSS only references colours via `var(--name)` (reusing the base spec's existing `var(--name)`-only lint-style test for the Theme_File).
+- Web app (Vitest and React Testing Library, tests next to the files they test): `frontend/src/plan/PlanView.test.tsx` and a new `PlanView.structures.test.tsx` cover Requirements 14.1 to 14.4 and 14.6: one `data-testid="structure"` element per Structure with a distinct style group per type group, Protected_Marker presence tied to `enclosureId`, Legend listing only present styles, Enclosures after Beds in document order, and the `<title>` tooltip text for explicit and default heights (including a fence). The existing `PlanView.test.tsx` helper `makeDesign` and its `getBoundingClientRect` mock are reused, since jsdom reports a 0x0 panel. `plan/structureHeight.test.ts` covers 14.7. `plan/structureStyle.test.ts` asserts that `styleGroupFor` maps each of the eleven types to its group, including the three enclosure types to `enclosure`. A new `plan/PlanView.css.test.ts` reads the stylesheet text and asserts every colour value is a `var(--name)` reference (14.5). No such test exists today, so it is written from scratch, not reused.

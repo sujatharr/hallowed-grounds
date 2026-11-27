@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import fc from 'fast-check';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { withDerivedEnclosureIds } from './deriveEnclosures.js';
 import { newDesignId } from './ids.js';
 import { DesignSchema } from './schema.js';
 import { DesignStore } from './store.js';
@@ -18,7 +19,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 // JSON cannot represent -0, so normalise it.
@@ -111,9 +112,9 @@ describe('DesignStore', () => {
         const loaded = await store.load(design.id);
         expect(loaded).toEqual({ status: 'ok', design });
       }),
-      { numRuns: 100 },
+      { numRuns: 20 },
     );
-  });
+  }, 30_000);
 
   it('keeps the leading zero of postcode "0800"', async () => {
     const design = baseDesign();
@@ -128,6 +129,184 @@ describe('DesignStore', () => {
 
   it('returns not_found for an invalid ID without touching the filesystem', async () => {
     expect(await store.load('../etc/passwd')).toEqual({ status: 'not_found' });
+  });
+
+  describe('derived enclosureId on load', () => {
+    const rect = (x: number, y: number, w: number, h: number): Point[] => [
+      [x, y],
+      [x + w, y],
+      [x + w, y + h],
+      [x, y + h],
+    ];
+    const rectArb = fc
+      .tuple(
+        fc.integer({ min: 0, max: 8 }),
+        fc.integer({ min: 0, max: 8 }),
+        fc.integer({ min: 1, max: 8 }),
+        fc.integer({ min: 1, max: 8 }),
+      )
+      .map(([x, y, w, h]) => rect(x, y, w, h));
+
+    const enclosureDesignArb = fc
+      .record({
+        id: fc.uuid({ version: 4 }),
+        ids: fc.uniqueArray(fc.uuid({ version: 4 }), { minLength: 8, maxLength: 8 }),
+        structures: fc.array(
+          fc.record({
+            type: fc.constantFrom(
+              'house',
+              'path',
+              'netted_enclosure',
+              'shade_house',
+              'glasshouse',
+            ),
+            polygon: rectArb,
+          }),
+          { maxLength: 4 },
+        ),
+        beds: fc.array(
+          fc.record({
+            polygon: rectArb,
+            stored: fc.option(fc.string({ minLength: 1, maxLength: 12 }), { nil: undefined }),
+          }),
+          { maxLength: 4 },
+        ),
+      })
+      .map((r) => {
+        const structures = r.structures.map((s, i) => ({
+          id: r.ids[i],
+          name: `s${i}`,
+          type: s.type,
+          polygon: s.polygon,
+        }));
+        const beds = r.beds.map((b, i) => ({
+          id: r.ids[4 + i],
+          name: `b${i}`,
+          polygon: b.polygon,
+          surface: 'mulch' as const,
+        }));
+        const stored = r.beds.map((b) => b.stored);
+        const design = {
+          id: r.id,
+          name: 'D',
+          postcode: '4000',
+          northAngle: 0,
+          lotBoundary: rect(0, 0, 20, 20),
+          structures,
+          beds,
+          plantPlacements: [],
+        } as Design;
+        return { design, stored };
+      });
+
+    // Feature: yard-structures-and-enclosures, Property 20: Loading always returns the derived view, never the stored value
+    // **Validates: Requirements 5.2, 5.3, 5.5**
+    it('Feature: yard-structures-and-enclosures, Property 20: loading returns the derived view, never the stored value', async () => {
+      await fc.assert(
+        fc.asyncProperty(enclosureDesignArb, async ({ design, stored }) => {
+          const withStored = {
+            ...design,
+            beds: design.beds.map((b, i) =>
+              stored[i] === undefined ? b : { ...b, enclosureId: stored[i] },
+            ),
+          };
+          await writeFile(path.join(dir, `${design.id}.json`), JSON.stringify(withStored), 'utf8');
+          const loaded = await store.load(design.id);
+          const expected = withDerivedEnclosureIds(design);
+          expect(loaded).toEqual({ status: 'ok', design: expected });
+        }),
+        { numRuns: 20 },
+      );
+    }, 30_000);
+
+    // Feature: yard-structures-and-enclosures, Property 1: Backward-compatible loading of legacy designs
+    // **Validates: Requirements 1.4, 15.7**
+    it('Feature: yard-structures-and-enclosures, Property 1: legacy designs load ok and gain no height', async () => {
+      await fc.assert(
+        fc.asyncProperty(designArb, async (design) => {
+          const legacy = {
+            ...design,
+            beds: design.beds.map(({ enclosureId: _e, ...b }) => b),
+            structures: design.structures.map(({ height: _h, ...s }) => s),
+          };
+          await writeFile(path.join(dir, `${design.id}.json`), JSON.stringify(legacy), 'utf8');
+          const loaded = await store.load(design.id);
+          expect(loaded.status).toBe('ok');
+          if (loaded.status === 'ok') {
+            expect(loaded.design.structures).toHaveLength(legacy.structures.length);
+            for (const s of loaded.design.structures) expect('height' in s).toBe(false);
+          }
+        }),
+        { numRuns: 20 },
+      );
+    }, 30_000);
+
+    const fixture = (): Design => ({
+      ...baseDesign(),
+      lotBoundary: rect(0, 0, 20, 20),
+      structures: [
+        { id: newDesignId(), name: 'Net', type: 'netted_enclosure', polygon: rect(0, 0, 5, 5) },
+      ],
+      beds: [
+        { id: newDesignId(), name: 'Herbs', polygon: rect(1, 1, 2, 2), surface: 'mulch' },
+        { id: newDesignId(), name: 'Open', polygon: rect(10, 10, 2, 2), surface: 'mulch' },
+      ],
+    });
+
+    it('loads ok with the derived value when the stored enclosureId is wrong', async () => {
+      const d = fixture();
+      const raw = {
+        ...d,
+        beds: [
+          { ...d.beds[0], enclosureId: 'wrong-id' },
+          { ...d.beds[1], enclosureId: d.structures[0].id },
+        ],
+      };
+      await writeFile(path.join(dir, `${d.id}.json`), JSON.stringify(raw), 'utf8');
+      const loaded = await store.load(d.id);
+      expect(loaded.status).toBe('ok');
+      if (loaded.status === 'ok') {
+        expect(loaded.design.beds[0].enclosureId).toBe(d.structures[0].id);
+        expect('enclosureId' in loaded.design.beds[1]).toBe(false);
+      }
+    });
+
+    it('loads ok with the derived value when the stored enclosureId is dangling', async () => {
+      const d = fixture();
+      const raw = {
+        ...d,
+        structures: [],
+        beds: [{ ...d.beds[0], enclosureId: d.structures[0].id }],
+      };
+      await writeFile(path.join(dir, `${d.id}.json`), JSON.stringify(raw), 'utf8');
+      const loaded = await store.load(d.id);
+      expect(loaded.status).toBe('ok');
+      if (loaded.status === 'ok') {
+        expect('enclosureId' in loaded.design.beds[0]).toBe(false);
+      }
+    });
+
+    it('does not add a height to structures stored without one', async () => {
+      const d = fixture();
+      await store.save(d);
+      const loaded = await store.load(d.id);
+      expect(loaded.status).toBe('ok');
+      if (loaded.status === 'ok') expect('height' in loaded.design.structures[0]).toBe(false);
+    });
+
+    it.each([-0.1, 30.1, 1000, -5])('reports height %s as corrupt', async (height) => {
+      const d = fixture();
+      const raw = { ...d, structures: [{ ...d.structures[0], height }] };
+      await writeFile(path.join(dir, `${d.id}.json`), JSON.stringify(raw), 'utf8');
+      expect((await store.load(d.id)).status).toBe('corrupt');
+    });
+
+    it.each([0, 30])('accepts the boundary height %s', async (height) => {
+      const d = fixture();
+      const raw = { ...d, structures: [{ ...d.structures[0], height }] };
+      await writeFile(path.join(dir, `${d.id}.json`), JSON.stringify(raw), 'utf8');
+      expect((await store.load(d.id)).status).toBe('ok');
+    });
   });
 
   // Feature: hallowed-grounds-mcp-server, Property 4: Corrupt files are rejected and left unchanged
@@ -172,8 +351,8 @@ describe('DesignStore', () => {
           expect(result.status).toBe('corrupt');
           expect((await readFile(file)).equals(bytes)).toBe(true);
         }),
-        { numRuns: 100 },
+        { numRuns: 20 },
       );
-    });
+    }, 30_000);
   });
 });

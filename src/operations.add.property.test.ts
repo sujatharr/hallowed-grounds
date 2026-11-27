@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { newDesignId } from './ids.js';
 import { addBed } from './operations.js';
 import { DesignStore } from './store.js';
+import { ENCLOSURE_TYPES, OBSTACLE_TYPES } from './types.js';
 import type { Design, Point, Surface } from './types.js';
 
 const rect = (x1: number, y1: number, x2: number, y2: number): Point[] => [
@@ -32,6 +33,53 @@ const scenario = fc.record({
   dy: fc.integer({ min: 1, max: 40 }),
   surface,
   newBedId: fc.uuid({ version: 4 }),
+});
+
+// Lot [0,60]x[0,60]. Obstacle at x in [40,50]; enclosure at [10,30]x[10,30]; an existing
+// bed at [0,8]x[40,50]. A new bed is either fully inside the enclosure or in x in [30,40].
+const enclosureScenario = fc.record({
+  where: fc.constantFrom('inside', 'outside'),
+  obstacleType: fc.constantFrom(...OBSTACLE_TYPES),
+  enclosureType: fc.constantFrom(...ENCLOSURE_TYPES),
+  fx1: fc.double({ min: 0, max: 1, noNaN: true }),
+  fx2: fc.double({ min: 0, max: 1, noNaN: true }),
+  fy1: fc.double({ min: 0, max: 1, noNaN: true }),
+  fy2: fc.double({ min: 0, max: 1, noNaN: true }),
+});
+
+describe('addBed enclosure-aware property tests', () => {
+  it('Feature: yard-structures-and-enclosures, Property 16: A Bed placement respecting all rules always succeeds', () => {
+    // **Validates: Requirements 4.1**
+    fc.assert(
+      fc.property(enclosureScenario, (s) => {
+        const [bx, by, bw, bh] = s.where === 'inside' ? [10, 10, 20, 20] : [30, 0, 10, 60];
+        const x1 = bx + s.fx1 * (bw - 1);
+        const x2 = x1 + 0.5 + s.fx2 * (bx + bw - x1 - 0.5);
+        const y1 = by + s.fy1 * (bh - 1);
+        const y2 = y1 + 0.5 + s.fy2 * (by + bh - y1 - 0.5);
+        const design: Design = {
+          id: newDesignId(),
+          name: 'Yard',
+          postcode: '4000',
+          northAngle: 0,
+          lotBoundary: rect(0, 0, 60, 60),
+          structures: [
+            { id: 'a1111111-1111-4111-8111-111111111111', name: 'Obs', type: s.obstacleType, polygon: rect(40, 0, 50, 60) },
+            { id: 'b2222222-2222-4222-8222-222222222222', name: 'Encl', type: s.enclosureType, polygon: rect(10, 10, 30, 30) },
+          ],
+          beds: [{ id: 'c3333333-3333-4333-8333-333333333333', name: 'Old', polygon: rect(0, 40, 8, 50), surface: 'mulch' }],
+          plantPlacements: [],
+        };
+        const newId = 'd4444444-4444-4444-8444-444444444444';
+        const r = addBed(design, { name: 'New', polygon: rect(x1, y1, x2, y2), surface: 'mulch' }, newId);
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        const bed = r.design.beds.find((b) => b.id === newId);
+        expect(bed?.enclosureId).toBe(s.where === 'inside' ? 'b2222222-2222-4222-8222-222222222222' : undefined);
+      }),
+      { numRuns: 100 },
+    );
+  });
 });
 
 describe('addBed property tests', () => {

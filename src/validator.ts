@@ -1,5 +1,7 @@
 import { isValidDesignId } from './ids.js';
-import type { Point, Surface } from './types.js';
+import { MAX_STRUCTURE_HEIGHT, MIN_STRUCTURE_HEIGHT } from './structureHeight.js';
+import { ENCLOSURE_TYPES, OBSTACLE_TYPES } from './types.js';
+import type { Point, StructureType, Surface } from './types.js';
 
 export interface ValidationError {
   field: string;
@@ -15,6 +17,9 @@ const SURFACES: readonly Surface[] = ['mulch', 'gravel'];
 const MAX_LOT_POINTS = 10_000;
 const MAX_BED_POINTS = 1000;
 const MAX_BED_NAME = 100;
+export const MAX_STRUCTURE_NAME = 100;
+export const MAX_STRUCTURE_POINTS = 1000;
+const STRUCTURE_TYPES: readonly StructureType[] = [...OBSTACLE_TYPES, ...ENCLOSURE_TYPES];
 
 function fail(field: string, message: string): { ok: false; error: ValidationError } {
   return { ok: false, error: { field, message } };
@@ -130,6 +135,64 @@ export function validateAddBed(
       surface: a.surface as Surface,
     },
   };
+}
+
+function checkHeight(value: unknown): ValidationError | undefined {
+  if (value === undefined) return undefined;
+  if (
+    typeof value !== 'number' ||
+    !Number.isFinite(value) ||
+    value < MIN_STRUCTURE_HEIGHT ||
+    value > MAX_STRUCTURE_HEIGHT
+  ) {
+    return {
+      field: 'height',
+      message: `Invalid height: must be a number of metres from ${MIN_STRUCTURE_HEIGHT} to ${MAX_STRUCTURE_HEIGHT}`,
+    };
+  }
+  return undefined;
+}
+
+export function validateAddStructure(
+  args: unknown,
+): ValidationResult<{
+  designId: string;
+  name: string;
+  type: StructureType;
+  polygon: Point[];
+  height?: number;
+}> {
+  const a = asRecord(args);
+  const idErr = checkDesignId(a);
+  if (idErr) return { ok: false, error: idErr };
+  if (
+    typeof a.name !== 'string' ||
+    a.name.length < 1 ||
+    a.name.length > MAX_STRUCTURE_NAME
+  ) {
+    return fail('name', `Invalid name: must be a string of 1 to ${MAX_STRUCTURE_NAME} characters`);
+  }
+  if (typeof a.type !== 'string' || !STRUCTURE_TYPES.includes(a.type as StructureType)) {
+    return fail('type', `Invalid type: must be one of ${STRUCTURE_TYPES.join(', ')}`);
+  }
+  const poly = checkPoints('polygon', a.polygon, 3, MAX_STRUCTURE_POINTS);
+  if (!poly.ok) return poly;
+  const heightErr = checkHeight(a.height);
+  if (heightErr) return { ok: false, error: heightErr };
+  const value: {
+    designId: string;
+    name: string;
+    type: StructureType;
+    polygon: Point[];
+    height?: number;
+  } = {
+    designId: a.design_id as string,
+    name: a.name,
+    type: a.type as StructureType,
+    polygon: poly.value,
+  };
+  if (a.height !== undefined) value.height = a.height as number;
+  return { ok: true, value };
 }
 
 export function validateRemoveItem(

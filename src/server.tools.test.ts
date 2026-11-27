@@ -3,7 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { ResourceListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
+import * as fc from 'fast-check';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServer } from './server.js';
 import { DesignStore } from './store.js';
 import type { Design } from './types.js';
@@ -44,13 +46,19 @@ type Res = {
 let dir: string;
 let client: Client;
 let closeAll: () => Promise<void>;
+let store: DesignStore;
+let listChanged = 0;
 
 async function connect(dataDir: string): Promise<void> {
-  const store = new DesignStore(dataDir);
+  store = new DesignStore(dataDir);
   await store.init();
   const server = createServer(store);
   const [ct, st] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test', version: '0.0.0' });
+  listChanged = 0;
+  client.setNotificationHandler(ResourceListChangedNotificationSchema, () => {
+    listChanged += 1;
+  });
   await Promise.all([server.connect(st), client.connect(ct)]);
   closeAll = async () => {
     await client.close();
@@ -231,7 +239,7 @@ describe('remove_item', () => {
 
   it('returns item-not-found for an unknown item in an existing design', async () => {
     const before = await stored();
-    expectError(await call('remove_item', { design_id: SEED_ID, item_id: 'zzz' }), /item_id.*not|No bed or plant/i);
+    expectError(await call('remove_item', { design_id: SEED_ID, item_id: 'zzz' }), /No bed, structure or plant placement/);
     expect(await stored()).toBe(before);
   });
 
@@ -265,4 +273,92 @@ describe('design:// resource', () => {
       code: -32002,
     });
   });
+});
+
+describe('add_structure', () => {
+  const validStructure = { design_id: SEED_ID, name: 'Netting', type: 'netted_enclosure', polygon: square(0, 0, 4) };
+
+  it('is listed with its input fields and a default-height description', async () => {
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === 'add_structure');
+    expect(tool).toBeDefined();
+    const props = Object.keys((tool!.inputSchema as { properties: Record<string, unknown> }).properties);
+    expect(props).toEqual(expect.arrayContaining(['design_id', 'name', 'type', 'polygon', 'height']));
+    const desc = `${tool!.description} ${JSON.stringify(tool!.inputSchema)}`;
+    expect(desc).toMatch(/house 5/);
+    expect(desc).toMatch(/shed 2\.5/);
+    expect(desc).toMatch(/path 0/);
+    expect(desc).toMatch(/shade calculations/);
+    expect(desc).toMatch(/0\.1 m/);
+  });
+
+  it('adds an enclosure over a bed, sets enclosureId and notifies', async () => {
+    const d = expectSuccess(await call('add_structure', validStructure));
+    const added = d.structures.find((s) => s.name === 'Netting');
+    expect(added?.height).toBe(2);
+    expect(d.beds[0].enclosureId).toBe(added?.id);
+    expect(JSON.parse(await stored()).structures).toHaveLength(2);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(listChanged).toBe(1);
+  });
+
+  it('returns isError for a rejected placement', async () => {
+    const r = await call('add_structure', { ...validStructure, type: 'shed', polygon: square(1, 1, 1) });
+    expect(r.isError).toBe(true);
+    expectError(r, /Existing/);
+  });
+
+  it('rejects invalid input naming the field', async () => {
+    expectError(await call('add_structure', { ...validStructure, type: 'gazebo' }), /type/);
+    expectError(await call('add_structure', { ...validStructure, height: 31 }), /height/);
+  });
+});
+
+describe('rejected placements', () => {
+  // Feature: yard-structures-and-enclosures, Property 14: Rejected placements never mutate stored state
+  it('Property 14: never save or notify on a rejected placement', async () => {
+    // **Validates: Requirements 3.12, 8.12, 8.13**
+    const allTypes = [
+      'house', 'shed', 'fence', 'water_tank', 'compost_bin', 'patio', 'path', 'seating',
+      'netted_enclosure', 'shade_house', 'glasshouse',
+    ];
+    const typeArb = fc.constantFrom(...allTypes);
+    const sizeArb = fc.double({ min: 0.5, max: 3, noNaN: true });
+    const rect = (x: number, y: number, w: number, h: number) => [
+      [x, y], [x + w, y], [x + w, y + h], [x, y + h],
+    ];
+    // Each scenario builds arguments that the server must reject.
+    const rejected = fc.oneof(
+      // Outside the lot (lot is 0..20).
+      fc.tuple(typeArb, sizeArb, fc.double({ min: 21, max: 40, noNaN: true })).map(([type, s, x]) => ({
+        type, name: 'Out', polygon: rect(x, 1, s, s),
+      })),
+      // Duplicate name of the seeded "Shed", in free space.
+      fc.tuple(typeArb, sizeArb).map(([type, s]) => ({ type, name: 'Shed', polygon: rect(15, 1, s, s) })),
+      // Partly over the seeded bed (1..3): never fully covers it, so every type is rejected.
+      fc.tuple(typeArb, sizeArb).map(([type, s]) => ({ type, name: 'OverBed', polygon: rect(1.5, 1.5, s, s) })),
+      // Overlapping the seeded shed (10..14).
+      fc.tuple(typeArb, sizeArb).map(([type, s]) => ({ type, name: 'OverShed', polygon: rect(11, 11, s, s) })),
+      // Invalid height.
+      fc.tuple(typeArb, fc.constantFrom(-1, 31, 'tall', null)).map(([type, height]) => ({
+        type, name: 'Tall', polygon: rect(15, 1, 2, 2), height,
+      })),
+    );
+    const saveSpy = vi.spyOn(store, 'save');
+    const before = await stored();
+    listChanged = 0;
+    await fc.assert(
+      fc.asyncProperty(rejected, async (args) => {
+        const r = await call('add_structure', { design_id: SEED_ID, ...args });
+        expect(r.isError).toBe(true);
+        expect(r.structuredContent).toBeUndefined();
+        expect(saveSpy).not.toHaveBeenCalled();
+        expect(await stored()).toBe(before);
+      }),
+      { numRuns: 100 },
+    );
+    await new Promise((r) => setTimeout(r, 10));
+    expect(listChanged).toBe(0);
+    saveSpy.mockRestore();
+  }, 60_000);
 });

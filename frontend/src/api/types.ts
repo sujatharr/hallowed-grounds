@@ -5,13 +5,25 @@
 
 export type Point = [number, number]; // metres
 export type Surface = 'mulch' | 'gravel'; // areas of the lot without a bed are lawn
-export type StructureType = 'house' | 'shed' | 'fence';
+export type StructureType =
+  | 'house'
+  | 'shed'
+  | 'fence'
+  | 'water_tank'
+  | 'compost_bin'
+  | 'patio'
+  | 'path'
+  | 'seating'
+  | 'netted_enclosure'
+  | 'shade_house'
+  | 'glasshouse';
 
 export interface Bed {
   id: string;
   name: string;
   polygon: Point[];
   surface: Surface;
+  enclosureId?: string;
 }
 
 export interface Structure {
@@ -19,6 +31,7 @@ export interface Structure {
   name: string;
   type: StructureType;
   polygon: Point[];
+  height?: number; // metres, 0..30
 }
 
 export interface PlantPlacement {

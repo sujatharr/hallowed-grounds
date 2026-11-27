@@ -4,16 +4,19 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { isValidDesignId, newDesignId } from './ids.js';
 import { log } from './log.js';
-import { addBed, createDesign, removeItem } from './operations.js';
+import { addBed, addStructure, createDesign, removeItem } from './operations.js';
 import { errorResult, okResult } from './response.js';
 import { DesignSchema } from './schema.js';
 import type { DesignStore, LoadResult } from './store.js';
 import {
   validateAddBed,
+  validateAddStructure,
   validateCreateDesign,
   validateGetDesign,
   validateRemoveItem,
 } from './validator.js';
+import { DEFAULT_HEIGHTS, MAX_STRUCTURE_HEIGHT, MIN_STRUCTURE_HEIGHT } from './structureHeight.js';
+import { ENCLOSURE_TYPES } from './types.js';
 import type { Design } from './types.js';
 
 /** MCP resource-not-found JSON-RPC error code. */
@@ -44,6 +47,25 @@ const addBedInput = {
       "Bed outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass.",
     ),
   surface: z.unknown().describe('Bed surface: mulch or gravel. Areas without beds are lawn.'),
+};
+const defaultHeightList = Object.entries(DEFAULT_HEIGHTS)
+  .map(([type, h]) => `${type} ${h}`)
+  .join(', ');
+const enclosureTypeList = ENCLOSURE_TYPES.join(', ');
+const heightSentence = `Optional height in metres, ${MIN_STRUCTURE_HEIGHT} to ${MAX_STRUCTURE_HEIGHT}. It will be used later for shade calculations. If omitted, the default for the type is used: ${defaultHeightList}.`;
+const addStructureDescription = `Add a structure (house, shed, fence, water_tank, compost_bin, patio, path, seating, or an enclosure: ${enclosureTypeList}) to a design. The polygon is [x, y] points in metres in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass. A fence is a thin polygon about 0.1 m wide. Obstacles may not overlap beds or other structures, except that a path may overlap an enclosure. Enclosures (${enclosureTypeList}) may cover beds to protect them from wildlife, but must fully cover a bed or not overlap its interior at all. ${heightSentence}`;
+const addStructureInput = {
+  design_id: z.unknown().describe('ID of the design to add the structure to.'),
+  name: z.unknown().describe('Structure name, 1 to 100 characters, unique among the design structures.'),
+  type: z
+    .unknown()
+    .describe(`Structure type: house, shed, fence, water_tank, compost_bin, patio, path, seating, ${enclosureTypeList}.`),
+  polygon: z
+    .unknown()
+    .describe(
+      "Structure outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass.",
+    ),
+  height: z.unknown().optional().describe(heightSentence),
 };
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 
@@ -134,7 +156,7 @@ export function createServer(store: DesignStore): McpServer {
     'add_bed',
     {
       description:
-        "Add a garden bed (polygon of [x, y] points in metres, surface mulch|gravel) to a design. Areas of the lot without a bed are lawn, so do not add a bed for lawn. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.",
+        "Add a garden bed (polygon of [x, y] points in metres, surface mulch|gravel) to a design. Areas of the lot without a bed are lawn, so do not add a bed for lawn. Beds may sit inside enclosures (netted_enclosure, shade_house, glasshouse), which protects them, but a bed must be fully inside or fully outside an enclosure. Beds may not overlap obstacles such as a house, shed, fence or path. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.",
       inputSchema: addBedInput,
       outputSchema: designOutput,
     },
@@ -150,10 +172,33 @@ export function createServer(store: DesignStore): McpServer {
   );
 
   server.registerTool(
+    'add_structure',
+    {
+      description: addStructureDescription,
+      inputSchema: addStructureInput,
+      outputSchema: designOutput,
+    },
+    guard(async (args: unknown) => {
+      const v = validateAddStructure(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, name, type, polygon, height } = v.value;
+      const { result, saved } = await mutate(designId, (design) =>
+        addStructure(
+          design,
+          height === undefined ? { name, type, polygon } : { name, type, polygon, height },
+          newDesignId(),
+        ),
+      );
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
     'remove_item',
     {
       description:
-        'Remove a bed or plant placement from a design by item_id. Removing a bed also removes its plant placements.',
+        'Remove a bed, structure or plant placement from a design by item_id. Removing a bed also removes its plant placements. Removing an enclosure keeps its beds and clears their protection.',
       inputSchema: removeItemInput,
       outputSchema: designOutput,
     },

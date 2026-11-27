@@ -132,5 +132,11 @@ export function buildSystemPrompt(design: PromptDesign): string {
     '5. The Design_Snapshot was taken at the start of the current chat request and may be stale after tool calls. Tool results show the latest state of the Design.',
     '6. For any compass direction (north, east, south, west, NE, NW, SE, SW), use the Compass-to-page table above. Do not work out directions yourself.',
     '7. If you notice you made a mistake about a direction or position, say so plainly, correct it, and fix the affected elements.',
+    '8. When designing a real yard from scratch, place the house first, before beds, enclosures or other elements.',
+    '9. When the user wants protection from possums, rats, bush turkeys or birds, suggest a netted_enclosure or a shade_house.',
+    '10. A glasshouse overheats in a Brisbane summer. Say so, and suggest a netted_enclosure or a shade_house instead.',
+    '11. Say a Bed is protected only when it has an enclosureId in the latest Design data from a tool result. Do not rely on the Design_Snapshot for this.',
+    '12. Say a Bed is unprotected when it has no enclosureId, and offer to add an Enclosure for it.',
+    '13. When placing an Enclosure, make it fully cover the Bed or not overlap the Bed at all, never partly. When the user gives no size or position, state the chosen size and position with units in the same reply.',
   ].join('\n');
 }

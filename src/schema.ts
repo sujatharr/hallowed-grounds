@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { DESIGN_ID_PATTERN } from './ids.js';
+import { MAX_STRUCTURE_HEIGHT, MIN_STRUCTURE_HEIGHT } from './structureHeight.js';
 
 // z.number() rejects NaN and +/-Infinity, so points are pairs of finite numbers.
 export const PointSchema = z.tuple([z.number(), z.number()]);
@@ -10,13 +11,26 @@ export const PolygonSchema = z.array(PointSchema).min(3);
 const IdSchema = z.string().min(1);
 
 export const SurfaceSchema = z.enum(['mulch', 'gravel']);
-export const StructureTypeSchema = z.enum(['house', 'shed', 'fence']);
+export const ObstacleTypeSchema = z.enum([
+  'house',
+  'shed',
+  'fence',
+  'water_tank',
+  'compost_bin',
+  'patio',
+  'path',
+  'seating',
+]);
+export const EnclosureTypeSchema = z.enum(['netted_enclosure', 'shade_house', 'glasshouse']);
+export const StructureTypeSchema = z.union([ObstacleTypeSchema, EnclosureTypeSchema]);
 
 export const BedSchema = z.object({
   id: IdSchema,
   name: z.string().min(1),
   polygon: PolygonSchema,
   surface: SurfaceSchema,
+  // Derived by withDerivedEnclosureIds on load; never validated against structures.
+  enclosureId: z.string().min(1).optional(),
 });
 
 export const StructureSchema = z.object({
@@ -24,6 +38,8 @@ export const StructureSchema = z.object({
   name: z.string().min(1),
   type: StructureTypeSchema,
   polygon: PolygonSchema,
+  // z.number() rejects NaN and infinities.
+  height: z.number().min(MIN_STRUCTURE_HEIGHT).max(MAX_STRUCTURE_HEIGHT).optional(),
 });
 
 export const PlantPlacementSchema = z.object({

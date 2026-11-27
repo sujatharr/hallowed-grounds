@@ -1,5 +1,6 @@
 import { mkdir, readdir, readFile, rename, writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
+import { withDerivedEnclosureIds } from './deriveEnclosures.js';
 import { isValidDesignId } from './ids.js';
 import { log } from './log.js';
 import { DesignSchema } from './schema.js';
@@ -67,7 +68,7 @@ export class DesignStore {
         message: `File does not match the design schema${where ? ` at ${where}` : ''}`,
       };
     }
-    return { status: 'ok', design: parsed.data as Design };
+    return { status: 'ok', design: withDerivedEnclosureIds(parsed.data as Design) };
   }
 
   async save(design: Design): Promise<SaveResult> {
