@@ -26,6 +26,36 @@ export type PlanTransformOutcome =
   | { ok: true; value: PlanTransformResult }
   | { ok: false; error: string };
 
+/** Axis-aligned bounds of a list of points, or null when the list is empty. */
+export function boundingBox(points: readonly Point[]): BoundingBox | null {
+  if (points.length === 0) return null;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const [x, y] of points) {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  }
+  return { minX, minY, width: maxX - minX, height: maxY - minY };
+}
+
+/**
+ * The Plan_View transform for a design. The fit uses only the lot boundary:
+ * beds, structures, plant placements and marks never change the scale or offset.
+ */
+export function planTransformForLot(
+  design: { lotBoundary: readonly Point[] },
+  panel: PanelSize,
+  margin: number,
+): PlanTransformOutcome {
+  const box = boundingBox(design.lotBoundary);
+  if (!box) return { ok: false, error: 'The lot boundary has no points.' };
+  return createPlanTransform(box, panel, margin);
+}
+
 function isPositiveFinite(n: number): boolean {
   return typeof n === 'number' && Number.isFinite(n) && n > 0;
 }

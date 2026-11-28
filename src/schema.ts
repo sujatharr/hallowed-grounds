@@ -60,6 +60,7 @@ export const DesignSchema = z
     structures: z.array(StructureSchema),
     beds: z.array(BedSchema),
     plantPlacements: z.array(PlantPlacementSchema),
+    hasPets: z.boolean().default(false),
   })
   .superRefine((design, ctx) => {
     // Every placement must reference a bed in the same design.

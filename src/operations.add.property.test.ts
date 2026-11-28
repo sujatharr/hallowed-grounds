@@ -123,6 +123,7 @@ describe('addBed property tests', () => {
                 surface: 'mulch' as Surface,
               })),
               plantPlacements: [],
+              hasPets: false,
             };
             const polygon = rect(s.x1, s.y1, x2, y2);
 

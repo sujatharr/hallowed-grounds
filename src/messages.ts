@@ -76,3 +76,42 @@ export function bedPartialCoverByEnclosureWarning(name: string): string {
     '"; bed not added. A bed must sit fully inside it or fully outside it.',
   );
 }
+
+export function placePlantBedNotFoundMessage(bedId: string, bedIds: string[]): string {
+  const suffix = '; plant not placed.';
+  const prefix = 'No bed with bed_id "';
+  const mid = `" exists in the Design. Bed ids: `;
+  const room = MAX_MESSAGE_LENGTH - prefix.length - mid.length - suffix.length;
+  const idRoom = Math.max(8, Math.floor(room / 2));
+  const list = bedIds.length === 0 ? '(none)' : bedIds.join(', ');
+  return prefix + truncate(bedId, idRoom) + mid + truncate(list, room - Math.min(bedId.length, idRoom)) + suffix;
+}
+
+export function placePlantNotFoundMessage(plantId: string): string {
+  return withName('No plant with plant_id "', plantId, '" exists in the Catalogue; plant not placed.');
+}
+
+/** Overshoot leads the message after the bed name; the name is truncated to fit. */
+export function plantOutsideBedMessage(bedName: string, overshoot: number): string {
+  return withName('Plant circle extends outside bed "', bedName, `" by ${overshoot.toFixed(2)} m; plant not placed.`);
+}
+
+export function plantTooLargeForBedMessage(
+  bedName: string,
+  matureSpread: number,
+  inscribedDiameter: number,
+): string {
+  return withName(
+    'Plant matureSpread ' + matureSpread.toFixed(2) + ' m is too large for bed "',
+    bedName,
+    `" (largest inscribed circle ${inscribedDiameter.toFixed(2)} m); plant not placed.`,
+  );
+}
+
+export function plantOverlapMessage(plantName: string, overlapFraction: number): string {
+  return withName(
+    'Plant overlaps plant "',
+    plantName,
+    `" by ${Math.round(overlapFraction * 100)}% (maximum 20%); plant not placed.`,
+  );
+}

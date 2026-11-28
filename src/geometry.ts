@@ -211,3 +211,21 @@ export function maxOvershoot(
   }
   return { edgeIndex: fEdge, distance: round2(Math.max(fDist, 0)) };
 }
+
+/**
+ * How far a circle sticks out of a polygon, in metres (unrounded). 0 when the circle lies
+ * inside or on the boundary. Centre inside: radius minus distance to the nearest edge.
+ * Centre outside: distance to the nearest edge plus radius.
+ */
+export function circleOvershoot(center: Point, radius: number, polygon: Point[]): number {
+  const ring = openRing(polygon);
+  const n = ring.length;
+  if (n < 2) return radius;
+  let nearest = Infinity;
+  for (let i = 0; i < n; i++) {
+    nearest = Math.min(nearest, pointSegmentDistance(center, ring[i], ring[(i + 1) % n]));
+  }
+  const where = pointInPolygon(center, ring);
+  const over = where === 'outside' ? nearest + radius : radius - nearest;
+  return over > EPS ? over : 0;
+}

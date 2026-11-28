@@ -1,0 +1,29 @@
+.pets-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--pets-gap);
+}
+
+.pets-toggle__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pets-gap);
+  font-family: var(--font-pets-label);
+  font-size: var(--font-pets-label-size);
+  color: var(--color-pets-label);
+}
+
+.pets-toggle__label--disabled {
+  opacity: var(--pets-disabled-opacity);
+}
+
+.pets-toggle__input {
+  accent-color: var(--color-pets-accent);
+  border-color: var(--color-pets-border);
+}
+
+.pets-toggle__error {
+  font-family: var(--font-pets-label);
+  font-size: var(--font-pets-label-size);
+  color: var(--color-pets-error);
+}

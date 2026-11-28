@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // Validates: Requirements 2.2, 9.1, 9.2, 9.3
 
 const ENTRY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'index.js');
-const TOOLS = ['add_bed', 'create_design', 'get_design', 'list_designs', 'remove_item'];
+const TOOLS = ['add_bed', 'add_structure', 'check_design', 'create_design', 'get_design', 'list_designs', 'place_plant', 'remove_item', 'set_pets', 'suggest_plants'];
 const square = (x: number, y: number, s: number) => [
   [x, y],
   [x + s, y],
@@ -32,7 +32,7 @@ afterEach(async () => {
 });
 
 describe('built server over stdio (SDK client)', () => {
-  it('creates DATA_DIR and advertises five tools and the design:// template', async () => {
+  it('creates DATA_DIR and advertises the tools and the design:// template', async () => {
     const transport = new StdioClientTransport({ command: process.execPath, args: [ENTRY], cwd, env: { ...getDefaultEnvironment(), DATA_DIR: path.join(cwd, 'data') }, stderr: 'ignore' });
     const client = new Client({ name: 'it', version: '0.0.0' });
     const parseErrors: Error[] = [];

@@ -1,3 +1,4 @@
+import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -52,7 +53,7 @@ beforeAll(async () => {
   await writeFile(path.join(dir, `${CORRUPT_ID}.json`), '{ not json');
   const store = new DesignStore(dir);
   await store.init();
-  mcpServer = createServer(store);
+  mcpServer = createServer(store, loadCatalogue());
   const [ct, st] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test', version: '0.0.0' });
   await Promise.all([mcpServer.connect(st), client.connect(ct)]);

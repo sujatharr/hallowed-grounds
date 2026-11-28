@@ -36,6 +36,7 @@ function makeDesign(o: {
     structures: [{ id: 's1', name: 'S', type: o.structureType, polygon: o.structurePoly }],
     beds: [{ id: 'b1', name: 'B', polygon: o.bedPoly, surface: o.surface }],
     plantPlacements: [{ id: 'p1', plantId: 'plant', bedId: 'b1', position: [0, 0], spread: o.spread }],
+    hasPets: false,
   };
 }
 
@@ -211,6 +212,7 @@ const designWithStructures = fc
       structures,
       beds,
       plantPlacements: [] as unknown[],
+      hasPets: false,
     };
   });
 

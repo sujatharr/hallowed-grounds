@@ -9,6 +9,8 @@ vi.mock('./api/client', () => ({
   getDesign: vi.fn(),
   createDesign: vi.fn(),
   postChat: vi.fn(),
+  setPets: vi.fn(),
+  getCheckResult: vi.fn(() => new Promise(() => {})),
 }));
 
 import { getDesign, getDesigns, postChat } from './api/client';

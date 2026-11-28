@@ -1,0 +1,81 @@
+import { z } from 'zod';
+import { WARNING_KINDS } from './checkDesign.js';
+import type { CheckResult, Warning } from './checkDesign.js';
+import { CATEGORIES, PET_STATUSES, SUN_CLASSES } from './plants/types.js';
+import type { ToxicToPets } from './plants/types.js';
+import { DesignSchema } from './schema.js';
+import { SUN_FITS } from './suggestPlants.js';
+import type { PlantSuggestion } from './suggestPlants.js';
+
+// Output schemas for the MCP tools. Enum lists come from the same constants the code
+// uses, and each schema is checked against the real TypeScript type, so a type change
+// that is not mirrored here fails to compile.
+
+export const ToxicToPetsSchema = z.object({
+  status: z.enum(PET_STATUSES),
+  note: z.string(),
+  checkedAgainst: z.literal('ASPCA'),
+  checkedOn: z.string(),
+});
+
+export const WarningSchema = z.object({
+  plantId: z.string(),
+  kind: z.enum(WARNING_KINDS),
+  message: z.string(),
+  placementId: z.string(),
+  bedId: z.string(),
+  detail: z.string().optional(),
+});
+
+const LocationSchema = z.object({ lat: z.number(), lon: z.number(), fallback: z.boolean() });
+
+const BedCheckSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  summerHours: z.number(),
+  winterHours: z.number(),
+  enclosureId: z.string().optional(),
+});
+
+const CheckResultSchema = z.object({
+  beds: z.array(BedCheckSchema),
+  warnings: z.array(WarningSchema),
+  unknownPlantIds: z.array(z.string()),
+  plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string() })),
+  location: LocationSchema,
+});
+
+const PlantSuggestionSchema = z.object({
+  id: z.string(),
+  commonName: z.string(),
+  botanicalName: z.string(),
+  category: z.enum(CATEGORIES),
+  sun: z.enum(SUN_CLASSES),
+  matureSpread: z.number(),
+  toxicToPets: ToxicToPetsSchema,
+  possumFavourite: z.boolean(),
+  verified: z.boolean(),
+  score: z.number(),
+  fit: z.object({ sunFit: z.enum(SUN_FITS), sizeFit: z.literal('fits') }),
+});
+
+// Compile-time drift guards: each schema must produce exactly the real type.
+type Exact<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
+const exact = <A, B>(_ok: Exact<A, B>): void => undefined;
+exact<z.infer<typeof ToxicToPetsSchema>, ToxicToPets>(true);
+exact<z.infer<typeof WarningSchema>, Warning>(true);
+exact<z.infer<typeof CheckResultSchema>, CheckResult>(true);
+exact<z.infer<typeof PlantSuggestionSchema>, PlantSuggestion>(true);
+
+export const designOutput = DesignSchema.shape;
+export const designListOutput = {
+  designs: z.array(z.object({ id: z.string(), name: z.string(), postcode: z.string() })),
+};
+/** place_plant returns the complete design plus the warnings for the new placement. */
+export const placePlantOutput = { ...DesignSchema.shape, warnings: z.array(WarningSchema) };
+export const suggestPlantsOutput = {
+  suggestions: z.array(PlantSuggestionSchema),
+  bed: z.object({ id: z.string(), name: z.string(), summerHours: z.number(), winterHours: z.number() }),
+  location: LocationSchema,
+};
+export const checkDesignOutput = CheckResultSchema.shape;

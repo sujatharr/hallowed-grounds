@@ -1,3 +1,4 @@
+import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -17,7 +18,7 @@ beforeAll(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'hg-create-'));
   const store = new DesignStore(dir);
   await store.init();
-  const server = createServer(store);
+  const server = createServer(store, loadCatalogue());
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test-client', version: '0.0.0' });
   await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);

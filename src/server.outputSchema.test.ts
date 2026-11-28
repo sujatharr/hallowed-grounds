@@ -1,0 +1,123 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
+import Ajv from 'ajv';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
+import { createServer } from './server.js';
+import { DesignStore } from './store.js';
+
+// Conformance: every successful tool reply must validate against the outputSchema that
+// the server advertises through listTools. Catches drift between schemas and handlers.
+
+type Res = {
+  isError?: boolean;
+  content?: Array<{ type: string; text?: string }>;
+  structuredContent?: Record<string, any>;
+};
+
+const square = (x: number, y: number, s: number) => [
+  [x, y],
+  [x + s, y],
+  [x + s, y + s],
+  [x, y + s],
+];
+
+let dir: string;
+let client: Client;
+let closeAll: () => Promise<void>;
+
+beforeEach(async () => {
+  dir = await mkdtemp(path.join(os.tmpdir(), 'hg-outschema-'));
+  const store = new DesignStore(dir);
+  await store.init();
+  const server = createServer(store, loadCatalogue());
+  const [ct, st] = InMemoryTransport.createLinkedPair();
+  client = new Client({ name: 'test', version: '0.0.0' });
+  await Promise.all([server.connect(st), client.connect(ct)]);
+  closeAll = async () => {
+    await client.close();
+    await server.close();
+  };
+});
+
+afterEach(async () => {
+  await closeAll();
+  await rm(dir, { recursive: true, force: true });
+});
+
+describe('declared outputSchema matches real tool output', () => {
+  it('validates every tool reply against its listed outputSchema', async () => {
+    const { tools } = await client.listTools();
+    const schemas = new Map(tools.filter((t) => t.outputSchema).map((t) => [t.name, t.outputSchema]));
+    const ajv = new Ajv({ strict: false });
+    const covered = new Set<string>();
+
+    const call = async (name: string, args: Record<string, unknown>): Promise<Record<string, any>> => {
+      const res = (await client.callTool({ name, arguments: args })) as Res;
+      expect(res.isError, `${name} returned an error: ${JSON.stringify(res.content)}`).toBeFalsy();
+      const schema = schemas.get(name);
+      if (schema) {
+        const validate = ajv.compile(schema);
+        const ok = validate(res.structuredContent);
+        expect(ok, `${name} output invalid: ${JSON.stringify(validate.errors)}`).toBe(true);
+        covered.add(name);
+      }
+      return res.structuredContent!;
+    };
+
+    const created = await call('create_design', {
+      name: 'Conformance',
+      postcode: '4000',
+      lot_boundary: square(0, 0, 20),
+      has_pets: true,
+    });
+    const id: string = created.id;
+    await call('add_structure', { design_id: id, name: 'House', type: 'house', polygon: square(12, 12, 5) });
+    const withBed = await call('add_bed', { design_id: id, name: 'Bed', polygon: square(2, 2, 4), surface: 'mulch' });
+    const bedId: string = withBed.beds[0].id;
+
+    const toxic = await call('place_plant', { design_id: id, bed_id: bedId, plant_id: 'chives', position: [3, 3] });
+    expect(Array.isArray(toxic.warnings)).toBe(true);
+    const unlisted = await call('place_plant', {
+      design_id: id,
+      bed_id: bedId,
+      plant_id: 'vietnamese_mint',
+      position: [5, 5],
+    });
+    expect(Array.isArray(unlisted.warnings)).toBe(true);
+
+    const petSafe = await call('suggest_plants', { design_id: id, bed_id: bedId, pet_safe: true });
+    expect(petSafe.suggestions.length).toBeGreaterThan(0);
+    const any = await call('suggest_plants', { design_id: id, bed_id: bedId });
+    expect(any.suggestions.length).toBeGreaterThan(0);
+    expect(any.suggestions.some((s: any) => s.toxicToPets.status !== 'non_toxic')).toBe(true);
+
+    const checked = await call('check_design', { design_id: id });
+    const kinds = new Set<string>(checked.warnings.map((w: any) => w.kind));
+    expect(kinds.has('pet_toxic')).toBe(true);
+    expect(kinds.has('pet_unlisted')).toBe(true);
+    const unlistedWarning = checked.warnings.find((w: any) => w.kind === 'pet_unlisted');
+    expect(typeof unlistedWarning.detail).toBe('string');
+
+    const off = await call('set_pets', { design_id: id, has_pets: false });
+    expect(off.hasPets).toBe(false);
+    const on = await call('set_pets', { design_id: id, has_pets: true });
+    expect(on.hasPets).toBe(true);
+
+    await call('get_design', { design_id: id });
+    await call('list_designs', {});
+    await call('remove_item', { design_id: id, item_id: toxic.plantPlacements[0].id });
+
+    const missing = [...schemas.keys()].filter((name) => !covered.has(name));
+    expect(missing, `tools with an outputSchema but no conformance case: ${missing.join(', ')}`).toEqual([]);
+  });
+
+  it('declares an outputSchema for every tool that returns structuredContent', async () => {
+    const { tools } = await client.listTools();
+    const without = tools.filter((t) => !t.outputSchema).map((t) => t.name);
+    expect(without).toEqual([]);
+  });
+});

@@ -200,8 +200,8 @@ Implement the TypeScript MCP server (Node 20+, ESM) bottom-up: project setup and
 - [x] 9. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Manual end-to-end verification with Kiro
-  - [~] 10.1 Verify the server in Kiro through chat (manual, no automated test)
+- [x] 10. Manual end-to-end verification with Kiro
+  - [x] 10.1 Verify the server in Kiro through chat (manual, no automated test)
     - Run `npm run build`, then add the MCP config block from the README to Kiro's MCP settings
     - In chat, create a design with an Australian four-digit postcode and lot dimensions in metres
     - Add a bed inside the lot and confirm it appears when the design is fetched

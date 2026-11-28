@@ -27,7 +27,7 @@ describe('Property 12: System_Prompt embeds Design values and snapshot verbatim'
         expect(prompt).toContain(`- id: ${design.id}`);
         expect(prompt).toContain(`- name: ${design.name}`);
         expect(prompt).toContain(`- northAngle: ${design.northAngle} degrees`);
-        expect(prompt).toContain(JSON.stringify(design, null, 2));
+        expect(prompt).toContain(JSON.stringify({ ...design, hasPets: false }, null, 2));
       }),
       { numRuns: 100 },
     );

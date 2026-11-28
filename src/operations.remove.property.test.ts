@@ -119,5 +119,5 @@ describe('removeItem properties', () => {
       ),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 });

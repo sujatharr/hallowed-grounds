@@ -1,3 +1,4 @@
+import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,7 +26,7 @@ describe('Feature: hallowed-grounds-mcp-server, Property 15: Resource list match
         const dir = await mkdtemp(path.join(os.tmpdir(), 'hg-res-'));
         const store = new DesignStore(dir);
         await store.init();
-        const server = createServer(store);
+        const server = createServer(store, loadCatalogue());
         const client = new Client({ name: 'test', version: '0.0.0' });
         const [ct, st] = InMemoryTransport.createLinkedPair();
         try {

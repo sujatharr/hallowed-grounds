@@ -1,0 +1,45 @@
+.shopping-panel {
+  background: var(--color-shopping-bg);
+  border: 1px solid var(--color-shopping-border);
+  color: var(--color-shopping-text);
+  font-family: var(--font-shopping-body);
+  padding: var(--shopping-padding);
+  display: flex;
+  flex-direction: column;
+  gap: var(--shopping-gap);
+}
+
+.shopping-panel__heading {
+  margin: 0;
+  color: var(--color-shopping-heading);
+  font-family: var(--font-shopping-heading);
+}
+
+.shopping-panel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.shopping-panel__row {
+  padding: var(--shopping-row-padding) 0;
+  border-bottom: 1px solid var(--color-shopping-row-border);
+}
+
+.shopping-panel__name {
+  font-weight: bold;
+}
+
+.shopping-panel__botanical {
+  font-style: italic;
+  color: var(--color-shopping-muted);
+}
+
+.shopping-panel__muted {
+  margin: 0;
+  color: var(--color-shopping-muted);
+}
+
+.shopping-panel__link {
+  color: var(--color-shopping-link);
+}

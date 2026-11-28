@@ -43,9 +43,26 @@ describe('Property 21: Allowlist parsing', () => {
   });
 
   it('returns defaults for undefined and empty input', () => {
-    const defaults = ['get_design', 'add_bed', 'add_structure', 'remove_item'];
+    const defaults = [
+      'get_design',
+      'add_bed',
+      'add_structure',
+      'remove_item',
+      'suggest_plants',
+      'place_plant',
+      'check_design',
+      'set_pets',
+    ];
     expect(parseToolAllowlist(undefined)).toEqual(defaults);
     expect(parseToolAllowlist('')).toEqual(defaults);
+  });
+
+  // **Validates: Requirements 11.1, 11.2**
+  it('default allowlist includes the three plant tools', () => {
+    expect(DEFAULT_TOOL_ALLOWLIST).toEqual(
+      expect.arrayContaining(['suggest_plants', 'place_plant', 'check_design']),
+    );
+    expect(DEFAULT_TOOL_ALLOWLIST).not.toContain('list_designs');
   });
 
   // **Validates: Requirements 9.1, 9.4**
@@ -55,5 +72,12 @@ describe('Property 21: Allowlist parsing', () => {
       expect.arrayContaining(['get_design', 'add_bed', 'remove_item']),
     );
     expect(parseToolAllowlist(undefined)).toContain('add_structure');
+  });
+
+  // **Validates: Requirements 11.1, 11.2, 11.3, 11.8**
+  it('default allowlist includes set_pets', () => {
+    expect(DEFAULT_TOOL_ALLOWLIST).toContain('set_pets');
+    expect(parseToolAllowlist(undefined)).toContain('set_pets');
+    expect(parseToolAllowlist('')).toContain('set_pets');
   });
 });

@@ -1,0 +1,25 @@
+.skull-mark {
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+
+/* The plan variant is sized by width/height attributes, not CSS: Chrome ignores
+   CSS width/height on a nested <svg>. PlanView reads --skull-size and passes it in. */
+
+.skull-mark--panel {
+  width: var(--skull-size-panel);
+  height: var(--skull-size-panel);
+}
+
+.skull-mark__shape {
+  fill: var(--color-skull-fill);
+  stroke: var(--color-skull-stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.skull-mark__hole {
+  fill: var(--color-skull-stroke);
+  stroke: none;
+}

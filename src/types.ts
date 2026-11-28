@@ -49,6 +49,7 @@ export interface Design {
   structures: Structure[];
   beds: Bed[];
   plantPlacements: PlantPlacement[];
+  hasPets?: boolean;
 }
 
 export interface DesignSummary {

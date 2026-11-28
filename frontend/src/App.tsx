@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDesign, getDesigns } from './api/client';
+import { getDesign, getDesigns, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import type { Design, DesignSummary } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
 import { PlanView } from './plan/PlanView';
+import { ShoppingListPanel } from './plants/ShoppingListPanel';
+import { useCheckResult } from './plants/useCheckResult';
+import { WarningsPanel } from './plants/WarningsPanel';
 import './App.css';
 
 function toApiError(e: unknown): ApiError {
@@ -20,6 +23,9 @@ export function App() {
   const [currentDesign, setCurrentDesign] = useState<Design | null>(null);
   const [headerLoading, setHeaderLoading] = useState(false);
   const [headerError, setHeaderError] = useState<ApiError | null>(null);
+  // Conversation_Counter, reported by ChatPanel; tags Check_Result requests.
+  const [counter, setCounter] = useState(0);
+  const check = useCheckResult(currentDesign, counter);
   // Incremented by every header request or creation; a settled request only applies if it is still the latest.
   const requestSeq = useRef(0);
 
@@ -71,6 +77,19 @@ export function App() {
     setCurrentDesign(design);
   }, []);
 
+  const designRef = useRef<Design | null>(null);
+  designRef.current = currentDesign;
+
+  // Deliberate exception to the structure convention (chat uses the conversation counter, not design ids):
+  // a pets response is compared with the id of the latest current Design, read from a ref.
+  const handleSetPets = useCallback(async (next: boolean) => {
+    const target = designRef.current;
+    if (!target) return;
+    const response = await setPets(target.id, next);
+    if (designRef.current?.id !== response.id) return; // design switched while in flight: discard
+    setCurrentDesign(response);
+  }, []);
+
   return (
     <div className="app-layout">
       <div className="app-layout__header">
@@ -81,14 +100,26 @@ export function App() {
           error={headerError}
           onSelect={handleSelect}
           onCreated={handleCreated}
+          design={currentDesign}
+          onSetPets={handleSetPets}
         />
       </div>
       <main className="app-layout__plan">
-        <PlanView design={currentDesign} />
+        <PlanView design={currentDesign} checkResult={check.result} />
       </main>
       <aside className="app-layout__chat">
-        <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated} />
+        <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated}
+          onCounterChange={setCounter}
+        />
       </aside>
+      <section className="app-layout__plants" aria-label="Plants">
+        <WarningsPanel result={check.result} loading={check.loading} error={check.error?.message ?? null} onRetry={check.retry} />
+        <ShoppingListPanel
+          placements={currentDesign?.plantPlacements ?? []}
+          plants={check.result?.plants ?? {}}
+          postcode={currentDesign?.postcode ?? ''}
+        />
+      </section>
     </div>
   );
 }

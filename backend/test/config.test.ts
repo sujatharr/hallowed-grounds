@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -35,6 +35,16 @@ describe('config defaults (Req 2.2, 2.5)', () => {
     expect(r.config.port).toBe(DEFAULT_PORT);
     expect(r.config.port).toBe(3000);
     expect(r.config.toolAllowlist).toEqual([...DEFAULT_TOOL_ALLOWLIST]);
+    expect(r.config.toolAllowlist).toEqual([
+      'get_design',
+      'add_bed',
+      'add_structure',
+      'remove_item',
+      'suggest_plants',
+      'place_plant',
+      'check_design',
+      'set_pets',
+    ]);
     expect(r.config.mcpServerPath).toBe(resolve(backendDir, DEFAULT_MCP_SERVER_PATH));
   });
 
@@ -88,13 +98,6 @@ describe('.env.example and .gitignore (Req 2.11, 2.13)', () => {
     }
   });
 
-  it('.gitignore ignores backend/.env but not backend/.env.example', () => {
-    const text = readFileSync(join(repoRoot, '.gitignore'), 'utf8');
-    const lines = text.split(/\r?\n/).map((l) => l.trim());
-    expect(lines).toContain('backend/.env');
-    expect(lines).toContain('!backend/.env.example');
-    expect(lines.indexOf('!backend/.env.example')).toBeGreaterThan(lines.indexOf('backend/.env'));
-  });
 
   it('git check-ignore agrees', () => {
     const check = (p: string): number => {

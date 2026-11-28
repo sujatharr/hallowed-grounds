@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createDesign, getDesigns, postChat } from './client';
+import { createDesign, getDesigns, postChat, setPets } from './client';
 import { ApiError, DEFAULT_MESSAGES } from './errors';
 
 function mockFetch(impl: () => Promise<unknown>) {
@@ -135,5 +135,13 @@ describe('Api_Client request bodies', () => {
       ],
     });
   });
-});
 
+  it('setPets sends PUT to the pets path with { hasPets } and returns the design', async () => {
+    const fn = mockFetch(() => jsonResponse(200, { id: 'd 1', hasPets: true }));
+    const d = await setPets('d 1', true);
+    const [url, init] = fn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('/api/designs/d%201/pets');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body as string)).toEqual({ hasPets: true });
+    expect(d).toMatchObject({ hasPets: true });
+  });});

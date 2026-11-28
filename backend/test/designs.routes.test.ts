@@ -8,6 +8,8 @@ import type { McpCallResult, McpClientPort } from '../src/mcp/types.js';
 import { handleGetDesign, handleListDesigns } from '../src/routes/designs.js';
 import { FakeMcpClient, errorResult } from './helpers/fakes.js';
 
+const ID = '3f2b8c1e-5a4d-4e6f-8a9b-0c1d2e3f4a5b';
+
 function makeApp(mcp: McpClientPort): Hono {
   const app = new Hono();
   app.get('/api/designs', (c) => handleListDesigns(c, { mcp }));
@@ -67,30 +69,43 @@ describe('GET /api/designs', () => {
 
 describe('GET /api/designs/:id', () => {
   it('returns 200 with the design and passes design_id', async () => {
-    const design = { id: 'x', beds: [] };
+    const design = { id: ID, beds: [] };
     const mcp = new FakeMcpClient(() => json(design));
-    const res = await makeApp(mcp).request('/api/designs/x');
+    const res = await makeApp(mcp).request(`/api/designs/${ID}`);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(design);
-    expect(mcp.calls).toEqual([{ name: 'get_design', args: { design_id: 'x' } }]);
+    expect(mcp.calls).toEqual([{ name: 'get_design', args: { design_id: ID } }]);
+  });
+
+  it.each([
+    'not-a-uuid',
+    '3F2B8C1E-5A4D-4E6F-8A9B-0C1D2E3F4A5B', // uppercase
+    '3f2b8c1e-5a4d-1e6f-8a9b-0c1d2e3f4a5b', // version 1
+    '3f2b8c1e-5a4d-4e6f-1a9b-0c1d2e3f4a5b', // bad variant
+  ])('returns 400 for invalid id %s without calling MCP', async (bad) => {
+    const mcp = new FakeMcpClient(() => json({}));
+    const res = await makeApp(mcp).request(`/api/designs/${bad}`);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: expect.any(String) });
+    expect(mcp.calls).toEqual([]);
   });
 
   it('maps NOT_FOUND to 404', async () => {
     const mcp = new FakeMcpClient(() => errorResult(`${NOT_FOUND_PREFIX} nope`));
-    const res = await makeApp(mcp).request('/api/designs/missing');
+    const res = await makeApp(mcp).request(`/api/designs/${ID}`);
     expect(res.status).toBe(404);
-    expect(await res.json()).toEqual({ error: 'Design not found: missing' });
+    expect(await res.json()).toEqual({ error: `Design not found: ${ID}` });
   });
 
   it('maps other errors and thrown failures to 502', async () => {
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-    const r1 = await makeApp(new FakeMcpClient(() => errorResult('boom'))).request('/api/designs/x');
+    const r1 = await makeApp(new FakeMcpClient(() => errorResult('boom'))).request(`/api/designs/${ID}`);
     expect(r1.status).toBe(502);
     const r2 = await makeApp(
       new FakeMcpClient(() => {
         throw new Error('crash');
       }),
-    ).request('/api/designs/x');
+    ).request(`/api/designs/${ID}`);
     expect(r2.status).toBe(502);
   });
 
@@ -101,12 +116,24 @@ describe('GET /api/designs/:id', () => {
       listTools: () => mcp.listTools(),
       callTool: (n, a) => mcp.callTool(n, a),
     };
-    const res = await makeApp(down).request('/api/designs/x');
+    const res = await makeApp(down).request(`/api/designs/${ID}`);
     expect(res.status).toBe(503);
     expect(mcp.calls).toEqual([]);
   });
-});
 
+  it.each([
+    ['a non-UUID', 'x'],
+    ['an uppercase UUID', ID.toUpperCase()],
+    ['a version 1 id', '3f2b8c1e-5a4d-1e6f-8a9b-0c1d2e3f4a5b'],
+    ['a bad-variant id', '3f2b8c1e-5a4d-4e6f-0a9b-0c1d2e3f4a5b'],
+  ])('returns 400 without calling MCP for %s', async (_label, bad) => {
+    const mcp = new FakeMcpClient(() => json({ id: bad }));
+    const res = await makeApp(mcp).request(`/api/designs/${bad}`);
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: expect.any(String) });
+    expect(mcp.calls).toEqual([]);
+  });
+});
 describe('log', () => {
   it('writes to stderr and nothing to stdout', () => {
     const out = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);

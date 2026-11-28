@@ -44,6 +44,67 @@
   --color-protected-marker: #d9c27a;
   --color-protected-marker-outline: #3b3b34;
 
+  /* Plant circles (plan view) */
+  --color-plant-fill: #4f7a45;
+  --color-plant-stroke: #243a21;
+  --plant-opacity: 0.7;
+  --plant-stroke-width: 1.5;
+  --color-plant-label: #ffffff;
+
+  /* Warning mark (plant circles with warnings) */
+  --color-warning-mark: #c9a227;
+  --color-warning-mark-stroke: #4a1512;
+  --color-plant-warning-stroke: #a12622;
+  --warning-mark-size: 14px;
+
+  /* Warnings panel */
+  --color-warnings-bg: #f1ebe3;
+  --color-warnings-border: #b9a58f;
+  --color-warnings-heading: #4a1512;
+  --color-warnings-text: #24291f;
+  --color-warnings-muted: #5c6150;
+  --color-warnings-item-bg: #fbeceb;
+  --color-warnings-item-border: #a12622;
+  --font-warnings-heading: var(--font-body);
+  --font-warnings-body: var(--font-body);
+  --font-warnings-note-size: var(--font-size-xs);
+  --warnings-padding: var(--space-4);
+  --warnings-gap: var(--space-2);
+  --warnings-item-padding: var(--space-2);
+  --color-warnings-detail: #4a1512;
+  --font-warnings-detail-size: var(--font-size-sm);
+  --warnings-detail-gap: var(--space-1);
+
+  /* Skull marker (plan view and Warnings panel) */
+  --color-skull-fill: #f1ebe3;
+  --color-skull-stroke: #4a1512;
+  --skull-size: 18px;
+  --skull-size-panel: 16px;
+
+  /* Pets checkbox */
+  --color-pets-accent: #3d6b3a;
+  --color-pets-border: #b9a58f;
+  --color-pets-label: #24291f;
+  --font-pets-label: var(--font-body);
+  --font-pets-label-size: var(--font-size-sm);
+  --pets-gap: var(--space-2);
+  --pets-disabled-opacity: 0.5;
+  --color-pets-error: #a12622;
+
+  /* Shopping list panel */
+  --color-shopping-bg: #ece8dd;
+  --color-shopping-border: #cfc8b8;
+  --color-shopping-heading: #24291f;
+  --color-shopping-text: #24291f;
+  --color-shopping-muted: #5c6150;
+  --color-shopping-link: #1f5fbf;
+  --color-shopping-row-border: #cfc8b8;
+  --font-shopping-heading: var(--font-body);
+  --font-shopping-body: var(--font-body);
+  --shopping-padding: var(--space-4);
+  --shopping-gap: var(--space-2);
+  --shopping-row-padding: var(--space-2);
+
   /* Font families */
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
@@ -66,6 +127,8 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --plan-margin: 24px;
+  /* Fixed height of the plants row (wide layout), so its content never resizes the plan. */
+  --plants-panel-height: 40vh;
   --radius: 6px;
   --border-width: 1px;
   --stroke-width-plan: 2;

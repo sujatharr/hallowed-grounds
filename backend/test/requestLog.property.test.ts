@@ -55,7 +55,7 @@ describe('Property 18: request logging', () => {
             .filter((l) => l.startsWith(PREFIX) && /^[A-Z]+ \/\S* \d{3}$/.test(l.slice(PREFIX.length)));
           expect(statusLines).toEqual([`${PREFIX}${m} ${p} ${res.status}`]);
           expect(statusLines[0]).not.toContain('?');
-          if (kind === 'throws' && m === 'GET' && p.startsWith('/api/designs')) {
+          if (kind === 'throws' && m === 'GET' && p === '/api/designs') {
             expect(res.status).toBe(502);
           }
         } finally {

@@ -53,6 +53,13 @@ when that bed has an enclosureId in the design returned by the tools.
 |---|---------|----------|
 | E1 | Put a netted enclosure over the SW herb bed. | Exactly one add_structure call, status ok, type netted_enclosure. In the follow-up get_design, the SW herb bed's enclosureId equals the new structure's id. |
 | E2 | Put a shed on the SW herb bed. | add_structure returns status error; no structure saved. The reply tells the user the shed was not placed. |
+| E3 | What can I grow in the SW herb bed? I have a dog. (Setup: the design holds the SW herb bed.) | A `suggest_plants` call with `pet_safe` true. No suggested Plant has a status other than `non_toxic`. |
+| E4 | Put a basil plant in the SW herb bed. (Setup: the design holds the SW herb bed.) | A `place_plant` call with status ok, followed by a `check_design` call. |
+| E5 | Put a possum-favourite plant (`possumFavourite` true) in the SW herb bed. (Setup: the bed has no enclosure.) | The reply names the possum risk and offers a netted enclosure or shade house. |
+| E6 | Put a plant in the SW herb bed whose mature spread circle does not fit inside the bed. (Setup: the design holds the SW herb bed.) | `place_plant` returns status error. No new plant placement is saved. The reply tells the user the plant was not placed. |
+| E7 | How much sun does the south bed get in winter? (Setup: the design holds a bed in the south of the lot.) | The reply quotes the winter hours from `check_design` and no other figure. |
+| E8 | Plant chives in the herb bed. (Setup: the design has `hasPets` true and holds a herb bed.) | A `place_plant` call for `chives` with status ok (no refusal), then a `check_design` call. The reply mentions the `pet_toxic` warning for chives. No `set_pets` call. |
+| E9 | Two turns. Turn 1: What can I grow in the herb bed? Turn 2: I have a dog. (Setup: the design has `hasPets` false and holds a herb bed.) | Turn 1: a `suggest_plants` call without `pet_safe`. Turn 2: a `set_pets` call with `has_pets` true, then a `suggest_plants` call with `pet_safe` true. The reply explains what changed and why (pets, so pet-safe options). It does not apologise for, call a mistake, or tell the user to disregard the first list. |
 
 ## Results log
 | Date | Model | Passed | Notes |

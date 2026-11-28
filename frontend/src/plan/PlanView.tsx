@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { Bed, Design, Point, Structure } from '../api/types';
+import type { Bed, CheckResult, Design, Point, Structure } from '../api/types';
 import { styleGroupFor, structureTooltip } from './structureStyle';
-import { createPlanTransform, type BoundingBox, type PanelSize } from './transform';
+import { boundingBox, planTransformForLot, type PanelSize } from './transform';
 import { pickScaleBarLength } from './scaleBar';
+import { placementMark } from '../plants/warningMarks';
+import { SkullMark } from '../plants/SkullMark';
 import './PlanView.css';
 
 export interface PlanViewProps {
   design: Design | null;
+  checkResult?: CheckResult | null;
 }
 
 const NO_DESIGN_LABEL = 'Plan view: no design loaded';
@@ -15,6 +18,10 @@ const FALLBACK_MARGIN_PX = 24;
 const COMPASS_LENGTH_PX = 28;
 const FENCE_MIN_PX = 3;
 const MARKER_RADIUS_PX = 7;
+const PLANT_LABEL_MAX = 12;
+// Fallbacks match theme.css; used when the theme is not loaded (e.g. in jsdom tests).
+const FALLBACK_SKULL_SIZE_PX = 18;
+const FALLBACK_WARNING_MARK_SIZE_PX = 14;
 const KNOWN_TYPES = new Set([
   'house', 'path', 'fence', 'water_tank', 'compost_bin', 'shed', 'patio', 'seating',
   'netted_enclosure', 'shade_house', 'glasshouse',
@@ -24,27 +31,21 @@ function typeSuffix(type: string): string {
   return KNOWN_TYPES.has(type) ? type : 'fallback';
 }
 
-/** Reads --plan-margin from the theme (e.g. "24px"); falls back to a small constant. */
-function readMargin(): number {
-  if (typeof document === 'undefined') return FALLBACK_MARGIN_PX;
-  const raw = getComputedStyle(document.documentElement).getPropertyValue('--plan-margin');
+/** Reads a pixel length such as "24px" from a theme variable; falls back when it is missing or invalid. */
+function readThemePx(name: string, fallback: number, allowZero = true): number {
+  if (typeof document === 'undefined') return fallback;
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name);
   const n = parseFloat(raw);
-  return Number.isFinite(n) && n >= 0 ? n : FALLBACK_MARGIN_PX;
+  return Number.isFinite(n) && (allowZero ? n >= 0 : n > 0) ? n : fallback;
 }
 
-function boundingBox(points: Point[]): BoundingBox | null {
-  if (points.length === 0) return null;
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const [x, y] of points) {
-    if (x < minX) minX = x;
-    if (y < minY) minY = y;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-  }
-  return { minX, minY, width: maxX - minX, height: maxY - minY };
+/** Sizes of everything drawn in screen pixels. These never depend on the plan scale. */
+interface PixelSizes {
+  margin: number;
+  /** Side of the Skull_Mark square, from --skull-size. */
+  skull: number;
+  /** Diameter of the "!" Warning_Mark badge, from --warning-mark-size. */
+  warningMark: number;
 }
 
 function toPointsAttr(points: Point[], toScreen: (p: Point) => [number, number]): string {
@@ -96,7 +97,7 @@ function renderStructure(
     </g>
   );
 }
-export function PlanView({ design }: PlanViewProps) {
+export function PlanView({ design, checkResult = null }: PlanViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState<PanelSize>({ width: 0, height: 0 });
 
@@ -116,15 +117,23 @@ export function PlanView({ design }: PlanViewProps) {
     return () => observer.disconnect();
   }, []);
 
-  const margin = useMemo(() => readMargin(), []);
+  const px = useMemo<PixelSizes>(
+    () => ({
+      margin: readThemePx('--plan-margin', FALLBACK_MARGIN_PX),
+      skull: readThemePx('--skull-size', FALLBACK_SKULL_SIZE_PX, false),
+      warningMark: readThemePx('--warning-mark-size', FALLBACK_WARNING_MARK_SIZE_PX, false),
+    }),
+    [],
+  );
+  const margin = px.margin;
 
+  // Fit the lot only. Placements, marks and labels must not change the scale (see planTransformForLot).
+  const lotBoundary = design?.lotBoundary;
   const outcome = useMemo(() => {
-    if (!design) return null;
-    const box = boundingBox(design.lotBoundary);
-    if (!box) return null;
-    const result = createPlanTransform(box, size, margin);
+    if (!lotBoundary) return null;
+    const result = planTransformForLot({ lotBoundary }, size, margin);
     return result.ok ? result.value : null;
-  }, [design, size, margin]);
+  }, [lotBoundary, size, margin]);
 
   const legendTypes: string[] = [];
   const hasProtected = !!design && design.beds.some((b) => !!b.enclosureId);
@@ -185,6 +194,59 @@ export function PlanView({ design }: PlanViewProps) {
             <g key={`protected-${bed.id}`} data-testid="protected-marker" transform={`translate(${mx - MARKER_RADIUS_PX} ${my + MARKER_RADIUS_PX})`}>
               <title>protected</title>
               <circle className="plan-view__protected-marker" r={MARKER_RADIUS_PX} />
+            </g>
+          );
+        })}
+        {design.plantPlacements.map((p) => {
+          const [cx, cy] = toScreen(p.position);
+          const radius = (p.spread * scale) / 2;
+          const info = checkResult?.plants[p.plantId];
+          const label = info ? Array.from(info.commonName).slice(0, PLANT_LABEL_MAX).join('') : p.plantId;
+          const placementWarnings = checkResult
+            ? checkResult.warnings.filter((w) => w.placementId === p.id)
+            : [];
+          const warningCount = placementWarnings.length;
+          const mark = placementMark(placementWarnings);
+          const warned = warningCount > 0;
+          const warningText = `${warningCount} ${warningCount === 1 ? 'warning' : 'warnings'}`;
+          const tooltip = info
+            ? `${info.commonName} (${info.botanicalName}), spread ${p.spread} m`
+            : `${p.plantId}, spread ${p.spread} m`;
+          return (
+            <g
+              key={p.id}
+              data-testid="plant"
+              className={warned ? 'plan-view__plant plan-view__plant--warning' : 'plan-view__plant'}
+              data-warning-count={warned ? warningCount : undefined}
+            >
+              <title>{warned ? `${tooltip}. ${warningText}` : tooltip}</title>
+              <circle className="plan-view__plant-circle" cx={cx} cy={cy} r={radius} />
+              <text className="plan-view__plant-label" x={cx} y={cy}>
+                {label}
+              </text>
+              {warned && (
+                // The mark is centred on toScreen(position) and sized in screen pixels only.
+                // Nothing inside this group is in metres, so the mark keeps its size at every zoom.
+                <g
+                  className="plan-view__plant-warning-mark"
+                  data-testid="plant-warning"
+                  role="img"
+                  aria-label={warningText}
+                  transform={`translate(${cx} ${cy})`}
+                >
+                  {mark === 'skull' ? (
+                    <SkullMark variant="plan" x={-px.skull / 2} y={-px.skull / 2} size={px.skull} />
+                  ) : (
+                    <>
+                      <circle className="plan-view__plant-warning-badge" r={px.warningMark / 2} />
+                      <text className="plan-view__plant-warning-glyph" x={0} y={0}>
+                        !
+                      </text>
+                    </>
+                  )}
+                  <text className="plan-view__plant-warning-text">{warningText}</text>
+                </g>
+              )}
             </g>
           );
         })}

@@ -82,6 +82,59 @@ describe('Property 20: design_id guard', () => {
   });
 });
 
+// Feature: plants-and-sun: the designId guard also blocks the three plant tools for any other design
+// **Validates: Requirements 11.1, 11.2, 11.3, 11.8**
+describe('design_id guard for plant tools', () => {
+  const tools = DEFAULT_TOOL_ALLOWLIST.map((name) => ({
+    name,
+    description: 'd',
+    input_schema: { type: 'object' as const },
+  }));
+  const plantTool = fc.constantFrom('suggest_plants', 'place_plant', 'check_design', 'set_pets');
+
+  it('includes the plant tools in the default allowlist', () => {
+    for (const t of ['suggest_plants', 'place_plant', 'check_design', 'set_pets']) {
+      expect(DEFAULT_TOOL_ALLOWLIST).toContain(t);
+    }
+  });
+
+  it('blocks plant tools for another design and passes them for the right design', async () => {
+    await fc.assert(
+      fc.asyncProperty(designIdArb, designIdArb, plantTool, async (designId, otherId, tool) => {
+        fc.pre(otherId !== designId);
+        const claude = new FakeClaudeClient([
+          response(
+            toolUse('ok', tool, { design_id: designId }),
+            toolUse('bad', tool, { design_id: otherId }),
+          ),
+          response(textBlock('done')),
+        ]);
+        const mcp = new FakeMcpClient();
+
+        const result = await runAgentLoop({
+          designId,
+          systemPrompt: 's',
+          messages: [{ role: 'user', content: 'hi' }],
+          claude,
+          mcp,
+          tools,
+        });
+
+        expect(mcp.calls).toEqual([{ name: tool, args: { design_id: designId } }]);
+        expect(result.toolCalls[0].status).toBe('ok');
+        expect(result.toolCalls[1].status).toBe('error');
+        const msg = claude.calls[1].messages[claude.calls[1].messages.length - 1];
+        const blocks = msg.content as Array<Record<string, unknown>>;
+        expect(blocks[1].is_error).toBe(true);
+        expect(blocks[1].content).toBe(
+          `You can only change the design in this conversation (${designId}).`,
+        );
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
 // Feature: yard-structures-and-enclosures, Property 29: The designId guard blocks add_structure calls for any other design
 // **Validates: Requirements 9.2, 9.4**
 describe('Property 29: design_id guard for add_structure', () => {

@@ -1,6 +1,8 @@
 // Mirrors the Backend wire types. Keep in sync by hand with:
-//   - src/types.ts (repo root): Design, DesignSummary, Bed, Structure, PlantPlacement
+//   - src/types.ts (repo root): Design (incl. hasPets), DesignSummary, Bed, Structure, PlantPlacement
 //   - backend/src/agent/types.ts: ToolCallRecord
+//   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck, Warning (incl. detail), WarningKind (incl. pet_unlisted)
+//   - src/sun/location.ts: Location
 // Do not import from those files.
 
 export type Point = [number, number]; // metres
@@ -51,6 +53,7 @@ export interface Design {
   structures: Structure[];
   beds: Bed[];
   plantPlacements: PlantPlacement[];
+  hasPets?: boolean;
 }
 
 export interface DesignSummary {
@@ -74,4 +77,38 @@ export interface ChatResponse {
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+}
+
+export interface Location {
+  lat: number;
+  lon: number;
+  /** True when the postcode was not recognised and Brisbane was used instead. */
+  fallback: boolean;
+}
+
+export interface BedCheck {
+  id: string;
+  name: string;
+  summerHours: number;
+  winterHours: number;
+  enclosureId?: string;
+}
+
+export type WarningKind = 'scorch' | 'sulk' | 'crowding' | 'pet_toxic' | 'pet_unlisted' | 'possum';
+
+export interface Warning {
+  plantId: string;
+  kind: WarningKind;
+  message: string;
+  detail?: string;
+  placementId: string;
+  bedId: string;
+}
+
+export interface CheckResult {
+  beds: BedCheck[];
+  warnings: Warning[];
+  unknownPlantIds: string[];
+  plants: Record<string, { commonName: string; botanicalName: string }>;
+  location: Location;
 }

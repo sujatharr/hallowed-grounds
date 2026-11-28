@@ -2,6 +2,7 @@ import type { ApiError } from '../api/errors';
 import type { Design, DesignSummary } from '../api/types';
 import { DesignSelector } from './DesignSelector';
 import { NewDesignForm } from './NewDesignForm';
+import { PetsToggle } from './PetsToggle';
 import './Header.css';
 
 export interface HeaderProps {
@@ -14,9 +15,13 @@ export interface HeaderProps {
   onSelect: (id: string) => void;
   /** Called with the Design returned by a successful create. */
   onCreated: (design: Design) => void;
+  /** The current Design, or null. */
+  design: Design | null;
+  /** Requests a change to the pets setting; rejects on failure. */
+  onSetPets: (next: boolean) => Promise<void>;
 }
 
-export function Header({ summaries, selectedId, loading, error, onSelect, onCreated }: HeaderProps) {
+export function Header({ summaries, selectedId, loading, error, onSelect, onCreated, design, onSetPets }: HeaderProps) {
   return (
     <header className="header">
       <h1 className="header__title">Hallowed Grounds</h1>
@@ -27,6 +32,7 @@ export function Header({ summaries, selectedId, loading, error, onSelect, onCrea
             Loading…
           </span>
         )}
+        <PetsToggle design={design} onChange={onSetPets} />
       </div>
       {error && (
         <p className="header__error" role="alert">

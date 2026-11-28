@@ -1,3 +1,4 @@
+import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +36,7 @@ const seed: Design = {
   ],
   beds: [{ id: BED_ID, name: 'Existing', polygon: square(1, 1, 2) as Design['lotBoundary'], surface: 'mulch' }],
   plantPlacements: [{ id: PLACEMENT_ID, plantId: 'basil', bedId: BED_ID, position: [2, 2], spread: 0.5 }],
+  hasPets: false,
 };
 
 type Res = {
@@ -52,7 +54,7 @@ let listChanged = 0;
 async function connect(dataDir: string): Promise<void> {
   store = new DesignStore(dataDir);
   await store.init();
-  const server = createServer(store);
+  const server = createServer(store, loadCatalogue());
   const [ct, st] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test', version: '0.0.0' });
   listChanged = 0;
@@ -155,6 +157,21 @@ describe('add_bed', () => {
     const d = expectSuccess(await call('add_bed', validBed));
     expect(d.beds.map((b) => b.name)).toEqual(['Existing', 'New']);
     expect(JSON.parse(await stored())).toEqual(d);
+  });
+
+  it('sends exactly one list-changed notification on success', async () => {
+    listChanged = 0;
+    expectSuccess(await call('add_bed', validBed));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(listChanged).toBe(1);
+  });
+
+  it('sends no list-changed notification on invalid input or not found', async () => {
+    listChanged = 0;
+    expectError(await call('add_bed', { ...validBed, surface: 'sand' }), /surface/);
+    expectError(await call('add_bed', { ...validBed, design_id: MISSING_ID }), /NOT_FOUND/);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(listChanged).toBe(0);
   });
 
   it('rejects invalid surface, polygon size, name and design_id', async () => {

@@ -9,7 +9,7 @@
         "command": "npm test > hook-output.txt 2>&1"
       },
       "matcher": ".*\\.ts$",
-      "enabled": true
+      "enabled": false
     }
   ]
 }

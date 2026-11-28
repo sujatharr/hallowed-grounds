@@ -1,4 +1,6 @@
-import { containedIn, maxOvershoot, sharesInterior } from './geometry.js';
+import { circleOvershoot, containedIn, maxOvershoot, sharesInterior } from './geometry.js';
+import { inscribedCircleDiameter, overlapFraction } from './plants/overlap.js';
+import type { PlantCatalogue } from './plants/types.js';
 import { withDerivedEnclosureIds } from './deriveEnclosures.js';
 import {
   bedOverlapWarning,
@@ -10,6 +12,11 @@ import {
   enclosurePartialCoverWarning,
   outsideLotStructureWarning,
   outsideLotWarning,
+  placePlantBedNotFoundMessage,
+  placePlantNotFoundMessage,
+  plantOutsideBedMessage,
+  plantOverlapMessage,
+  plantTooLargeForBedMessage,
   structureBedOverlapWarning,
   structureEnclosureOverlapWarning,
   structureObstacleOverlapWarning,
@@ -17,7 +24,7 @@ import {
 } from './messages.js';
 import { defaultHeightFor } from './structureHeight.js';
 import { isEnclosureType } from './types.js';
-import type { Bed, Design, Point, Structure, StructureType, Surface } from './types.js';
+import type { Bed, Design, PlantPlacement, Point, Structure, StructureType, Surface } from './types.js';
 
 export type AddStructureFailure = {
   ok: false;
@@ -30,10 +37,21 @@ export type AddBedFailure = {
   kind: 'duplicate_name' | 'outside_lot' | 'structure_overlap' | 'bed_overlap';
   message: string;
 };
+export type PlacePlantFailure = {
+  ok: false;
+  kind: 'bed_not_found' | 'plant_not_found' | 'outside_bed' | 'too_large_for_bed' | 'overlap';
+  message: string;
+};
 export type RemoveItemFailure = { ok: false; kind: 'item_not_found'; message: string };
 
 export function createDesign(
-  input: { name: string; postcode: string; lotBoundary: Point[]; northAngle?: number },
+  input: {
+    name: string;
+    postcode: string;
+    lotBoundary: Point[];
+    northAngle?: number;
+    hasPets?: boolean;
+  },
   newId: string,
 ): Design {
   return {
@@ -45,7 +63,13 @@ export function createDesign(
     structures: [],
     beds: [],
     plantPlacements: [],
+    hasPets: input.hasPets ?? false,
   };
+}
+
+/** Returns a copy of the design with only `hasPets` changed. */
+export function setPets(design: Design, hasPets: boolean): { ok: true; design: Design } {
+  return { ok: true, design: { ...design, hasPets } };
 }
 
 export function addBed(
@@ -97,6 +121,63 @@ export function addBed(
     ok: true,
     design: withDerivedEnclosureIds({ ...design, beds: [...design.beds, bed] }),
   };
+}
+
+export function placePlant(
+  design: Design,
+  input: { bedId: string; plantId: string; position: Point },
+  catalogue: PlantCatalogue,
+  newId: string,
+): { ok: true; design: Design } | PlacePlantFailure {
+  const bed = design.beds.find((b) => b.id === input.bedId);
+  if (!bed) {
+    return {
+      ok: false,
+      kind: 'bed_not_found',
+      message: placePlantBedNotFoundMessage(
+        input.bedId,
+        design.beds.map((b) => b.id),
+      ),
+    };
+  }
+
+  const plant = catalogue.getPlant(input.plantId);
+  if (!plant) {
+    return { ok: false, kind: 'plant_not_found', message: placePlantNotFoundMessage(input.plantId) };
+  }
+
+  const spread = plant.matureSpread;
+  const position: Point = [input.position[0], input.position[1]];
+  const overshoot = circleOvershoot(position, spread / 2, bed.polygon);
+  if (overshoot > 0) {
+    const inscribed = inscribedCircleDiameter(bed.polygon);
+    if (spread > inscribed) {
+      return {
+        ok: false,
+        kind: 'too_large_for_bed',
+        message: plantTooLargeForBedMessage(bed.name, spread, inscribed),
+      };
+    }
+    return { ok: false, kind: 'outside_bed', message: plantOutsideBedMessage(bed.name, overshoot) };
+  }
+
+  const candidate = { center: position, diameter: spread };
+  for (const other of design.plantPlacements) {
+    const fraction = overlapFraction(candidate, { center: other.position, diameter: other.spread });
+    if (fraction > 0.2) {
+      const name = catalogue.getPlant(other.plantId)?.commonName ?? other.plantId;
+      return { ok: false, kind: 'overlap', message: plantOverlapMessage(name, fraction) };
+    }
+  }
+
+  const placement: PlantPlacement = {
+    id: newId,
+    plantId: plant.id,
+    bedId: bed.id,
+    position,
+    spread,
+  };
+  return { ok: true, design: { ...design, plantPlacements: [...design.plantPlacements, placement] } };
 }
 
 export function addStructure(

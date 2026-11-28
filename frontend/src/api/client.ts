@@ -1,5 +1,5 @@
 import { ApiError, DEFAULT_MESSAGES, defaultHttpMessage } from './errors';
-import type { ChatMessage, ChatResponse, Design, DesignSummary } from './types';
+import type { ChatMessage, ChatResponse, CheckResult, Design, DesignSummary } from './types';
 
 export interface CreateDesignInput {
   name: string;
@@ -81,9 +81,21 @@ export function getDesign(id: string): Promise<Design> {
   return request<Design>(`/api/designs/${encodeURIComponent(id)}`);
 }
 
+export function getCheckResult(id: string): Promise<CheckResult> {
+  return request<CheckResult>(`/api/designs/${encodeURIComponent(id)}/check`);
+}
+
 export function createDesign(input: CreateDesignInput): Promise<Design> {
   const { name, postcode, lotWidth, lotDepth, northAngle } = input;
   return request<Design>('/api/designs', jsonPost({ name, postcode, lotWidth, lotDepth, northAngle }));
+}
+
+export function setPets(id: string, hasPets: boolean): Promise<Design> {
+  return request<Design>(`/api/designs/${encodeURIComponent(id)}/pets`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ hasPets }),
+  });
 }
 
 export function postChat(input: { designId: string; messages: ChatMessage[] }): Promise<ChatResponse> {

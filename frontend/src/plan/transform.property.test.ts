@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
-import { createPlanTransform } from './transform';
+import { boundingBox, createPlanTransform, planTransformForLot } from './transform';
 
 describe('Plan_Transform properties', () => {
   // Feature: hallowed-grounds-web-app, Property 1: Plan point round-trip through the transform
@@ -161,5 +161,65 @@ describe('Plan_Transform properties', () => {
         { numRuns: 100 },
       );
     });
+  });
+});
+
+describe('planTransformForLot', () => {
+  // Regression: the Plan_View fit must depend only on the lot, never on what is drawn on it.
+  // **Validates: Requirements 5.7 (hallowed-grounds-web-app), 14.1 (plants-and-sun)**
+  it('the fit depends only on the lot boundary, not on beds, structures or plant placements', () => {
+    const coord = fc.double({ min: -500, max: 500, noNaN: true });
+    const arbPoint = fc.tuple(coord, coord);
+    const arbLot = fc
+      .array(arbPoint, { minLength: 3, maxLength: 8 })
+      .filter((pts) => {
+        const b = boundingBox(pts)!;
+        return b.width >= 0.5 && b.height >= 0.5;
+      });
+    // Placements may sit anywhere, including far outside the lot, with any spread.
+    const arbPlacement = fc.record({
+      id: fc.string(),
+      plantId: fc.string(),
+      bedId: fc.string(),
+      position: arbPoint,
+      spread: fc.double({ min: 0.01, max: 150, noNaN: true }),
+    });
+    const arbBed = fc.record({
+      id: fc.string(),
+      name: fc.string(),
+      surface: fc.constantFrom('mulch', 'gravel'),
+      polygon: fc.array(arbPoint, { minLength: 3, maxLength: 6 }),
+    });
+    const arbPanel = fc.record({
+      width: fc.integer({ min: 100, max: 3000 }),
+      height: fc.integer({ min: 100, max: 3000 }),
+    });
+
+    fc.assert(
+      fc.property(
+        arbLot,
+        fc.array(arbPlacement, { maxLength: 10 }),
+        fc.array(arbBed, { maxLength: 4 }),
+        arbPanel,
+        fc.integer({ min: 0, max: 40 }),
+        arbPoint,
+        (lotBoundary, plantPlacements, beds, panel, margin, probe) => {
+          const lotOnly = planTransformForLot({ lotBoundary }, panel, margin);
+          const full = planTransformForLot(
+            { lotBoundary, plantPlacements, beds, structures: [] } as { lotBoundary: [number, number][] },
+            panel,
+            margin,
+          );
+          const direct = createPlanTransform(boundingBox(lotBoundary)!, panel, margin);
+          expect(lotOnly.ok && full.ok && direct.ok).toBe(true);
+          if (!lotOnly.ok || !full.ok || !direct.ok) return;
+          expect(full.value.scale).toBe(lotOnly.value.scale);
+          expect(full.value.scale).toBe(direct.value.scale);
+          expect(full.value.toScreen(probe)).toEqual(lotOnly.value.toScreen(probe));
+          expect(full.value.toScreen(probe)).toEqual(direct.value.toScreen(probe));
+        },
+      ),
+      { numRuns: 100 },
+    );
   });
 });

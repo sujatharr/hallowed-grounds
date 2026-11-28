@@ -4,6 +4,7 @@ import { isDesignNotFound } from '../mcp/designNotFound.js';
 import type { McpCallResult, McpClientPort } from '../mcp/types.js';
 import { toErrorBody } from '../server.js';
 import { validateCreateDesign } from '../validation/createDesign.js';
+import { validateSetPetsBody } from '../validation/setPets.js';
 
 export const MCP_CALL_TIMEOUT_MS = 5_000;
 
@@ -93,8 +94,79 @@ export async function handleCreateDesign(c: Context, deps: { mcp: McpClientPort 
   }
 }
 
+const INVALID_ID_MESSAGE = 'The design id is not valid';
+const DESIGN_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+/** GET /api/designs/:id/check. Calls the check_design tool directly (no model) and returns the Check_Result. */
+export async function handleCheckDesign(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(deps.mcp.callTool('check_design', { design_id: id }), MCP_CALL_TIMEOUT_MS);
+    if (isDesignNotFound(result)) {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (result.isError === true) {
+      log('check_design returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('check_design result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`check_design failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
+/** PUT /api/designs/:id/pets. Calls set_pets directly (no model) and returns the updated Design. */
+export async function handleSetPets(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(toErrorBody('Request body must be valid JSON'), 400);
+  }
+  const v = validateSetPetsBody(body);
+  if (!v.ok) return c.json(toErrorBody(v.error), 400);
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(
+      deps.mcp.callTool('set_pets', { design_id: id, has_pets: v.value.hasPets }),
+      MCP_CALL_TIMEOUT_MS,
+    );
+    if (isDesignNotFound(result)) {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (result.isError === true) {
+      log('set_pets returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('set_pets result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`set_pets failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
 export async function handleGetDesign(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
   const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
   if (deps.mcp.available === false) {
     return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
   }

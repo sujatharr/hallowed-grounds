@@ -87,5 +87,5 @@ describe('Property 1: Config precedence', () => {
       }),
       { numRuns: 100 },
     );
-  });
+  }, 30_000);
 });

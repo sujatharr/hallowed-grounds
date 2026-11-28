@@ -83,6 +83,7 @@ const designArb: fc.Arbitrary<Design> = fc
       structures,
       beds,
       plantPlacements,
+      hasPets: false,
     } as Design;
   });
 
@@ -99,6 +100,7 @@ const baseDesign = (): Design => ({
   structures: [],
   beds: [],
   plantPlacements: [],
+  hasPets: false,
 });
 
 describe('DesignStore', () => {
@@ -195,6 +197,7 @@ describe('DesignStore', () => {
           structures,
           beds,
           plantPlacements: [],
+          hasPets: false,
         } as Design;
         return { design, stored };
       });

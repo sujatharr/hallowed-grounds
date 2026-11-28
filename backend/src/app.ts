@@ -4,7 +4,13 @@ import { log } from './log.js';
 import type { McpClientPort } from './mcp/types.js';
 import { requestLog } from './requestLog.js';
 import { handleChat } from './routes/chat.js';
-import { handleCreateDesign, handleGetDesign, handleListDesigns } from './routes/designs.js';
+import {
+  handleCheckDesign,
+  handleCreateDesign,
+  handleGetDesign,
+  handleListDesigns,
+  handleSetPets,
+} from './routes/designs.js';
 import { toErrorBody } from './server.js';
 import { DEFAULT_DIST_DIR, installStaticServing } from './static.js';
 
@@ -35,6 +41,8 @@ export function buildApp(deps: AppDeps): Hono {
   app.get('/api/designs', (c) => handleListDesigns(c, deps));
   app.post('/api/designs', (c) => handleCreateDesign(c, deps));
   app.get('/api/designs/:id', (c) => handleGetDesign(c, deps));
+  app.get('/api/designs/:id/check', (c) => handleCheckDesign(c, deps));
+  app.put('/api/designs/:id/pets', (c) => handleSetPets(c, deps));
 
   if (deps.production === true) {
     installStaticServing(app, { distDir: deps.distDir ?? DEFAULT_DIST_DIR });

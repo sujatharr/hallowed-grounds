@@ -1,3 +1,4 @@
+import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -104,7 +105,7 @@ describe('list_designs property tests', () => {
             }
             const before = await snapshot(dir);
 
-            server = createServer(store);
+            server = createServer(store, loadCatalogue());
             const [ct, st] = InMemoryTransport.createLinkedPair();
             client = new Client({ name: 'test-client', version: '0.0.0' });
             await Promise.all([server.connect(st), client.connect(ct)]);

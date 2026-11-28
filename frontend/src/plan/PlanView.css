@@ -136,3 +136,35 @@
   border-color: var(--color-protected-marker-outline);
   border-radius: 50%;
 }
+.plan-view__plant-circle {
+  fill: var(--color-plant-fill);
+  fill-opacity: var(--plant-opacity);
+  stroke: var(--color-plant-stroke);
+  stroke-width: var(--plant-stroke-width);
+}
+.plan-view__plant--warning .plan-view__plant-circle {
+  stroke: var(--color-plant-warning-stroke);
+  stroke-dasharray: 4 2;
+}
+.plan-view__plant-label {
+  fill: var(--color-plant-label);
+  font-size: var(--font-size-xs);
+  text-anchor: middle;
+  dominant-baseline: middle;
+  pointer-events: none;
+}
+.plan-view__plant-warning-badge {
+  fill: var(--color-warning-mark);
+  stroke: var(--color-warning-mark-stroke);
+  stroke-width: var(--plant-stroke-width);
+}
+.plan-view__plant-warning-glyph {
+  fill: var(--color-warning-mark-stroke);
+  font-size: var(--warning-mark-size);
+  font-weight: var(--font-weight-bold);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.plan-view__plant-warning-text {
+  visibility: hidden;
+}

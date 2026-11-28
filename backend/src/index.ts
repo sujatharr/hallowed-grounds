@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
 import { AnthropicClaudeClient } from './claude/client.js';
-import { loadConfig } from './config.js';
+import { DEFAULT_TOOL_ALLOWLIST, loadConfig } from './config.js';
 import { log } from './log.js';
 import { GroundskeeperMcpClient } from './mcp/client.js';
 import { mcpToolsToClaudeTools } from './mcp/toolConversion.js';
@@ -41,7 +41,15 @@ async function main(): Promise<void> {
   }
   log(`MCP server exposes ${mcpTools.length} tools: ${mcpTools.map((t) => t.name).join(', ')}`);
 
+  const isDefaultAllowlist =
+    config.toolAllowlist.length === DEFAULT_TOOL_ALLOWLIST.length &&
+    DEFAULT_TOOL_ALLOWLIST.every((n) => config.toolAllowlist.includes(n));
+  const source = isDefaultAllowlist ? 'default' : 'OVERRIDDEN by CLAUDE_TOOL_ALLOWLIST';
+  log(`Effective tool allowlist (${source}): ${config.toolAllowlist.join(', ')}`);
+
   const exposed = new Set(mcpTools.map((t) => t.name));
+  const hidden = mcpTools.map((t) => t.name).filter((n) => !config.toolAllowlist.includes(n));
+  if (hidden.length > 0) log(`Tools exposed by the MCP server but not allowlisted: ${hidden.join(', ')}`);
   for (const name of config.toolAllowlist) {
     if (!exposed.has(name)) log(`Warning: allowlisted tool "${name}" is not exposed by the MCP server`);
   }

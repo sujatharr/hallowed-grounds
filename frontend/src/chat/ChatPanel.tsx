@@ -8,6 +8,8 @@ import './ChatPanel.css';
 export interface ChatPanelProps {
   designId: string | null;
   onDesignUpdated: (d: Design) => void;
+  /** Called with the Conversation_Counter on mount and whenever it changes (design switch or new design). */
+  onCounterChange?: (counter: number) => void;
 }
 
 const TOOL_LABELS: Record<string, string> = {
@@ -38,8 +40,13 @@ function ToolSteps({ steps }: { steps: ToolCallRecord[] }) {
   );
 }
 
-export function ChatPanel({ designId, onDesignUpdated }: ChatPanelProps) {
+export function ChatPanel({ designId, onDesignUpdated, onCounterChange }: ChatPanelProps) {
   const { state, pending, toolSteps, error, send } = useChat(designId, onDesignUpdated);
+  const counter = state.counter;
+  useEffect(() => {
+    onCounterChange?.(counter);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [counter]);
   const [input, setInput] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
 

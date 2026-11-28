@@ -1,0 +1,1030 @@
+[
+  {
+    "id": "basil",
+    "commonName": "Sweet basil",
+    "botanicalName": "Ocimum basilicum",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 0.4,
+    "matureHeight": 0.6,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Grows well through the Brisbane warm season. Pinch out flowers for more leaf. Frost-tender but rarely an issue here.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/basil",
+      "https://en.wikipedia.org/wiki/Basil"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "edible"
+    ]
+  },
+  {
+    "id": "rosemary",
+    "commonName": "Rosemary",
+    "botanicalName": "Salvia rosmarinus",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 1,
+    "matureHeight": 1,
+    "water": "low",
+    "edible": true,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Prefers free-draining soil. Can struggle in humid, wet summers if crowded or overwatered.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/rosemary",
+      "https://en.wikipedia.org/wiki/Rosemary"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "edible",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "lemongrass",
+    "commonName": "Lemongrass",
+    "botanicalName": "Cymbopogon citratus",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 1,
+    "matureHeight": 1.2,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: toxic to dogs and cats. Causes stomach upset.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Thrives in Brisbane summer heat and humidity. Clumps spread over time and can be divided.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/lemon-grass",
+      "https://en.wikipedia.org/wiki/Cymbopogon_citratus"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "edible"
+    ]
+  },
+  {
+    "id": "vietnamese_mint",
+    "commonName": "Vietnamese mint",
+    "botanicalName": "Persicaria odorata",
+    "category": "herb",
+    "sun": "part",
+    "matureSpread": 0.8,
+    "matureHeight": 0.3,
+    "water": "high",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. It is not a true mint (ASPCA lists true mint, Mentha, as toxic). Check with your vet.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Likes moist, part-shaded spots and handles Brisbane humidity. Can spread, so give it room.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Persicaria_odorata"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "edible"
+    ]
+  },
+  {
+    "id": "chives",
+    "commonName": "Chives",
+    "botanicalName": "Allium schoenoprasum",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 0.3,
+    "matureHeight": 0.3,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Easy through the cooler months in Brisbane. May die back in peak summer humidity.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/chives",
+      "https://en.wikipedia.org/wiki/Chives"
+    ],
+    "verified": true,
+    "tags": [
+      "edible",
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "oregano",
+    "commonName": "Greek oregano",
+    "botanicalName": "Origanum vulgare",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 0.5,
+    "matureHeight": 0.4,
+    "water": "low",
+    "edible": true,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: toxic to dogs and cats. Causes mild vomiting and diarrhoea.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Prefers free-draining soil and good airflow. Best planted in autumn to spring in Brisbane.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/oregano",
+      "https://en.wikipedia.org/wiki/Oregano"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "edible",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "cherry_tomato",
+    "commonName": "Cherry tomato",
+    "botanicalName": "Solanum lycopersicum",
+    "category": "vegetable",
+    "sun": "full",
+    "matureSpread": 0.6,
+    "matureHeight": 1.5,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Grow in the cooler months (autumn to spring) in Brisbane. Fruit fly and humidity-driven disease are common.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/tomato-plant",
+      "https://en.wikipedia.org/wiki/Tomato"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "edible"
+    ]
+  },
+  {
+    "id": "chilli",
+    "commonName": "Chilli",
+    "botanicalName": "Capsicum annuum",
+    "category": "vegetable",
+    "sun": "full",
+    "matureSpread": 0.6,
+    "matureHeight": 0.8,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Loves Brisbane warmth and often lives as a short-lived perennial in frost-free spots.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chili_pepper"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "edible"
+    ]
+  },
+  {
+    "id": "eggplant",
+    "commonName": "Eggplant",
+    "botanicalName": "Solanum melongena",
+    "category": "vegetable",
+    "sun": "full",
+    "matureSpread": 0.7,
+    "matureHeight": 1,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Plant in spring for summer harvest in Brisbane. Watch for lace bugs and fruit fly.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Eggplant"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "edible"
+    ]
+  },
+  {
+    "id": "sweet_potato",
+    "commonName": "Sweet potato",
+    "botanicalName": "Ipomoea batatas",
+    "category": "vegetable",
+    "sun": "full",
+    "matureSpread": 1.5,
+    "matureHeight": 0.3,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: sweet potato vine (Ipomoea batatas) is non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Vigorous in Brisbane summer. Leaves are edible but attract possums and caterpillars.",
+    "sources": [
+      "https://www.aspca.org/node/5429",
+      "https://en.wikipedia.org/wiki/Sweet_potato"
+    ],
+    "verified": true,
+    "tags": [
+      "edible"
+    ]
+  },
+  {
+    "id": "silverbeet",
+    "commonName": "Silverbeet",
+    "botanicalName": "Beta vulgaris subsp. cicla",
+    "category": "vegetable",
+    "sun": "part",
+    "matureSpread": 0.4,
+    "matureHeight": 0.6,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. High in oxalates, so only small amounts for pets.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Reliable through the Brisbane cooler months and tolerates part shade. Possums and snails like it.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Chard"
+    ],
+    "verified": true,
+    "tags": [
+      "edible"
+    ]
+  },
+  {
+    "id": "meyer_lemon",
+    "commonName": "Meyer lemon",
+    "botanicalName": "Citrus x meyeri",
+    "category": "fruit",
+    "sun": "full",
+    "matureSpread": 2,
+    "matureHeight": 2.5,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: lemon is toxic to dogs and cats. Peel and plant oils cause vomiting, diarrhoea and skin irritation.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Suits Brisbane well in a sunny, sheltered spot. Watch for citrus leaf miner and give regular feeding.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/lemon",
+      "https://en.wikipedia.org/wiki/Meyer_lemon"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "fruiting",
+      "flowering",
+      "edible",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "passionfruit",
+    "commonName": "Passionfruit",
+    "botanicalName": "Passiflora edulis",
+    "category": "fruit",
+    "sun": "full",
+    "matureSpread": 3,
+    "matureHeight": 4,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. Unripe fruit may upset the stomach.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Grows vigorously on a trellis in Brisbane. Grafted plants resist soil disease better and vines are short-lived.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Passiflora_edulis"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "flowering",
+      "edible",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "pawpaw",
+    "commonName": "Pawpaw",
+    "botanicalName": "Carica papaya",
+    "category": "fruit",
+    "sun": "full",
+    "matureSpread": 2.5,
+    "matureHeight": 3.5,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. Unripe fruit latex may irritate.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Fast growing in Brisbane warmth, but frost and wet feet will kill it. Replace every few years.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Papaya"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "edible"
+    ]
+  },
+  {
+    "id": "pineapple",
+    "commonName": "Pineapple",
+    "botanicalName": "Ananas comosus",
+    "category": "fruit",
+    "sun": "full",
+    "matureSpread": 1,
+    "matureHeight": 1,
+    "water": "low",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. Sharp leaves can scratch.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Well suited to Brisbane. Slow but easy, and happy in sandy, free-draining soil.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pineapple"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "edible"
+    ]
+  },
+  {
+    "id": "dwarf_banana",
+    "commonName": "Dwarf banana",
+    "botanicalName": "Musa acuminata",
+    "category": "fruit",
+    "sun": "full",
+    "matureSpread": 2.5,
+    "matureHeight": 3,
+    "water": "high",
+    "edible": true,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: banana (Musa acuminata) is non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Loves Brisbane warmth, water and shelter from wind. Cut each stem after fruiting and keep one follower.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/banana",
+      "https://en.wikipedia.org/wiki/Banana"
+    ],
+    "verified": true,
+    "tags": [
+      "fruiting",
+      "edible"
+    ]
+  },
+  {
+    "id": "frangipani",
+    "commonName": "Frangipani",
+    "botanicalName": "Plumeria rubra",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 3,
+    "matureHeight": 4,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. The milky sap can irritate skin and mouth.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Thrives in Brisbane summer heat and drops leaves in winter. Possums may chew new growth.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Plumeria"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "hibiscus",
+    "commonName": "Hibiscus",
+    "botanicalName": "Hibiscus rosa-sinensis",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 1.8,
+    "matureHeight": 2.5,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": true,
+    "brisbaneNotes": "Flowers nearly year-round in Brisbane. Possums love the buds and flowers.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/hibiscus",
+      "https://en.wikipedia.org/wiki/Hibiscus_rosa-sinensis"
+    ],
+    "verified": true,
+    "tags": [
+      "flowering",
+      "bird_friendly"
+    ]
+  },
+  {
+    "id": "society_garlic",
+    "commonName": "Society garlic",
+    "botanicalName": "Tulbaghia violacea",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.4,
+    "matureHeight": 0.5,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. Not a true Allium, though it smells of garlic. Check with your vet.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Tough, drought-tolerant and reliable in Brisbane. Flowers most of the year.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tulbaghia_violacea"
+    ],
+    "verified": true,
+    "tags": [
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "lavender",
+    "commonName": "Fringed lavender",
+    "botanicalName": "Lavandula dentata",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 1,
+    "matureHeight": 1,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: lavender is toxic to dogs and cats (nausea, vomiting). The ASPCA entry is English lavender; treat fringed lavender the same.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "The best lavender for Brisbane humidity, though it needs sun and sharp drainage.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/lavender",
+      "https://en.wikipedia.org/wiki/Lavandula_dentata"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "lilly_pilly",
+    "commonName": "Dwarf lilly pilly",
+    "botanicalName": "Syzygium australe",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 1.5,
+    "matureHeight": 3,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native to south-east Queensland and used for hedging. Prune to keep dense; watch for psyllids.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Syzygium_australe"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "fruiting",
+      "edible",
+      "bird_friendly",
+      "flowering"
+    ]
+  },
+  {
+    "id": "grevillea",
+    "commonName": "Grevillea Robyn Gordon",
+    "botanicalName": "Grevillea banksii x bipinnatifida",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 2.5,
+    "matureHeight": 2,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Flowers much of the year and suits Brisbane well. Prefers free-draining soil and attracts nectar-feeding birds.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Grevillea"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "flowering",
+      "bird_friendly",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "bottlebrush",
+    "commonName": "Dwarf bottlebrush",
+    "botanicalName": "Callistemon viminalis",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 2,
+    "matureHeight": 2,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native, tolerant of wet soil and good in Brisbane gardens. Cut back after flowering.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/bottlebrush",
+      "https://en.wikipedia.org/wiki/Callistemon_viminalis"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "flowering",
+      "bird_friendly",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "kangaroo_paw",
+    "commonName": "Kangaroo paw",
+    "botanicalName": "Anigozanthos flavidus",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 0.8,
+    "matureHeight": 1.2,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Needs good drainage and airflow in Brisbane humidity. Hybrids are more reliable than pure species.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Anigozanthos"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "flowering",
+      "bird_friendly"
+    ]
+  },
+  {
+    "id": "finger_lime",
+    "commonName": "Finger lime",
+    "botanicalName": "Citrus australasica",
+    "category": "native",
+    "sun": "part",
+    "matureSpread": 2,
+    "matureHeight": 3,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA lists lemon and lime as toxic to dogs and cats. Finger lime has no entry, so it is treated as toxic like other citrus.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native to the Queensland-NSW border rainforest. Does well in Brisbane with some afternoon shade.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/lime",
+      "https://en.wikipedia.org/wiki/Citrus_australasica"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "fruiting",
+      "edible",
+      "fragrant"
+    ]
+  },
+  {
+    "id": "gardenia",
+    "commonName": "Gardenia",
+    "botanicalName": "Gardenia augusta",
+    "category": "shrub",
+    "sun": "part",
+    "matureSpread": 1.5,
+    "matureHeight": 1.5,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: toxic to dogs and cats. Causes mild vomiting, diarrhoea and hives.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Strongly scented. Likes acidic, mulched soil and morning sun in Brisbane. Watch for sooty mould.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/gardenia",
+      "https://en.wikipedia.org/wiki/Gardenia_jasminoides"
+    ],
+    "verified": true,
+    "tags": [
+      "fragrant",
+      "flowering"
+    ]
+  },
+  {
+    "id": "azalea",
+    "commonName": "Azalea",
+    "botanicalName": "Rhododendron indicum",
+    "category": "shrub",
+    "sun": "part",
+    "matureSpread": 1.2,
+    "matureHeight": 1.2,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: toxic to dogs and cats (grayanotoxin). Can cause vomiting, weakness and heart problems.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Sun-tolerant Indica types suit Brisbane. Prefers acidic soil and morning sun.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/azalea",
+      "https://en.wikipedia.org/wiki/Rhododendron_indicum"
+    ],
+    "verified": true,
+    "tags": [
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "camellia",
+    "commonName": "Camellia",
+    "botanicalName": "Camellia japonica",
+    "category": "shrub",
+    "sun": "part",
+    "matureSpread": 1.8,
+    "matureHeight": 2.5,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: Camellia japonica is non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Flowers in the Brisbane winter. Likes shelter from afternoon sun and acidic, well-mulched soil.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/camellia",
+      "https://en.wikipedia.org/wiki/Camellia_japonica"
+    ],
+    "verified": true,
+    "tags": [
+      "flowering"
+    ]
+  },
+  {
+    "id": "plumbago",
+    "commonName": "Plumbago",
+    "botanicalName": "Plumbago auriculata",
+    "category": "shrub",
+    "sun": "full",
+    "matureSpread": 2,
+    "matureHeight": 1.5,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. ASPCA's 'Plumbago larpentiae' is a different plant (Ceratostigma). Sap may irritate.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Tough and reliable in Brisbane. Flowers from spring to autumn.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Plumbago_auriculata"
+    ],
+    "verified": true,
+    "tags": [
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "dichondra",
+    "commonName": "Kidney weed",
+    "botanicalName": "Dichondra repens",
+    "category": "groundcover",
+    "sun": "part",
+    "matureSpread": 1,
+    "matureHeight": 0.05,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native lawn alternative for Brisbane shade and part shade. Tolerates light foot traffic.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Dichondra_repens"
+    ],
+    "verified": true,
+    "tags": [
+      "native"
+    ]
+  },
+  {
+    "id": "native_violet",
+    "commonName": "Native violet",
+    "botanicalName": "Viola hederacea",
+    "category": "groundcover",
+    "sun": "shade",
+    "matureSpread": 0.6,
+    "matureHeight": 0.1,
+    "water": "high",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native to south-east Australia and grows in moist shade in Brisbane. Spreads by runners.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Viola_hederacea"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "flowering"
+    ]
+  },
+  {
+    "id": "pigface",
+    "commonName": "Pigface",
+    "botanicalName": "Carpobrotus glaucescens",
+    "category": "groundcover",
+    "sun": "full",
+    "matureSpread": 1.5,
+    "matureHeight": 0.15,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. ASPCA's 'ice plant' is a different plant (Lampranthus). Check with your vet.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native to the east coast and very tough in Brisbane heat. Good for dry, sunny spots.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Carpobrotus_glaucescens"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "flowering",
+      "bird_friendly"
+    ]
+  },
+  {
+    "id": "scaevola",
+    "commonName": "Fan flower",
+    "botanicalName": "Scaevola aemula",
+    "category": "groundcover",
+    "sun": "full",
+    "matureSpread": 1,
+    "matureHeight": 0.3,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native, with a long flowering season in Brisbane. Trim lightly after flowering.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Scaevola_(plant)"
+    ],
+    "verified": true,
+    "tags": [
+      "native",
+      "flowering",
+      "bee_friendly"
+    ]
+  },
+  {
+    "id": "birds_nest_fern",
+    "commonName": "Bird's nest fern",
+    "botanicalName": "Asplenium australasicum",
+    "category": "shade",
+    "sun": "shade",
+    "matureSpread": 1.2,
+    "matureHeight": 1,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. Boston fern, a related fern, is non-toxic, but this species has no entry.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native to Queensland rainforests and happy under Brisbane trees or on a shaded verandah.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Asplenium_australasicum"
+    ],
+    "verified": true,
+    "tags": [
+      "native"
+    ]
+  },
+  {
+    "id": "boston_fern",
+    "commonName": "Boston fern",
+    "botanicalName": "Nephrolepis exaltata",
+    "category": "shade",
+    "sun": "shade",
+    "matureSpread": 1,
+    "matureHeight": 0.8,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: Boston fern is non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Handles Brisbane humidity well. Keep moist and out of hot afternoon sun.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/boston-fern",
+      "https://en.wikipedia.org/wiki/Nephrolepis_exaltata"
+    ],
+    "verified": true,
+    "tags": []
+  },
+  {
+    "id": "cast_iron_plant",
+    "commonName": "Cast iron plant",
+    "botanicalName": "Aspidistra elatior",
+    "category": "shade",
+    "sun": "shade",
+    "matureSpread": 0.8,
+    "matureHeight": 0.6,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA: cast iron plant is non-toxic to dogs and cats.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Very tough in deep Brisbane shade and dry soil. Slow growing.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/cast-iron-plant",
+      "https://en.wikipedia.org/wiki/Aspidistra_elatior"
+    ],
+    "verified": true,
+    "tags": []
+  },
+  {
+    "id": "clivia",
+    "commonName": "Clivia",
+    "botanicalName": "Clivia miniata",
+    "category": "shade",
+    "sun": "shade",
+    "matureSpread": 0.7,
+    "matureHeight": 0.6,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": {
+      "status": "toxic",
+      "note": "ASPCA: toxic to dogs and cats (lycorine). Bulbs are the most poisonous part; large amounts can cause tremors and heart problems.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-11-28"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Reliable in dry Brisbane shade. Flowers in late winter and spring.",
+    "sources": [
+      "https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/clivia-lily",
+      "https://en.wikipedia.org/wiki/Clivia_miniata"
+    ],
+    "verified": true,
+    "tags": [
+      "flowering"
+    ]
+  }
+]
