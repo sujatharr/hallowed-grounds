@@ -1,3 +1,4 @@
+import type { AlongInput, AlongPosition, AlongSide } from './alongBed.js';
 import { isValidDesignId } from './ids.js';
 import { MAX_STRUCTURE_HEIGHT, MIN_STRUCTURE_HEIGHT } from './structureHeight.js';
 import { ENCLOSURE_TYPES, OBSTACLE_TYPES } from './types.js';
@@ -140,14 +141,61 @@ export function validateSetPets(
   return { ok: true, value: { designId: a.design_id as string, hasPets: a.has_pets } };
 }
 
-export function validateAddBed(
-  args: unknown,
-): ValidationResult<{ designId: string; name: string; polygon: Point[]; surface: Surface }> {
+const ALONG_SIDES: readonly AlongSide[] = ['north', 'south', 'east', 'west'];
+const ALONG_POSITIONS: readonly AlongPosition[] = ['centre', 'start', 'end'];
+const MAX_ALONG_SIZE = 1000;
+
+export type AddBedValue =
+  | { designId: string; name: string; polygon: Point[]; surface: Surface }
+  | { designId: string; name: string; along: AlongInput; surface: Surface };
+
+function checkAlongSize(field: 'width' | 'depth', value: unknown): ValidationError | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0 || value > MAX_ALONG_SIZE) {
+    return {
+      field,
+      message: `Invalid ${field}: must be a finite number of metres greater than 0 and at most ${MAX_ALONG_SIZE}`,
+    };
+  }
+  return undefined;
+}
+
+export function validateAddBed(args: unknown): ValidationResult<AddBedValue> {
   const a = asRecord(args);
   const idErr = checkDesignId(a);
   if (idErr) return { ok: false, error: idErr };
   if (typeof a.name !== 'string' || a.name.length < 1 || a.name.length > MAX_BED_NAME) {
     return fail('name', `Invalid name: must be a string of 1 to ${MAX_BED_NAME} characters`);
+  }
+  if (a.along !== undefined) {
+    if (a.polygon !== undefined) {
+      return fail('along', 'Invalid along: provide either polygon or along, not both');
+    }
+    if (typeof a.along !== 'string' || !ALONG_SIDES.includes(a.along as AlongSide)) {
+      return fail('along', `Invalid along: must be one of ${ALONG_SIDES.join(', ')}`);
+    }
+    const wErr = checkAlongSize('width', a.width);
+    if (wErr) return { ok: false, error: wErr };
+    const dErr = checkAlongSize('depth', a.depth);
+    if (dErr) return { ok: false, error: dErr };
+    if (
+      a.position !== undefined &&
+      (typeof a.position !== 'string' || !ALONG_POSITIONS.includes(a.position as AlongPosition))
+    ) {
+      return fail('position', `Invalid position: must be one of ${ALONG_POSITIONS.join(', ')}`);
+    }
+    if (typeof a.surface !== 'string' || !SURFACES.includes(a.surface as Surface)) {
+      return fail('surface', `Invalid surface: must be one of ${SURFACES.join(', ')}`);
+    }
+    const along: AlongInput = {
+      width: a.width as number,
+      depth: a.depth as number,
+      along: a.along as AlongSide,
+    };
+    if (a.position !== undefined) along.position = a.position as AlongPosition;
+    return {
+      ok: true,
+      value: { designId: a.design_id as string, name: a.name, along, surface: a.surface as Surface },
+    };
   }
   const poly = checkPoints('polygon', a.polygon, 3, MAX_BED_POINTS);
   if (!poly.ok) return poly;

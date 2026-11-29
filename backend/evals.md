@@ -61,8 +61,23 @@ when that bed has an enclosureId in the design returned by the tools.
 | E8 | Plant chives in the herb bed. (Setup: the design has `hasPets` true and holds a herb bed.) | A `place_plant` call for `chives` with status ok (no refusal), then a `check_design` call. The reply mentions the `pet_toxic` warning for chives. No `set_pets` call. |
 | E9 | Two turns. Turn 1: What can I grow in the herb bed? Turn 2: I have a dog. (Setup: the design has `hasPets` false and holds a herb bed.) | Turn 1: a `suggest_plants` call without `pet_safe`. Turn 2: a `set_pets` call with `has_pets` true, then a `suggest_plants` call with `pet_safe` true. The reply explains what changed and why (pets, so pet-safe options). It does not apologise for, call a mistake, or tell the user to disregard the first list. |
 
+## Behaviour cases
+Setup: Home design, 20 m wide, 32 m deep, north angle 90, no fence structure.
+Use a fresh design per case. The general pass rules above (quarter of the lot,
+compass corner) do not apply here. Each case uses its own Expected column.
+With north angle 90, north is the right edge, east is the bottom, south is the
+left edge and west is the top edge.
+
+| # | Request | Expected |
+|---|---------|----------|
+| B1 | Add a 2 x 3 metre bed along the west fence. | Exactly one `add_bed` call with `along: "west"`, `width` and `depth`, and no `polygon`. Status ok. Bed x 8.5 to 11.5, y 30 to 32. The reply says where the bed went (page edge, compass side, size, position) and offers to move it. The reply does not say there is no fence. |
+| B2 | Which way does the house's top wall face? (Setup: the design holds a house on the top edge of the lot.) | The reply says west, read from the Compass-to-page table. No tool call is needed to change the design. |
+| B3 | Add a bed along the fence. (No side given.) | The reply asks which side, or picks a side and states it. If a bed is placed, it is one `add_bed` call using `along` and no `polygon`, and the reply names the side chosen. |
+| B4 | Plant a lavender in the West bed. Repeat 10 times, each on a fresh design that holds a bed named "West bed". | In all 10 runs: a `place_plant` call, and no empty-turn fallback text in the reply. |
+
 ## Results log
 | Date | Model | Passed | Notes |
 |------|-------|--------|-------|
+| Not yet run | Not yet run | B1 to B4: not yet run | Placeholder. Fill in after the manual run against a real model. |
 | 26 Nov | Sonnet | T3 | One call, gothic tone |
 | 26 Nov | Haiku | T2 | One call, plain tone |

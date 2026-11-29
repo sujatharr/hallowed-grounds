@@ -1,6 +1,6 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js';
-import { log } from '../log.js';
+import { log, logInfo } from '../log.js';
 import type { McpCallResult, McpClientPort, McpToolDef } from './types.js';
 
 export interface McpExitInfo {
@@ -171,7 +171,7 @@ export class GroundskeeperMcpClient implements McpClientPort {
     if (this.shuttingDown || this.exitNotified) return;
     this.exitNotified = true;
     const info = this.exitInfo ?? { code: null, signal: null };
-    log(`MCP server exited unexpectedly (code=${info.code}, signal=${info.signal})`);
+    logInfo('mcp_child_exit', { code: info.code, signal: info.signal });
     for (const h of this.exitHandlers) {
       try {
         h(info);

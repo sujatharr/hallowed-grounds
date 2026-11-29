@@ -1,3 +1,4 @@
+import { logInfo } from '../log.js';
 import type { ClaudeContentBlock, ClaudeMessage } from '../claude/types.js';
 import type { McpCallResult } from '../mcp/types.js';
 import type { AgentLoopParams, AgentLoopResult, ToolCallRecord } from './types.js';
@@ -120,6 +121,7 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
           isError = result.isError === true;
           content = resultToText(result);
         } catch (err) {
+          logInfo('mcp_call_failed', { tool: use.name, mcp_available: mcp.available !== false });
           content = errorMessage(err);
           isError = true;
         }

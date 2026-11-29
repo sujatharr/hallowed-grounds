@@ -4,6 +4,8 @@
 
 The Groundskeeper agent has four behaviour defects seen in use: intermittent empty turns that return the fallback "I did not have anything to say for that one…", a wrong "there is no fence" answer, a misplaced bed for "along the west fence/border", and a wrong compass description of a house wall. Bugs 2 and 4 are fixed by system-prompt rules (`backend/src/claude/systemPrompt.ts`). Bug 3 is fixed by a server-side bed-placement helper built as part of this fix, which `add_bed` exposes through a new `along` input, plus a prompt rule telling the agent to use it. Bug 1 is fixed in `backend/src/claude/client.ts` and its logging.
 
+Bug 1: not reproduced; logging added
+
 **Sequencing note:** Do not run implementation tasks for this spec until the `plan-visuals` spec has finished. Both specs change the system prompt (plan-visuals adds the `arrange_bed` rule), and the edits must not collide. Writing the requirements and design in the meantime is fine.
 
 **Out of scope:** a `move_item` tool (later feature). Today, centring a bed means deleting and re-creating it with its plants.

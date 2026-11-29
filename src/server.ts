@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { isValidDesignId, newDesignId } from './ids.js';
 import { log } from './log.js';
 import { checkDesign } from './checkDesign.js';
+import { alongBedRect } from './alongBed.js';
 import { arrangeBed } from './arrangeBed.js';
 import { compassToPage } from './sun/pageDirection.js';
 import {
@@ -24,6 +25,7 @@ import { defaultAnalysisDates } from './sun/sunPosition.js';
 import { suggestPlants } from './suggestPlants.js';
 import { errorResult, okResult } from './response.js';
 import {
+  addBedOutput,
   checkDesignOutput,
   designListOutput,
   designOutput,
@@ -81,9 +83,20 @@ const addBedInput = {
   name: z.unknown().describe('Bed name, 1 to 100 characters, unique within the design.'),
   polygon: z
     .unknown()
+    .optional()
     .describe(
-      "Bed outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass.",
+      "Bed outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass. Required unless along is given.",
     ),
+  width: z.unknown().optional().describe('With along: bed width in metres, greater than 0. The longer of width and depth runs parallel to the edge.'),
+  depth: z.unknown().optional().describe('With along: bed depth in metres, greater than 0.'),
+  along: z
+    .unknown()
+    .optional()
+    .describe('Instead of polygon: north, south, east or west. Places a width x depth bed touching that side of the lot.'),
+  position: z
+    .unknown()
+    .optional()
+    .describe('With along: centre (default), start or end of that edge.'),
   surface: z.unknown().describe('Bed surface: mulch or gravel. Areas without beds are lawn.'),
 };
 const defaultHeightList = Object.entries(DEFAULT_HEIGHTS)
@@ -233,16 +246,46 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
     'add_bed',
     {
       description:
-        "Add a garden bed (polygon of [x, y] points in metres, surface mulch|gravel) to a design. Areas of the lot without a bed are lawn, so do not add a bed for lawn. Beds may sit inside enclosures (netted_enclosure, shade_house, glasshouse), which protects them, but a bed must be fully inside or fully outside an enclosure. Beds may not overlap obstacles such as a house, shed, fence or path. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is.",
+        "Add a garden bed (polygon of [x, y] points in metres, surface mulch|gravel) to a design. Areas of the lot without a bed are lawn, so do not add a bed for lawn. Beds may sit inside enclosures (netted_enclosure, shade_house, glasshouse), which protects them, but a bed must be fully inside or fully outside an enclosure. Beds may not overlap obstacles such as a house, shed, fence or path. If the user gives no size or position, choose a typical size for the bed's purpose, place it sensibly inside the lot, and state the chosen dimensions and position in your reply. Left, right, up and down refer to the page, not the compass. When the user names a compass direction, use the design's northAngle (degrees clockwise from the top of the plan to true north) to work out which side of the page that is. Alternatively pass width, depth and along (north, south, east or west) with an optional position (centre, start or end) to place a bed touching that side of the lot. Start and end are the page-left or page-bottom end and the page-right or page-top end of that edge. Use along for requests like 'along the west fence'.",
       inputSchema: addBedInput,
-      outputSchema: designOutput,
+      outputSchema: addBedOutput,
     },
     guard(async (args: unknown) => {
       const v = validateAddBed(args);
       if (!v.ok) return errorResult(v.error.message);
-      const { designId, name, polygon, surface } = v.value;
-      const { result, saved } = await mutate(designId, (design) =>
-        addBed(design, { name, polygon, surface }, newDesignId()),
+      if (!('along' in v.value)) {
+        const { designId, name, polygon, surface } = v.value;
+        const { result, saved } = await mutate(designId, (design) =>
+          addBed(design, { name, polygon, surface }, newDesignId()),
+        );
+        if (saved) notifyListChanged();
+        return result;
+      }
+      const { designId, name, along, surface } = v.value;
+      const bedId = newDesignId();
+      let placed: object | undefined;
+      const { result, saved } = await mutate(
+        designId,
+        (design) => {
+          const rect = alongBedRect(design.lotBoundary, design.northAngle, along);
+          if (!rect.ok) return { ok: false, message: rect.message };
+          const outcome = addBed(design, { name, polygon: rect.polygon, surface }, bedId);
+          if (!outcome.ok) return outcome;
+          const xs = rect.polygon.map((p) => p[0]);
+          const ys = rect.polygon.map((p) => p[1]);
+          placed = {
+            bedId,
+            edge: rect.edge,
+            compass: along.along,
+            position: rect.position,
+            approximate: rect.approximate,
+            polygon: rect.polygon,
+            x: [Math.min(...xs), Math.max(...xs)],
+            y: [Math.min(...ys), Math.max(...ys)],
+          };
+          return outcome;
+        },
+        () => ({ placed }),
       );
       if (saved) notifyListChanged();
       return result;

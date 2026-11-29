@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 
+import { logInfo } from '../log.js';
 import {
   ClaudeClientError,
   type ClaudeClientPort,
@@ -67,16 +68,24 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
       const detail = typeof status === 'number' ? ` (status ${status})` : '';
       throw new ClaudeClientError(`Claude request failed: ${name}${detail}`);
     }
-    const out: ClaudeResponse = { content: mapContent(res.content) };
+    const { content, droppedTypes } = mapContent(res.content);
+    logInfo('claude_response', {
+      stop_reason: typeof res.stop_reason === 'string' ? res.stop_reason : 'none',
+      kept: content.length,
+      dropped: droppedTypes.length,
+      dropped_types: droppedTypes.length > 0 ? droppedTypes.join(',') : 'none',
+    });
+    const out: ClaudeResponse = { content };
     if (typeof res.stop_reason === 'string') out.stopReason = res.stop_reason;
     return out;
   }
 }
 
-function mapContent(content: unknown[]): ClaudeContentBlock[] {
+function mapContent(raw: unknown[]): { content: ClaudeContentBlock[]; droppedTypes: string[] } {
   const out: ClaudeContentBlock[] = [];
-  for (const raw of Array.isArray(content) ? content : []) {
-    const b = raw as Record<string, unknown>;
+  const droppedTypes: string[] = [];
+  for (const item of Array.isArray(raw) ? raw : []) {
+    const b = (item ?? {}) as Record<string, unknown>;
     if (b.type === 'text' && typeof b.text === 'string') {
       out.push({ type: 'text', text: b.text });
     } else if (b.type === 'tool_use') {
@@ -86,7 +95,9 @@ function mapContent(content: unknown[]): ClaudeContentBlock[] {
         name: String(b.name),
         input: (b.input && typeof b.input === 'object' ? b.input : {}) as Record<string, unknown>,
       });
+    } else {
+      droppedTypes.push(typeof b.type === 'string' ? b.type : 'unknown');
     }
   }
-  return out;
+  return { content: out, droppedTypes };
 }

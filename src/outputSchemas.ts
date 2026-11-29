@@ -78,6 +78,22 @@ exact<z.infer<typeof CheckResultSchema>, CheckResult>(true);
 exact<z.infer<typeof PlantSuggestionSchema>, PlantSuggestion>(true);
 
 export const designOutput = DesignSchema.shape;
+/** add_bed returns the complete design, plus `placed` when the bed was placed with `along`. */
+export const addBedOutput = {
+  ...DesignSchema.shape,
+  placed: z
+    .object({
+      bedId: z.string(),
+      edge: z.enum(['top', 'right', 'bottom', 'left']),
+      compass: z.enum(['north', 'south', 'east', 'west']),
+      position: z.enum(['centre', 'start', 'end']),
+      approximate: z.boolean(),
+      polygon: z.array(z.tuple([z.number(), z.number()])),
+      x: z.tuple([z.number(), z.number()]),
+      y: z.tuple([z.number(), z.number()]),
+    })
+    .optional(),
+};
 export const designListOutput = {
   designs: z.array(z.object({ id: z.string(), name: z.string(), postcode: z.string() })),
 };

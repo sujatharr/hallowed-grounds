@@ -1,0 +1,204 @@
+{
+  "pbtResults": {
+    "3.6 Verify bug condition exploration tests now pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1795936725415
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests (one failing test first for each bug)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935771731
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935783254
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935911065
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935772143
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935917428
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936110868
+      }
+    ],
+    "3.1 Bug 1: map and log Claude responses (`backend/src/claude/client.ts`)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935772625
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936118670
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936195362
+      }
+    ],
+    "3.2 Bug 1.3: log MCP child failures (`backend/src/mcp/client.ts`, `backend/src/agent/loop.ts`)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935773120
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936198717
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936265323
+      }
+    ],
+    "3.3 Bug 3: add the along-bed helper (`src/alongBed.ts`)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935773380
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936269599
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936321784
+      }
+    ],
+    "3.4 Bug 3: accept `along` in `add_bed` (`src/validator.ts`, `src/server.ts`, outputs file)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935773951
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936324857
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936458282
+      }
+    ],
+    "3.5 Bugs 2, 3, 4: append prompt rules (`backend/src/claude/systemPrompt.ts`)": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935774846
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936461815
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936490266
+      }
+    ],
+    "3.6 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935775150
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936493867
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936733004
+      }
+    ],
+    "3.7 Verify preservation tests still pass": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935775456
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936736256
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936813996
+      }
+    ],
+    "4. Add behaviour evals to `backend/evals.md`": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935775965
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936817902
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936841787
+      }
+    ],
+    "5. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795935776200
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936845704
+      },
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795937055131
+      }
+    ],
+    "3. Fix for Groundskeeper behaviour defects": [
+      {
+        "executionId": "9660f329-e87c-48ea-9c8e-02743e9193ed",
+        "chatSessionId": "sess_e4390726-e720-4d90-b1d2-4b349d2231aa",
+        "timestamp": 1795936814123
+      }
+    ]
+  }
+}
