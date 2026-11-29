@@ -3,7 +3,7 @@ import { WARNING_KINDS } from './checkDesign.js';
 import type { CheckResult, Warning } from './checkDesign.js';
 import { CATEGORIES, PET_STATUSES, SUN_CLASSES } from './plants/types.js';
 import type { ToxicToPets } from './plants/types.js';
-import { DesignSchema } from './schema.js';
+import { DesignSchema, EnclosureTypeSchema } from './schema.js';
 import { SUN_FITS } from './suggestPlants.js';
 import type { PlantSuggestion } from './suggestPlants.js';
 
@@ -35,6 +35,10 @@ const BedCheckSchema = z.object({
   summerHours: z.number(),
   winterHours: z.number(),
   enclosureId: z.string().optional(),
+  openSkySummerHours: z.number().optional(),
+  openSkyWinterHours: z.number().optional(),
+  enclosureType: EnclosureTypeSchema.optional(),
+  transmission: z.number().min(0).max(1).optional(),
 });
 
 const StructureShadowSchema = z.object({

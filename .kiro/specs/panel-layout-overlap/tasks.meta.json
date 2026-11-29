@@ -1,0 +1,155 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests (BEFORE any fix)": {
+      "status": "passed",
+      "failingExample": "App.css contains `height: 100vh` and `var(--plants-panel-height)`; no `var(--top-row-height)`; no `2fr 1fr` split (current `60% 1fr`); `.app-layout__plan` lacks position: relative / overflow: hidden; Legend is a DIV (expected 'DIV' to be 'DETAILS'), no summary",
+      "lastRunTimestamp": 1795915214828
+    },
+    "2. Write preservation property tests (BEFORE implementing the fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1795915356173
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests (BEFORE any fix)": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915141085
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915148391
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915227614
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915141243
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915226872
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915369975
+      }
+    ],
+    "3.1 Update theme variables and App layout CSS": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915141843
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915370723
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915443181
+      }
+    ],
+    "3.2 Pin the chat input and check the plants panels": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915141972
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915448685
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915533819
+      }
+    ],
+    "3.3 Make the Legend a collapsible box inside the plan panel": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915142077
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915534542
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915622229
+      }
+    ],
+    "3.4 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915142173
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915621524
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915705861
+      }
+    ],
+    "3.5 Verify preservation tests still pass": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915142330
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915707037
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915142424
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915707882
+      }
+    ],
+    "5. Manual check (for the user)": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915142510
+      }
+    ],
+    "3. Fix for panel layout overlap": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915707129
+      }
+    ]
+  }
+}

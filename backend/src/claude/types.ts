@@ -10,6 +10,8 @@ export interface ClaudeMessage {
 
 export interface ClaudeResponse {
   content: ClaudeContentBlock[];
+  /** Why the model stopped (e.g. "end_turn", "tool_use", "max_tokens"). */
+  stopReason?: string;
 }
 
 export interface ClaudeToolDef {

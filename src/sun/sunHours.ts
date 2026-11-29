@@ -1,5 +1,5 @@
 import { resolveHeight } from '../structureHeight.js';
-import { isEnclosureType } from '../types.js';
+import { castsShade, isEnclosureType } from '../types.js';
 import type { Design, EnclosureType, Point } from '../types.js';
 import type { Location } from './location.js';
 import { locationForPostcode } from './location.js';
@@ -19,9 +19,25 @@ export interface EnclosureInfo {
 }
 
 export interface ShadowCaster {
+  id?: string;
   polygon: Point[];
   effectiveHeight: number;
   isEnclosure: boolean;
+}
+
+/** One caster per structure. Enclosures are marked with `isEnclosure` (they cast no shadow). */
+export function shadowCastersFor(design: Design): ShadowCaster[] {
+  return design.structures.map((s) => ({
+    id: s.id,
+    polygon: s.polygon,
+    effectiveHeight: resolveHeight(s),
+    isEnclosure: !castsShade(s.type),
+  }));
+}
+
+/** The casters that actually produce a shadow. */
+export function activeShadowCasters(casters: readonly ShadowCaster[]): ShadowCaster[] {
+  return casters.filter((c) => !c.isEnclosure);
 }
 
 const MAX_GRID_SPACING = 0.5;
@@ -149,11 +165,11 @@ function shadowsPerSample(
   northAngle: number,
 ): PreparedShadow[][] {
   const out: PreparedShadow[][] = [];
+  const active = activeShadowCasters(casters);
   for (const sample of samples) {
     if (!sample.sunUp) continue;
     const list: PreparedShadow[] = [];
-    for (const c of casters) {
-      if (c.isEnclosure) continue;
+    for (const c of active) {
       const poly = shadowPolygon(c.polygon, c.effectiveHeight, sample, northAngle);
       if (poly.length >= 3) list.push(prepare(poly));
     }
@@ -205,16 +221,25 @@ export function bedSunHours(
   design: Design,
   date: AnalysisDate,
 ): number {
+  return bedSunDetail(bedPolygon, enclosureId, design, date).hours;
+}
+
+/**
+ * Mean Sun_Hours over the bed's sample points (`hours`), plus the same mean with
+ * transmission 1 (`openSkyHours`). Both use the same shadows and lit-sample counts.
+ */
+export function bedSunDetail(
+  bedPolygon: Point[],
+  enclosureId: string | undefined,
+  design: Design,
+  date: AnalysisDate,
+): { hours: number; openSkyHours: number } {
   const points = samplePoints(bedPolygon);
-  if (points.length === 0) return 0;
+  if (points.length === 0) return { hours: 0, openSkyHours: 0 };
 
   const location = locationForPostcode(design.postcode);
   const samples = sampleSunDay(location, date);
-  const casters: ShadowCaster[] = design.structures.map((s) => ({
-    polygon: s.polygon,
-    effectiveHeight: resolveHeight(s),
-    isEnclosure: isEnclosureType(s.type),
-  }));
+  const casters = shadowCastersFor(design);
   const perSample = shadowsPerSample(casters, samples, design.northAngle);
 
   const enclosures: EnclosureInfo[] = design.structures
@@ -227,9 +252,12 @@ export function bedSunHours(
   const fixedTransmission = assigned ? TRANSMISSION[assigned.type as EnclosureType] : undefined;
 
   let total = 0;
+  let openSkyTotal = 0;
   for (const p of points) {
     const t = fixedTransmission ?? transmissionAt(p, enclosures);
-    total += litSamples(p, perSample) * SAMPLE_HOURS * t;
+    const lit = litSamples(p, perSample);
+    total += lit * SAMPLE_HOURS * t;
+    openSkyTotal += lit * SAMPLE_HOURS;
   }
-  return total / points.length;
+  return { hours: total / points.length, openSkyHours: openSkyTotal / points.length };
 }

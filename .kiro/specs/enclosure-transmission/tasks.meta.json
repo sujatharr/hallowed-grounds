@@ -1,0 +1,341 @@
+{
+  "pbtResults": {
+    "2.3 Write property test for shadow agreement": {
+      "status": "passed",
+      "lastRunTimestamp": 1795916980792
+    },
+    "2.4 Write property test for transmission-only effect": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917006224
+    },
+    "4.4 Write property tests for the check result fields": {
+      "status": "passed",
+      "lastRunTimestamp": 1795917372339
+    }
+  },
+  "executionHistory": {
+    "1.1 Add `castsShade(type)` to `src/types.ts` next to `isEnclosureType`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916777543
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916800213
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916835303
+      }
+    ],
+    "2.1 Update `src/sun/sunHours.ts` to use `castsShade` and expose the casters": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916777636
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916842479
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916936740
+      }
+    ],
+    "2.2 Update `src/sun/winterShadows.ts` to filter with `castsShade`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916777728
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916844242
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916938124
+      }
+    ],
+    "3. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916777806
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917019284
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917085784
+      }
+    ],
+    "4.1 Add `bedSunDetail` to `src/sun/sunHours.ts`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916777872
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917086433
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917158424
+      }
+    ],
+    "4.2 Add the optional fields to `BedCheck` and fill them in `src/checkDesign.ts`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916777940
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917165118
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917218790
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917292813
+      }
+    ],
+    "4.3 Update `BedCheckSchema` in `src/outputSchemas.ts`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916778018
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917299976
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917394844
+      }
+    ],
+    "6.1 Update `frontend/src/api/types.ts`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916778105
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917165855
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917212992
+      }
+    ],
+    "6.2 Create `frontend/src/plants/bedSunText.ts`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916778187
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917302052
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917398227
+      }
+    ],
+    "6.4 Use the formatter in `frontend/src/plants/WarningsPanel.tsx`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916778253
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917404169
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917511888
+      }
+    ],
+    "7. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916778320
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917547325
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917868662
+      }
+    ],
+    "1. Add the shared shade predicate": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916835413
+      }
+    ],
+    "1.2 Write unit test for `castsShade`": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916844872
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916939014
+      }
+    ],
+    "2. Use the predicate in both sun code paths": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916938238
+      }
+    ],
+    "2.3 Write property test for shadow agreement": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916945297
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917017055
+      }
+    ],
+    "2.4 Write property test for transmission-only effect": [
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795916946537
+      },
+      {
+        "executionId": "fa06f0f8-3fe8-4d35-9296-2336b4da5ba1",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917018071
+      }
+    ],
+    "4.4 Write property tests for the check result fields": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917302807
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917396097
+      }
+    ],
+    "5.1 Write example test for the pass-through": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917303576
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917397094
+      }
+    ],
+    "4. Add open-sky fields to the check result": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917395037
+      }
+    ],
+    "5. Backend passthrough": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917397425
+      }
+    ],
+    "4.5 Write unit test for the output schema": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917405685
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917509485
+      }
+    ],
+    "6.3 Write tests for the formatter": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917406681
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917510940
+      }
+    ],
+    "6. Frontend formatter and Beds list": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917512131
+      }
+    ],
+    "6.5 Write render tests for the Beds list": [
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917513276
+      },
+      {
+        "executionId": "a12314d9-41fa-441f-bf59-9f08744842a0",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795917546628
+      }
+    ]
+  }
+}

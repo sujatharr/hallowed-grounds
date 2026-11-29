@@ -16,6 +16,15 @@ export function isEnclosureType(t: StructureType): t is EnclosureType {
   return (ENCLOSURE_TYPES as readonly string[]).includes(t);
 }
 
+/**
+ * True when a structure of this type casts a shadow. Enclosures only filter
+ * light (see `TRANSMISSION`), so they do not cast shade. The 3D view must use
+ * this predicate so it agrees with the sun simulation.
+ */
+export function castsShade(t: StructureType): boolean {
+  return !isEnclosureType(t);
+}
+
 export interface Bed {
   id: string;
   name: string;

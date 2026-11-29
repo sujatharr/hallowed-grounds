@@ -1,8 +1,8 @@
 import type { Context } from 'hono';
-import { runAgentLoop } from '../agent/loop.js';
+import { guardReply, runAgentLoop } from '../agent/loop.js';
 import { buildSystemPrompt, type PromptDesign } from '../claude/systemPrompt.js';
 import { ClaudeClientError, type ClaudeClientPort, type ClaudeToolDef } from '../claude/types.js';
-import { log } from '../log.js';
+import { log, logInfo } from '../log.js';
 import { isDesignNotFound } from '../mcp/designNotFound.js';
 import type { McpCallResult, McpClientPort } from '../mcp/types.js';
 import { toErrorBody } from '../server.js';
@@ -115,5 +115,12 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
     design = null;
   }
 
-  return c.json({ reply: loopResult.finalText, toolCalls: loopResult.toolCalls, design }, 200);
+  logInfo('chat turn', {
+    stop_reason: loopResult.stopReason ?? 'unknown',
+    rounds: loopResult.rounds,
+    tool_calls: loopResult.toolCalls.length,
+  });
+
+  const reply = guardReply(loopResult.finalText, loopResult.toolCalls);
+  return c.json({ reply, toolCalls: loopResult.toolCalls, design }, 200);
 }

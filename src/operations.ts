@@ -206,6 +206,8 @@ export function addStructure(
 
   for (const b of design.beds) {
     if (!sharesInterior(input.polygon, b.polygon)) continue;
+    // Paths may touch or overlap beds.
+    if (input.type === 'path') continue;
     if (!newIsEnclosure) {
       return { ok: false, kind: 'bed_overlap', message: structureBedOverlapWarning(b.name) };
     }
@@ -227,7 +229,8 @@ export function addStructure(
       else if (s.type !== 'path') message = enclosureObstacleOverlapWarning(s.name);
     } else if (existingIsEnclosure) {
       if (input.type !== 'path') message = structureEnclosureOverlapWarning(s.name);
-    } else {
+    } else if (input.type !== 'path') {
+      // Paths may touch or overlap the house and other obstacles.
       message = structureObstacleOverlapWarning(s.name);
     }
     if (message !== undefined) return { ok: false, kind: 'structure_overlap', message };

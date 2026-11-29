@@ -4,11 +4,12 @@ import { SUN_BANDS } from './plants/sunBand.js';
 import type { PlantCatalogue } from './plants/types.js';
 import type { Location } from './sun/location.js';
 import { locationForPostcode } from './sun/location.js';
-import { bedSunHours } from './sun/sunHours.js';
+import { bedSunDetail, TRANSMISSION } from './sun/sunHours.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
 import { winterShadowsFor } from './sun/winterShadows.js';
 import type { StructureShadow } from './sun/winterShadows.js';
-import type { Design } from './types.js';
+import { isEnclosureType } from './types.js';
+import type { Design, EnclosureType } from './types.js';
 
 export interface BedCheck {
   id: string;
@@ -16,6 +17,12 @@ export interface BedCheck {
   summerHours: number;
   winterHours: number;
   enclosureId?: string;
+  /** Open_Sky_Fields: set only when enclosureId refers to an enclosure in the design. */
+  openSkySummerHours?: number;
+  openSkyWinterHours?: number;
+  enclosureType?: EnclosureType;
+  /** 0..1, from TRANSMISSION. */
+  transmission?: number;
 }
 
 export const WARNING_KINDS = ['scorch', 'sulk', 'crowding', 'pet_toxic', 'pet_unlisted', 'possum'] as const;
@@ -76,13 +83,25 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
   const [summerDate, , winterDate] = defaultAnalysisDates(year);
 
   const beds: BedCheck[] = design.beds.map((bed) => {
+    const summer = bedSunDetail(bed.polygon, bed.enclosureId, design, summerDate!);
+    const winter = bedSunDetail(bed.polygon, bed.enclosureId, design, winterDate!);
     const check: BedCheck = {
       id: bed.id,
       name: bed.name,
-      summerHours: bedSunHours(bed.polygon, bed.enclosureId, design, summerDate!),
-      winterHours: bedSunHours(bed.polygon, bed.enclosureId, design, winterDate!),
+      summerHours: summer.hours,
+      winterHours: winter.hours,
     };
     if (bed.enclosureId !== undefined) check.enclosureId = bed.enclosureId;
+    const enclosure =
+      bed.enclosureId === undefined
+        ? undefined
+        : design.structures.find((s) => s.id === bed.enclosureId && isEnclosureType(s.type));
+    if (enclosure && isEnclosureType(enclosure.type)) {
+      check.openSkySummerHours = summer.openSkyHours;
+      check.openSkyWinterHours = winter.openSkyHours;
+      check.enclosureType = enclosure.type;
+      check.transmission = TRANSMISSION[enclosure.type];
+    }
     return check;
   });
   const bedById = new Map(beds.map((b, i) => [b.id, { check: b, bed: design.beds[i]! }]));

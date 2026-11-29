@@ -47,6 +47,27 @@ describe('ChatPanel', () => {
     expect(ids[1][1]).toContain('hi there');
   });
 
+  // Bug condition exploration (empty-chat-reply, Bug 2). Must fail on unfixed code.
+  // **Validates: Requirements 1.5, 2.5**
+  it('never renders an empty assistant bubble for a blank reply; shows fallback text plus steps', async () => {
+    const resolve = deferNextCall();
+    const { container } = render(<ChatPanel designId="a" onDesignUpdated={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'add a path' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await act(async () =>
+      resolve({
+        reply: '',
+        toolCalls: [{ name: 'add_structure', arguments: {}, status: 'ok' }],
+        design: null,
+      }),
+    );
+    const bubble = screen.getByTestId('message-assistant');
+    const text = bubble.querySelector('.chat-panel__text');
+    expect(text?.textContent?.trim().length ?? 0).toBeGreaterThan(0);
+    expect(within(bubble).queryAllByRole('button', { name: /steps?/ }).length).toBeGreaterThan(0);
+    expect(container).toBeTruthy();
+  });
+
   describe('tool steps (Requirement 28)', () => {
     const ok = (name: string): ToolCallRecord => ({ name, arguments: {}, status: 'ok' });
     const bad = (name: string): ToolCallRecord => ({ name, arguments: {}, status: 'error' });

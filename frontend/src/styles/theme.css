@@ -189,8 +189,14 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
   --plan-margin: 24px;
-  /* Fixed height of the plants row (wide layout), so its content never resizes the plan. */
-  --plants-panel-height: 40vh;
+  /* Legend box inside the plan panel. The width leaves room for the selection panel (max 40%) at the bottom left. */
+  --legend-max-width: 40%;
+  --legend-max-height: 40%;
+  /* Height of the top row (plan and chat side by side, wide layout). */
+  --top-row-height: max(60vh, 480px);
+  /* Panel heights when the layout is stacked in one column (under 800px). */
+  --stacked-plan-height: max(50vh, 20rem);
+  --stacked-chat-height: max(60vh, 24rem);
   --radius: 6px;
   --border-width: 1px;
   --stroke-width-plan: 2;

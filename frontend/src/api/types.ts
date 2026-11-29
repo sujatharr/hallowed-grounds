@@ -1,7 +1,7 @@
 // Mirrors the Backend wire types. Keep in sync by hand with:
 //   - src/types.ts (repo root): Design (incl. hasPets), DesignSummary, Bed, Structure, PlantPlacement
 //   - backend/src/agent/types.ts: ToolCallRecord
-//   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck, Warning (incl. detail), WarningKind (incl. pet_unlisted)
+//   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck (incl. open-sky fields: openSkySummerHours, openSkyWinterHours, enclosureType, transmission), Warning (incl. detail), WarningKind (incl. pet_unlisted)
 //   - src/sun/location.ts: Location
 // Do not import from those files.
 
@@ -19,6 +19,8 @@ export type StructureType =
   | 'netted_enclosure'
   | 'shade_house'
   | 'glasshouse';
+
+export type EnclosureType = 'netted_enclosure' | 'shade_house' | 'glasshouse';
 
 export interface Bed {
   id: string;
@@ -92,6 +94,12 @@ export interface BedCheck {
   summerHours: number;
   winterHours: number;
   enclosureId?: string;
+  /** Open-sky fields: present together only for a bed inside a resolved enclosure. */
+  openSkySummerHours?: number;
+  openSkyWinterHours?: number;
+  enclosureType?: EnclosureType;
+  /** Fraction of light the enclosure lets through, 0..1. */
+  transmission?: number;
 }
 
 /** The only definition of the Warning_Kind list in the frontend. */

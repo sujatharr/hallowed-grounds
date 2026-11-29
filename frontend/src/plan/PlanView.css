@@ -131,15 +131,28 @@
   position: absolute;
   right: var(--space-2);
   bottom: var(--space-2);
-  max-width: 40%;
-  max-height: 40%;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  max-width: var(--legend-max-width);
+  max-height: var(--legend-max-height);
+  overflow: hidden;
   padding: var(--space-2);
   background: var(--color-panel);
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius);
   font-size: var(--font-size-xs);
   color: var(--color-text);
+}
+.plan-view__legend-summary {
+  flex: none;
+  cursor: pointer;
+  font-weight: var(--font-weight-bold);
+}
+.plan-view__legend-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-top: var(--space-2);
 }
 .plan-view__legend-item { display: flex; align-items: center; gap: var(--space-2); }
 /* Swatches are small SVGs whose shapes carry the same classes as the Plan_View, so fill, stroke and mesh match. */

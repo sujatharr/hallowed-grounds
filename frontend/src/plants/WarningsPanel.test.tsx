@@ -67,6 +67,41 @@ describe('WarningsPanel', () => {
     });
   });
 
+  describe('Beds list sun text', () => {
+    const withBed = (bed: Record<string, unknown>) =>
+      ({ ...result, beds: [{ id: 'b1', name: 'Sunny Bed', ...bed }], warnings: [] }) as unknown as CheckResult;
+    const renderBed = (bed: Record<string, unknown>) =>
+      render(<WarningsPanel result={withBed(bed)} loading={false} error={null} onRetry={() => {}} />);
+
+    it('shows open-sky text with reason and percentage for an enclosed bed', () => {
+      renderBed({
+        summerHours: 12.6,
+        winterHours: 6.5,
+        openSkySummerHours: 14,
+        openSkyWinterHours: 7.3,
+        enclosureType: 'netted_enclosure',
+        transmission: 0.9,
+      });
+      expect(
+        screen.getByText(
+          'Summer 12.6 h (14.0 h open sky; netting lets through 90%), Winter 6.5 h (7.3 h open sky; netting lets through 90%)',
+        ),
+      ).toBeTruthy();
+    });
+
+    it('shows the plain text for an open bed', () => {
+      renderBed({ summerHours: 8.26, winterHours: 3 });
+      expect(screen.getByText('Summer 8.3 h, Winter 3.0 h')).toBeTruthy();
+      expect(document.body.textContent).not.toContain('open sky');
+    });
+
+    it('shows the plain text for an enclosed bed with the fields missing', () => {
+      renderBed({ summerHours: 12.6, winterHours: 6.5, enclosureType: 'glasshouse' });
+      expect(screen.getByText('Summer 12.6 h, Winter 6.5 h')).toBeTruthy();
+      expect(document.body.textContent).not.toContain('open sky');
+    });
+  });
+
   it('shows an empty message when there are no warnings', () => {
     render(
       <WarningsPanel result={{ ...result, warnings: [] }} loading={false} error={null} onRetry={() => {}} />,

@@ -9,7 +9,10 @@ describe('agent loop text-only responses', () => {
   it('Feature: groundskeeper-backend, Property 9: text-only response ends loop with concatenated text', async () => {
     await fc.assert(
       fc.asyncProperty(
-        fc.array(fc.string(), { minLength: 0, maxLength: 6 }),
+        // Non-blank joined text only: blank replies are replaced by a fallback (empty-chat-reply fix).
+        fc
+          .array(fc.string(), { minLength: 1, maxLength: 6 })
+          .filter((texts) => texts.join('').trim().length > 0),
         fc.integer({ min: 1, max: 10 }),
         async (texts, roundLimit) => {
           const claude = new FakeClaudeClient([response(...texts.map(textBlock))]);

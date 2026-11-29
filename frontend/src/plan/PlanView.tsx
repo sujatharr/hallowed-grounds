@@ -947,7 +947,9 @@ export function PlanView({
         </div>
       )}
       {content && (legendTypes.length > 0 || hasProtected || effectEntries.length > 0 || showShadowLegend) && (
-        <div className="plan-view__legend">
+        <details className="plan-view__legend" open>
+          <summary className="plan-view__legend-summary">Legend</summary>
+          <div className="plan-view__legend-body">
           {legendTypes.map((key) => (
             <div key={key} className="plan-view__legend-item">
               {/* The swatch reuses the Plan_View classes and the same mesh pattern, so both change together. */}
@@ -995,7 +997,8 @@ export function PlanView({
               <span>{entry.text}</span>
             </div>
           ))}
-        </div>
+          </div>
+        </details>
       )}
       {!content && (
         <div className="plan-view__message" role="status">

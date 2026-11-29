@@ -1,7 +1,7 @@
 // Chat panel: conversation list, thinking indicator, tool steps, error, and input.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { Design } from '../api/types';
-import { isBlank } from './conversation';
+import { EMPTY_REPLY_FALLBACK, isBlank } from './conversation';
 import { ToolStepsSummary } from './ToolStepsSummary';
 import { useChat } from './useChat';
 import './ChatPanel.css';
@@ -60,7 +60,7 @@ export function ChatPanel({ designId, onDesignUpdated, onCounterChange }: ChatPa
             data-testid={`message-${m.role}`}
           >
             <span className="chat-panel__role">{m.role === 'user' ? 'You' : 'Groundskeeper'}</span>
-            <p className="chat-panel__text">{m.content}</p>
+            <p className="chat-panel__text">{m.role === 'assistant' && isBlank(m.content) ? EMPTY_REPLY_FALLBACK : m.content}</p>
             {m.toolCalls && m.toolCalls.length > 0 && <ToolStepsSummary steps={m.toolCalls} />}
           </div>
         ))}

@@ -17,3 +17,18 @@ export function log(...args: unknown[]): void {
     // swallow
   }
 }
+
+/**
+ * Writes one INFO line to stderr as `key=value` pairs. Accepts only primitive
+ * fields so message text or keys cannot be passed by accident. Write failures are swallowed.
+ */
+export function logInfo(event: string, fields: Record<string, string | number | boolean | null | undefined> = {}): void {
+  try {
+    const parts = Object.entries(fields)
+      .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null)
+      .map(([k, v]) => `${k}=${String(v)}`);
+    process.stderr.write(`[groundskeeper-backend] INFO ${[event, ...parts].join(' ')}\n`);
+  } catch {
+    // swallow
+  }
+}

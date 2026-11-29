@@ -52,7 +52,7 @@ describe('conversation properties', () => {
   it('Feature: hallowed-grounds-web-app, Property 7: Receiving a reply always appends exactly one assistant message', () => {
     // **Validates: Requirements 7.2**
     fc.assert(
-      fc.property(stateArb, fc.string(), (state, content) => {
+      fc.property(stateArb, fc.string().filter((s) => s.trim().length > 0), (state, content) => {
         const next = conversationReducer(state, { type: 'receive_reply', content });
         expect(next.messages).toHaveLength(state.messages.length + 1);
         expect(next.messages.slice(0, -1)).toEqual(state.messages);

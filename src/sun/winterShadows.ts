@@ -1,5 +1,5 @@
 import { resolveHeight } from '../structureHeight.js';
-import { isEnclosureType } from '../types.js';
+import { castsShade } from '../types.js';
 import type { Design, Point } from '../types.js';
 import { locationForPostcode } from './location.js';
 import { shadowPolygon } from './shadow.js';
@@ -26,7 +26,7 @@ export function winterShadowsFor(design: Design, year: number = new Date().getFu
   }
 
   return design.structures
-    .filter((s) => !isEnclosureType(s.type))
+    .filter((s) => castsShade(s.type))
     .map((s) => ({
       structureId: s.id,
       polygon: best ? shadowPolygon(s.polygon, resolveHeight(s), best, design.northAngle) : [],

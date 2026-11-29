@@ -108,7 +108,7 @@ describe('addStructure placement rule property tests', () => {
   it('// Feature: yard-structures-and-enclosures, Property 8: Obstacle–Bed interior overlap is always rejected', () => {
     // **Validates: Requirements 3.3**
     fc.assert(
-      fc.property(existingArb, overlapArb, nameArb, obstacleArb, (e, o, bedName, type) => {
+      fc.property(existingArb, overlapArb, nameArb, nonPathObstacleArb, (e, o, bedName, type) => {
         const d = baseDesign({ beds: [bedAt(bedName, existingRect(e))] });
         const r = addStructure(d, { name: 'cand', type, polygon: overlapRect(e, o) }, NEW_ID);
         expect(r.ok).toBe(false);
@@ -123,7 +123,7 @@ describe('addStructure placement rule property tests', () => {
   it('// Feature: yard-structures-and-enclosures, Property 9: Obstacle–Obstacle interior overlap is always rejected', () => {
     // **Validates: Requirements 3.4**
     fc.assert(
-      fc.property(existingArb, overlapArb, nameArb, obstacleArb, obstacleArb, (e, o, sName, existingType, type) => {
+      fc.property(existingArb, overlapArb, nameArb, obstacleArb, nonPathObstacleArb, (e, o, sName, existingType, type) => {
         const d = baseDesign({ structures: [structAt(sName, existingType, existingRect(e))] });
         const r = addStructure(d, { name: 'cand', type, polygon: overlapRect(e, o) }, NEW_ID);
         expect(r.ok).toBe(false);
@@ -308,7 +308,7 @@ describe('addStructure placement rule property tests', () => {
         fc.boolean(),
         fc.boolean(),
         fc.boolean(),
-        obstacleArb,
+        nonPathObstacleArb,
         fc.integer({ min: 0, max: 1 }),
         (outside, dup, bedOverlap, structOverlap, type, jitter) => {
           fc.pre([outside, dup, bedOverlap, structOverlap].filter(Boolean).length >= 2);

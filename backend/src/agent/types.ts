@@ -24,4 +24,8 @@ export interface AgentLoopParams {
 export interface AgentLoopResult {
   finalText: string;
   toolCalls: ToolCallRecord[];
+  /** The model's stop reason, or "round_limit" when the loop gave up. */
+  stopReason?: string;
+  /** Number of model calls made. */
+  rounds: number;
 }

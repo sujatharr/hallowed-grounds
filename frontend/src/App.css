@@ -29,28 +29,36 @@ body {
   border-radius: var(--radius);
 }
 
+/* The plan panel contains its overlays (Legend, compass, scale bar). */
 .app-layout__plan {
-  min-height: 20rem;
+  position: relative;
+  overflow: hidden;
+  height: var(--stacked-plan-height);
 }
 
 .app-layout__chat {
-  min-height: 20rem;
   display: flex;
   flex-direction: column;
+  height: var(--stacked-chat-height);
 }
 
 @media (min-width: 800px) {
   .app-layout {
     display: grid;
-    grid-template-columns: 60% 1fr;
-    /* The plants row has a fixed height. As an implicit auto row it grew with the
-       Warnings and Shopping list content and shrank the plan, which zoomed the plan out. */
-    grid-template-rows: auto minmax(0, 1fr) var(--plants-panel-height);
-    height: 100vh;
+    grid-template-columns: 2fr 1fr;
+    /* Header, then the plan and chat row at a fixed theme height, then the plants row
+       at its natural height. The page scrolls when the content is taller than the window. */
+    grid-template-rows: auto var(--top-row-height) auto;
   }
 
   .app-layout__header {
     grid-column: 1 / -1;
+  }
+
+  .app-layout__plan,
+  .app-layout__chat {
+    height: auto;
+    min-height: 0;
   }
 }
 
@@ -65,9 +73,7 @@ body {
   .app-layout__plants {
     grid-column: 1 / -1;
     flex-direction: row;
-    align-items: flex-start;
-    min-height: 0;
-    overflow-y: auto;
+    align-items: stretch;
   }
 
   .app-layout__plants > * {

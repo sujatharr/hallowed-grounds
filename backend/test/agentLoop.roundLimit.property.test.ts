@@ -42,7 +42,7 @@ describe('Feature: groundskeeper-backend, Property 11: The Round_Limit stops the
         });
 
         expect(claude.calls.length).toBe(8);
-        expect(result.finalText).toBe(roundLimitMessage(8));
+        expect(result.finalText).toBe(roundLimitMessage(result.toolCalls));
         // Tool calls executed (Rounds 1-7; the 8th Round's requests are not run).
         const executed = rounds.slice(0, 7).flat();
         expect(result.toolCalls.map((c) => c.name)).toEqual(executed.map((u) => u.name));

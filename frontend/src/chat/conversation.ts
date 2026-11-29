@@ -19,14 +19,34 @@ export type ConversationAction =
 
 export const initialConversation: ConversationState = { messages: [], counter: 0 };
 
-/** Strips the Frontend-only fields so only `role` and `content` go on the wire. */
-export function toWireMessages(messages: ConversationMessage[]): ChatMessage[] {
-  return messages.map((m) => ({ role: m.role, content: m.content }));
-}
+/** Shown in place of an assistant reply that came back empty. */
+export const EMPTY_REPLY_FALLBACK =
+  'I did not have anything to say for that one. Try asking again, or ask for one thing at a time.';
+
+/** Longest message content the backend accepts. */
+const MAX_CONTENT_LENGTH = 20000;
 
 /** True for the empty string and for whitespace-only input. */
 export function isBlank(input: string): boolean {
   return input.trim().length === 0;
+}
+
+/**
+ * Strips the Frontend-only fields so only `role` and `content` go on the wire.
+ * Blank user messages are dropped, blank assistant content becomes the fallback,
+ * and content is clamped to 20000 characters.
+ */
+export function toWireMessages(messages: ConversationMessage[]): ChatMessage[] {
+  const wire: ChatMessage[] = [];
+  for (const m of messages) {
+    let content = m.content;
+    if (isBlank(content)) {
+      if (m.role === 'user') continue;
+      content = EMPTY_REPLY_FALLBACK;
+    }
+    wire.push({ role: m.role, content: content.slice(0, MAX_CONTENT_LENGTH) });
+  }
+  return wire;
 }
 
 /** True when a response tag captured at send time still matches the current counter. */
@@ -45,16 +65,18 @@ export function conversationReducer(
         ...state,
         messages: [...state.messages, { role: 'user', content: action.content }],
       };
-    case 'receive_reply':
+    case 'receive_reply': {
+      const content = isBlank(action.content) ? EMPTY_REPLY_FALLBACK : action.content;
       return {
         ...state,
         messages: [
           ...state.messages,
           action.toolCalls === undefined
-            ? { role: 'assistant', content: action.content }
-            : { role: 'assistant', content: action.content, toolCalls: action.toolCalls },
+            ? { role: 'assistant', content }
+            : { role: 'assistant', content, toolCalls: action.toolCalls },
         ],
       };
+    }
     case 'reset':
       return { messages: [], counter: state.counter + 1 };
   }

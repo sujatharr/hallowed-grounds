@@ -9,7 +9,7 @@ import {
   type ClaudeToolDef,
 } from './types.js';
 
-export const MAX_TOKENS = 1024;
+export const MAX_TOKENS = 4096;
 export const CLAUDE_TIMEOUT_MS = 60_000;
 
 /** Minimal slice of the SDK used here, so tests can inject a fake. */
@@ -18,7 +18,7 @@ export interface AnthropicLike {
     create(
       body: Record<string, unknown>,
       options?: { timeout?: number },
-    ): Promise<{ content: unknown[] }>;
+    ): Promise<{ content: unknown[]; stop_reason?: string | null }>;
   };
 }
 
@@ -48,7 +48,7 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
     messages: ClaudeMessage[];
     tools: ClaudeToolDef[];
   }): Promise<ClaudeResponse> {
-    let res: { content: unknown[] };
+    let res: { content: unknown[]; stop_reason?: string | null };
     try {
       res = await this.sdk.messages.create(
         {
@@ -67,7 +67,9 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
       const detail = typeof status === 'number' ? ` (status ${status})` : '';
       throw new ClaudeClientError(`Claude request failed: ${name}${detail}`);
     }
-    return { content: mapContent(res.content) };
+    const out: ClaudeResponse = { content: mapContent(res.content) };
+    if (typeof res.stop_reason === 'string') out.stopReason = res.stop_reason;
+    return out;
   }
 }
 

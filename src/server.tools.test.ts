@@ -340,6 +340,8 @@ describe('rejected placements', () => {
       'netted_enclosure', 'shade_house', 'glasshouse',
     ];
     const typeArb = fc.constantFrom(...allTypes);
+    // Paths may touch or overlap beds and obstacles (empty-chat-reply Bug 3).
+    const nonPathTypeArb = fc.constantFrom(...allTypes.filter((t) => t !== 'path'));
     const sizeArb = fc.double({ min: 0.5, max: 3, noNaN: true });
     const rect = (x: number, y: number, w: number, h: number) => [
       [x, y], [x + w, y], [x + w, y + h], [x, y + h],
@@ -353,9 +355,9 @@ describe('rejected placements', () => {
       // Duplicate name of the seeded "Shed", in free space.
       fc.tuple(typeArb, sizeArb).map(([type, s]) => ({ type, name: 'Shed', polygon: rect(15, 1, s, s) })),
       // Partly over the seeded bed (1..3): never fully covers it, so every type is rejected.
-      fc.tuple(typeArb, sizeArb).map(([type, s]) => ({ type, name: 'OverBed', polygon: rect(1.5, 1.5, s, s) })),
+      fc.tuple(nonPathTypeArb, sizeArb).map(([type, s]) => ({ type, name: 'OverBed', polygon: rect(1.5, 1.5, s, s) })),
       // Overlapping the seeded shed (10..14).
-      fc.tuple(typeArb, sizeArb).map(([type, s]) => ({ type, name: 'OverShed', polygon: rect(11, 11, s, s) })),
+      fc.tuple(nonPathTypeArb, sizeArb).map(([type, s]) => ({ type, name: 'OverShed', polygon: rect(11, 11, s, s) })),
       // Invalid height.
       fc.tuple(typeArb, fc.constantFrom(-1, 31, 'tall', null)).map(([type, height]) => ({
         type, name: 'Tall', polygon: rect(15, 1, 2, 2), height,

@@ -3,6 +3,7 @@ import type { CheckResult } from '../api/types';
 import { SkullMark } from './SkullMark';
 import { warningToEffect } from './warningToEffect';
 import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from './effectInfo';
+import { bedSunText } from './bedSunText';
 import './WarningsPanel.css';
 
 export interface WarningsPanelProps {
@@ -44,9 +45,7 @@ export function WarningsPanel({ result, loading, error, onRetry }: WarningsPanel
               {result.beds.map((bed) => (
                 <li key={bed.id} className="warnings-panel__bed">
                   <span className="warnings-panel__bed-name">{bed.name}</span>
-                  <span>
-                    Summer {bed.summerHours.toFixed(1)} h, Winter {bed.winterHours.toFixed(1)} h
-                  </span>
+                  <span>{bedSunText(bed)}</span>
                 </li>
               ))}
             </ul>

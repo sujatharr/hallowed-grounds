@@ -1,0 +1,183 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests (all four bugs, BEFORE any fix)": {
+      "status": "unexpected_pass",
+      "failingExample": "Bugs 1, 2, 3 failed as expected (e.g. reply: \"\" on blank text; toWireMessages counterexample [{\"role\":\"user\",\"content\":\"\"}]; path rect(5,5,13,13) rejected with 'Structure overlaps bed \"Bed\"'). Bug 4 test PASSED unexpectedly: place_plant for every catalogue plant validates against its output schema and saves once.",
+      "lastRunTimestamp": 1795914024222
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests (all four bugs, BEFORE any fix)": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913617798
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913623587
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914078366
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913617952
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914078653
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914200355
+      }
+    ],
+    "3.1 Backend: stop reason, logging and token cap": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618103
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914206533
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914302438
+      }
+    ],
+    "3.2 Backend: loop and chat route replies": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618182
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914307332
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914395770
+      }
+    ],
+    "3.3 Frontend: never store, render or send a blank message": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618269
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914401105
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914549241
+      }
+    ],
+    "3.4 MCP: allow paths to touch or overlap beds and the house": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618351
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914554908
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914815676
+      }
+    ],
+    "3.5 MCP: fix the place_plant output mismatch": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618450
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914815991
+      }
+    ],
+    "3.6 Verify bug condition exploration tests now pass": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618535
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914821408
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914859579
+      }
+    ],
+    "3.7 Verify preservation tests still pass": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618703
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795914860279
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915009874
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795913618886
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915010481
+      },
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915016805
+      }
+    ],
+    "3. Fix for empty chat reply, broken history, path validation and place_plant output": [
+      {
+        "executionId": "66608a58-4510-4936-a046-57952591ebad",
+        "chatSessionId": "sess_8324c574-9475-44dc-9252-3d2b4074708c",
+        "timestamp": 1795915010073
+      }
+    ]
+  }
+}

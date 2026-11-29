@@ -96,8 +96,9 @@ describe('runAgentLoop', () => {
 
     expect(claude.calls).toHaveLength(8);
     expect(mcp.calls).toHaveLength(7);
-    expect(result.finalText).toBe(roundLimitMessage(8));
-    expect(result.finalText).toContain('Round_Limit');
+    expect(result.finalText).toBe(roundLimitMessage(result.toolCalls));
+    expect(result.finalText).toContain("I ran out of steps before finishing — here's what I did so far:");
+    expect(result.finalText).not.toContain('Round_Limit');
     expect(result.toolCalls).toHaveLength(7);
   });
 
