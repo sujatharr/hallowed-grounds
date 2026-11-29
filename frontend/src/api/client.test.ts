@@ -42,11 +42,19 @@ describe('Api_Client error handling', () => {
     expect(e.message).toBe(DEFAULT_MESSAGES.bad_request);
   });
 
-  it('404 maps to not_found with text', async () => {
-    mockFetch(() => jsonResponse(404, { error: 'no such design' }));
+  it('404 maps to not_found with a plain message and no backend text', async () => {
+    mockFetch(() => jsonResponse(404, { error: 'Design not found: abc-123' }));
     const e = await catchError(getDesigns());
     expect(e.info.kind).toBe('not_found');
-    expect(e.message).toContain('no such design');
+    expect(e.message).toBe(DEFAULT_MESSAGES.not_found);
+    expect(e.message).not.toContain('abc-123');
+  });
+
+  it('404 for an item gives the item wording', async () => {
+    mockFetch(() => jsonResponse(404, { error: 'Item not found: bed-1' }));
+    const e = await catchError(getDesigns());
+    expect(e.message).toContain('item could not be found');
+    expect(e.message).not.toContain('bed-1');
   });
 
   it('502 maps to bad_gateway', async () => {

@@ -23,7 +23,8 @@ describe('WarningsPanel', () => {
     expect(screen.getByText('Summer 8.3 h, Winter 3.0 h')).toBeTruthy();
     const items = screen.getAllByRole('listitem');
     const warning = items.find((li) => li.textContent?.includes('Too much heat.'))!;
-    expect(warning.textContent).toBe('Lavender in Sunny Bed: Too much heat.');
+    expect(warning.textContent).toBe('Lavender in Sunny Bed: Too much heat. ↘wilt');
+    expect(warning.querySelector('[data-effect="wilt"]')).toBeTruthy();
     expect(screen.getByText(/approximate and based on the state capital/)).toBeTruthy();
   });
 

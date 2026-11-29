@@ -1,77 +1,137 @@
 /* Theme_File: the only place colours, fonts and spacing are defined.
-   Everything else uses var(--name). */
+   Everything else uses var(--name).
+
+   Night palette. Text and label colours are chosen for at least 4.5:1 contrast
+   against the background they sit on (Requirement 1.5). Pairings checked:
+   text / muted text / error / link / heading on panel, warnings and shopping
+   backgrounds; accent text on accent; plan labels on beds, structures and plants. */
 :root {
+  color-scheme: dark;
+
   /* Page and text colours */
-  --color-bg: #f4f1ea;
-  --color-panel: #ffffff;
-  --color-border: #cfc8b8;
-  --color-text: #24291f;
-  --color-text-muted: #5c6150;
-  --color-accent: #3d6b3a;
-  --color-accent-text: #ffffff;
-  --color-error: #a12622;
-  --color-error-bg: #fbeceb;
-  --color-focus: #1f5fbf;
+  --color-bg: #0e121a;
+  --color-panel: #1b2130;
+  --color-border: #3a4358;
+  --color-text: #e6e9ef;
+  --color-text-muted: #a9b0c0;
+  --color-accent: #5f9e5a;
+  --color-accent-text: #0b140b;
+  --color-error: #ff8a80;
+  --color-error-bg: #3a1a1e;
+  --color-focus: #7db3ff;
 
   /* Chat bubbles */
-  --color-bubble-user: #dfeadb;
-  --color-bubble-assistant: #ece8dd;
+  --color-bubble-user: #26402e;
+  --color-bubble-assistant: #262d3f;
+
+  /* Chat tool step summary */
+  --color-chat-steps-ok: var(--color-text);
+  --color-chat-steps-failed: var(--color-error);
 
   /* Plan view */
   --surface-mulch: #7a5a3a;
-  --surface-gravel: #a9a59b;
-  --color-lawn: #b9d9a0;
-  --color-lot-outline: #3b3b34;
-  --color-scale-bar: #24291f;
-  --color-compass: #8a1f1f;
+  --surface-gravel: #6f6c64;
+  --color-lawn: #1f3a26;
+  --color-lot-outline: #9aa89a;
+  --color-scale-bar: #e6e9ef;
+  --color-compass: #ff7a70;
   --color-plan-label: #ffffff;
 
-  /* Structures (plan view) */
+  /* Fog behind the lot. Kept faint so labels, scale bar and compass stay above 4.5:1
+     (the lightest fog result over --color-panel is about #2f374a; --color-scale-bar on it is above 10:1,
+     --color-compass above 5:1). */
+  --color-fog: #aab6cc;
+  --fog-opacity: 0.14;
+  --fog-drift-distance: 48px;
+  --fog-drift-duration: 28s;
+  /* Reveal of a new warning Effect; at most 1s (Requirement 25.2). */
+  --reveal-duration: 0.8s;
+
+  /* Structures (plan view). Light labels sit on these, so each fill stays dark enough. */
   --color-structure-house: #5b4a52;
-  --color-structure-path: #8d8576;
-  --color-structure-fence: #3b3226;
+  --color-structure-path: #6b6558;
+  --color-structure-fence: #b8a888;
   --color-structure-water-tank: #3f5f73;
   --color-structure-compost-bin: #4a3a22;
   --color-structure-shed: #6b5238;
-  --color-structure-patio: #b3a48a;
+  --color-structure-patio: #75684f;
   --color-structure-seating: #7b4a3a;
   --color-structure-fallback: #6e6a60;
 
   /* Enclosures and protected-bed markers */
-  --color-enclosure-mesh: #4b3b63;
-  --color-enclosure-outline: #35284a;
+  --color-enclosure-mesh: #b9a3e0;
+  --color-enclosure-outline: #8f7bb8;
   --enclosure-opacity: 0.45;
   --color-protected-marker: #d9c27a;
-  --color-protected-marker-outline: #3b3b34;
+  --color-protected-marker-outline: #1b2130;
 
   /* Plant circles (plan view) */
   --color-plant-fill: #4f7a45;
-  --color-plant-stroke: #243a21;
+  --color-plant-stroke: #a8d49a;
   --plant-opacity: 0.7;
   --plant-stroke-width: 1.5;
   --color-plant-label: #ffffff;
 
   /* Warning mark (plant circles with warnings) */
-  --color-warning-mark: #c9a227;
-  --color-warning-mark-stroke: #4a1512;
-  --color-plant-warning-stroke: #a12622;
+  --color-warning-mark: #e0b83a;
+  --color-warning-mark-stroke: #2a0b09;
+  --color-plant-warning-stroke: #ff8a80;
   --warning-mark-size: 14px;
 
+  /* Effects on plants: wilt (brown), ghost (translucent), eyes glyph */
+  --color-plant-wilt-fill: #7a4f2a;
+  --color-plant-wilt-stroke: #d9a56b;
+  --plant-wilt-stroke-dasharray: 1 3;
+  --plant-wilt-stroke-width: 2.5;
+  --color-plant-ghost-fill: #9fb0c4;
+  --color-plant-ghost-stroke: #c7d3e2;
+  --plant-ghost-opacity: 0.35;
+  --plant-ghost-stroke-dasharray: 6 3;
+  --color-effect-glyph: #e6e9ef;
+  --color-effect-eyes: #f2d36b;
+  /* Legend glyphs sit on the panel, not on the lawn, so they get their own tokens. */
+  --color-legend-glyph: var(--color-effect-glyph);
+  --color-legend-glyph-eyes: var(--color-effect-eyes);
+
+  /* Winter Shadow_Layer and Season_Toggle */
+  --color-winter-shadow: #05070c;
+  --winter-shadow-opacity: 0.55;
+  --color-season-toggle-bg: #1b2130;
+  --color-season-toggle-text: #e6e9ef;
+  --color-season-toggle-active-bg: #5f9e5a;
+  --color-season-toggle-active-text: #0e121a;
+  --color-season-unavailable: #a9b0c0;
+  --color-effect-eyes-outline: #14110a;
+
+  /* Day/Night toggle */
+  --color-theme-toggle-bg: var(--color-panel);
+  --color-theme-toggle-text: var(--color-text);
+  --color-theme-toggle-border: var(--color-border);
+
+  /* Selection: a thick dashed outline, so it does not rely on colour alone */
+  --color-selection-outline: #f2d36b;
+  --selection-stroke-width: 3;
+  --selection-dasharray: 8 3;
+
+  /* Effect glyph and name on Warnings panel rows */
+  --color-warnings-effect: #ffb4a8;
+  --warnings-effect-gap: var(--space-1);
+
   /* Warnings panel */
-  --color-warnings-bg: #f1ebe3;
-  --color-warnings-border: #b9a58f;
-  --color-warnings-heading: #4a1512;
-  --color-warnings-text: #24291f;
-  --color-warnings-muted: #5c6150;
-  --color-warnings-item-bg: #fbeceb;
-  --color-warnings-item-border: #a12622;
-  --font-warnings-heading: var(--font-body);
+  --color-warnings-bg: #241a1f;
+  --color-warnings-border: #5a3a40;
+  --color-warnings-heading: #ffb4a8;
+  --color-warnings-text: #e6e9ef;
+  --color-warnings-muted: #b9aeb2;
+  --color-warnings-item-bg: #3a1a1e;
+  --color-warnings-item-border: #ff8a80;
+  --font-warnings-heading: var(--font-heading);
   --font-warnings-body: var(--font-body);
   --font-warnings-note-size: var(--font-size-xs);
   --warnings-padding: var(--space-4);
   --warnings-gap: var(--space-2);
   --warnings-item-padding: var(--space-2);
-  --color-warnings-detail: #4a1512;
+  --color-warnings-detail: #ffb4a8;
   --font-warnings-detail-size: var(--font-size-sm);
   --warnings-detail-gap: var(--space-1);
 
@@ -82,30 +142,32 @@
   --skull-size-panel: 16px;
 
   /* Pets checkbox */
-  --color-pets-accent: #3d6b3a;
-  --color-pets-border: #b9a58f;
-  --color-pets-label: #24291f;
+  --color-pets-accent: #5f9e5a;
+  --color-pets-border: #7a8399;
+  --color-pets-label: #e6e9ef;
   --font-pets-label: var(--font-body);
   --font-pets-label-size: var(--font-size-sm);
   --pets-gap: var(--space-2);
   --pets-disabled-opacity: 0.5;
-  --color-pets-error: #a12622;
+  --color-pets-error: #ff8a80;
 
   /* Shopping list panel */
-  --color-shopping-bg: #ece8dd;
-  --color-shopping-border: #cfc8b8;
-  --color-shopping-heading: #24291f;
-  --color-shopping-text: #24291f;
-  --color-shopping-muted: #5c6150;
-  --color-shopping-link: #1f5fbf;
-  --color-shopping-row-border: #cfc8b8;
-  --font-shopping-heading: var(--font-body);
+  --color-shopping-bg: #1b2130;
+  --color-shopping-border: #3a4358;
+  --color-shopping-heading: #e6e9ef;
+  --color-shopping-text: #e6e9ef;
+  --color-shopping-muted: #a9b0c0;
+  --color-shopping-link: #8ec1ff;
+  --color-shopping-row-border: #3a4358;
+  --font-shopping-heading: var(--font-heading);
   --font-shopping-body: var(--font-body);
   --shopping-padding: var(--space-4);
   --shopping-gap: var(--space-2);
   --shopping-row-padding: var(--space-2);
 
-  /* Font families */
+  /* Font families. No web font is loaded, so both stacks use fonts already on the
+     device and end in a generic family (Requirement 1.7). */
+  --font-heading: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
   --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
@@ -132,4 +194,67 @@
   --radius: 6px;
   --border-width: 1px;
   --stroke-width-plan: 2;
+}
+
+/* Day palette (Requirement 26). Only colours are redefined; the plan view keeps its dark lawn,
+   structure and plant fills so the white plan labels and every effect stay as in Night.
+   Text pairings are at least 4.5:1: text #1d2230 and muted #4d5566 on panel #fbf9f4; error #a3231a on
+   panel and on error-bg #fde4e1; accent-text #ffffff on accent #2f6b2c; compass #a8281c and scale bar
+   #1d2230 on panel; warnings text #1d2230 and heading #8a1c12 on #fbeceb and on item-bg #f8d9d6.
+   The fog is a faint grey-blue over the light panel, so it sits behind labels without dimming them. */
+:root[data-theme='day'] {
+  color-scheme: light;
+
+  --color-bg: #f3efe6;
+  --color-panel: #fbf9f4;
+  --color-border: #b9b2a2;
+  --color-text: #1d2230;
+  --color-text-muted: #4d5566;
+  --color-accent: #2f6b2c;
+  --color-accent-text: #ffffff;
+  --color-error: #a3231a;
+  --color-error-bg: #fde4e1;
+  --color-focus: #1a56c4;
+
+  --color-bubble-user: #dcebd8;
+  --color-bubble-assistant: #e4e8f0;
+
+  --color-lot-outline: #4d5a4d;
+  --color-scale-bar: #1d2230;
+  --color-compass: #a8281c;
+
+  --color-fog: #7d8aa3;
+  --fog-opacity: 0.12;
+
+  --color-legend-glyph: #1d2230;
+  --color-legend-glyph-eyes: #6b4e00;
+
+  --color-season-toggle-bg: #fbf9f4;
+  --color-season-toggle-text: #1d2230;
+  --color-season-toggle-active-bg: #2f6b2c;
+  --color-season-toggle-active-text: #ffffff;
+  --color-season-unavailable: #5a6272;
+
+  --color-warnings-effect: #8a1c12;
+  --color-warnings-bg: #fbeceb;
+  --color-warnings-border: #d9a29c;
+  --color-warnings-heading: #8a1c12;
+  --color-warnings-text: #1d2230;
+  --color-warnings-muted: #5a4e50;
+  --color-warnings-item-bg: #f8d9d6;
+  --color-warnings-item-border: #a3231a;
+  --color-warnings-detail: #8a1c12;
+
+  --color-pets-accent: #2f6b2c;
+  --color-pets-border: #6b7386;
+  --color-pets-label: #1d2230;
+  --color-pets-error: #a3231a;
+
+  --color-shopping-bg: #fbf9f4;
+  --color-shopping-border: #b9b2a2;
+  --color-shopping-heading: #1d2230;
+  --color-shopping-text: #1d2230;
+  --color-shopping-muted: #4d5566;
+  --color-shopping-link: #1a4fa8;
+  --color-shopping-row-border: #d3cdbf;
 }

@@ -6,6 +6,8 @@ import type { Location } from './sun/location.js';
 import { locationForPostcode } from './sun/location.js';
 import { bedSunHours } from './sun/sunHours.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
+import { winterShadowsFor } from './sun/winterShadows.js';
+import type { StructureShadow } from './sun/winterShadows.js';
 import type { Design } from './types.js';
 
 export interface BedCheck {
@@ -35,6 +37,8 @@ export interface CheckResult {
   unknownPlantIds: string[];
   plants: Record<string, { commonName: string; botanicalName: string }>;
   location: Location;
+  /** Shadow of each non-enclosure structure at the highest-altitude 21 June sample. */
+  winterShadows: StructureShadow[];
 }
 
 const KIND_ORDER: Record<WarningKind, number> = {
@@ -189,5 +193,6 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
     unknownPlantIds: [...unknown].sort(),
     plants,
     location: locationForPostcode(design.postcode),
+    winterShadows: winterShadowsFor(design, year),
   };
 }

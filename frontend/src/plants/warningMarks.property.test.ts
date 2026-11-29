@@ -1,18 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { placementMark } from './warningMarks';
+import { warningToEffect } from './warningToEffect';
 import type { WarningKind } from '../api/types';
 
 const kinds: WarningKind[] = ['scorch', 'sulk', 'crowding', 'pet_toxic', 'pet_unlisted', 'possum'];
 
 describe('warningMarks', () => {
-  // Feature: plants-and-sun, Property 58: The mark for a placement follows its Warning kinds
-  // **Validates: Requirements 23.1, 23.2, 23.3, 23.7**
-  it('Property 58: mark follows Warning kinds', () => {
+  // Feature: haunted-ui, the mark for a placement follows warningToEffect
+  // **Validates: Requirements 4.9, 5.1, 5.2, 5.7**
+  it('mark follows the Effects of the Warning kinds', () => {
     fc.assert(
       fc.property(fc.array(fc.record({ kind: fc.constantFrom(...kinds) }), { maxLength: 12 }), (ws) => {
-        const expected =
-          ws.length === 0 ? 'none' : ws.some((w) => w.kind === 'pet_toxic') ? 'skull' : 'bang';
+        const effects = ws.map((w) => warningToEffect(w.kind));
+        const expected = effects.includes('skull') ? 'skull' : effects.includes('bang') ? 'bang' : 'none';
         expect(placementMark(ws)).toBe(expected);
       }),
       { numRuns: 200 },

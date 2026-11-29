@@ -8,6 +8,7 @@ export interface McpCallResult {
   isError?: boolean;
   content: Array<{ type: string; text?: string }>;
   structuredContent?: unknown;
+  _meta?: { code?: string };
 }
 
 export interface McpClientPort {

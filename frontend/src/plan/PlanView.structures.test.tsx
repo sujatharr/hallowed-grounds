@@ -103,7 +103,7 @@ describe('PlanView structures', () => {
         design={makeDesign({ structures: [house, fence, glasshouse], beds: [protectedBed] })}
       />,
     );
-    expect(legendLabels(container)).toEqual(['house', 'fence', 'glasshouse', 'Protected']);
+    expect(legendLabels(container)).toEqual(['house', 'fence', 'glasshouse', 'Protected by an enclosure']);
   });
 
   it('omits the legend when there are no structures and no protected beds', () => {

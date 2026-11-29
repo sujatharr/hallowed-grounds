@@ -142,13 +142,12 @@ describe('App chat-driven redraw', () => {
 
     await loadDesignAndSend();
 
+    fireEvent.click(await screen.findByRole('button', { name: /2 steps/ }));
     const steps = await screen.findAllByRole('listitem');
     expect(steps).toHaveLength(2);
-    expect(steps[0].className).toContain('chat-panel__step--ok');
+    expect(steps[0].className).toContain('chat-steps__step--ok');
     expect(steps[0].textContent).toContain('Added a bed');
-    expect(steps[0].textContent).toContain('(ok)');
-    expect(steps[1].className).toContain('chat-panel__step--error');
+    expect(steps[1].className).toContain('chat-steps__step--error');
     expect(steps[1].textContent).toContain('Removed an item');
-    expect(steps[1].textContent).toContain('(error)');
   });
 });

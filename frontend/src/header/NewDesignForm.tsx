@@ -59,6 +59,13 @@ export function NewDesignForm({ onCreated }: NewDesignFormProps) {
         northAngle: Number(northAngle),
       });
       setPending(false);
+      setName('');
+      setPostcode('');
+      setLotWidth('');
+      setLotDepth('');
+      setNorthAngle('0');
+      setFieldErrors({});
+      setRequestError(null);
       onCreated(design);
     } catch (err) {
       setPending(false);

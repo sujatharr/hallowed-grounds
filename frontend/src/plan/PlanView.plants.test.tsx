@@ -105,11 +105,11 @@ describe('PlanView plants', () => {
   });
 
   it('truncates the common name to 12 characters and shows names in the tooltip', () => {
-    render(<PlanView design={makeDesign([placement('p1', 'lav', 3, 3, 1)])} checkResult={makeCheck([])} />);
+    render(<PlanView design={makeDesign([placement('p1', 'lav', 3, 3, 3)])} checkResult={makeCheck([])} />);
     const g = screen.getByTestId('plant');
     expect(g.querySelector('text')!.textContent).toBe('Lavender of ');
     expect(g.querySelector('title')!.textContent).toBe(
-      'Lavender of the Long Hills (Lavandula angustifolia), spread 1 m',
+      'Lavender of the Long Hills (Lavandula angustifolia), spread 3 m',
     );
   });
 
@@ -154,10 +154,41 @@ describe('PlanView plants', () => {
       expect(screen.getByTestId('plant').getAttribute('class')).toContain('plan-view__plant--warning');
     });
 
-    it.each([['pet_unlisted'], ['scorch']])('shows "!" and no skull for %s', (kind) => {
+    it.each([['pet_unlisted'], ['crowding']])('shows "!" and no skull for %s', (kind) => {
       const { container } = renderWith([kind]);
       expect(screen.queryByRole('img', { name: 'toxic to pets' })).toBeNull();
       expect(glyph(container)!.textContent).toBe('!');
+    });
+
+    it.each([
+      ['scorch', 'brown', 'wilt', 'wilting: too much sun'],
+      ['sulk', 'ghost', 'ghost', 'ghostly: too little sun'],
+    ])('draws the %s fill with no "!" and an Effect text equivalent', (kind, fill, effect, alt) => {
+      const { container } = renderWith([kind]);
+      expect(glyph(container)).toBeNull();
+      expect(screen.getByTestId('plant').getAttribute('data-fill')).toBe(fill);
+      expect(container.querySelector(`.plan-view__plant-circle--${fill}`)).toBeTruthy();
+      expect(screen.getByTestId(`effect-${effect}`).getAttribute('aria-label')).toBe(alt);
+    });
+
+    it('draws the eyes glyph beside the plant together with the single fill and a mark', () => {
+      const { container } = renderWith(['possum', 'scorch', 'sulk', 'pet_unlisted']);
+      expect(screen.getByTestId('effect-eyes')).toBeTruthy();
+      expect(container.querySelectorAll('.plan-view__plant-circle')).toHaveLength(1);
+      expect(screen.getByTestId('plant').getAttribute('data-fill')).toBe('brown');
+      expect(glyph(container)!.textContent).toBe('!');
+      expect(screen.queryByTestId('effect-ghost')).toBeNull();
+    });
+
+    it('puts every warning message and detail in the tooltip', () => {
+      const warnings = [
+        { plantId: 'lav', kind: 'scorch', message: 'Too hot', detail: 'More info', placementId: 'p1', bedId: 'b1' },
+        { plantId: 'lav', kind: 'pet_unlisted', message: 'No data', placementId: 'p1', bedId: 'b1' },
+      ] as unknown as CheckResult['warnings'];
+      render(<PlanView design={makeDesign([placement('p1', 'lav', 3, 3, 1)])} checkResult={makeCheck(warnings)} />);
+      const text = screen.getByTestId('plant').querySelector('title')!.textContent!;
+      expect(text).toContain('Too hot More info');
+      expect(text).toContain('No data');
     });
 
     it('shows the skull when pet_toxic is combined with another Warning', () => {

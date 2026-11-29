@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import type { ChatResponse, Design } from '../api/types';
 
-vi.mock('../api/client', () => ({ postChat: vi.fn() }));
+vi.mock('../api/client', () => ({ postChat: vi.fn(), getDesign: vi.fn(() => new Promise(() => {})) }));
 
 import { postChat } from '../api/client';
 import { useChat } from './useChat';
@@ -78,11 +78,12 @@ describe('useChat', () => {
     act(() => result.current.send('hello'));
     await act(async () => call.resolve(reply('hi')));
     expect(result.current.state.messages).toHaveLength(2);
-    expect(result.current.toolSteps).not.toBeNull();
+    expect(result.current.state.messages[1].toolCalls).toEqual([
+      { name: 'add_bed', arguments: {}, status: 'ok' },
+    ]);
 
     rerender({ id: 'b' });
     expect(result.current.state.messages).toEqual([]);
-    expect(result.current.toolSteps).toBeNull();
     expect(result.current.error).toBeNull();
     expect(result.current.pending).toBe(false);
   });
@@ -123,7 +124,6 @@ describe('useChat', () => {
     await act(async () => call.resolve(reply('late', { id: 'a' } as Design)));
 
     expect(result.current.state.messages).toEqual([]);
-    expect(result.current.toolSteps).toBeNull();
     expect(result.current.error).toBeNull();
     expect(result.current.pending).toBe(false);
     expect(onDesignUpdated).not.toHaveBeenCalled();

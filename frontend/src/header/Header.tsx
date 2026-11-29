@@ -1,5 +1,6 @@
 import type { ApiError } from '../api/errors';
 import type { Design, DesignSummary } from '../api/types';
+import { DayNightToggle } from './DayNightToggle';
 import { DesignSelector } from './DesignSelector';
 import { NewDesignForm } from './NewDesignForm';
 import { PetsToggle } from './PetsToggle';
@@ -33,6 +34,7 @@ export function Header({ summaries, selectedId, loading, error, onSelect, onCrea
           </span>
         )}
         <PetsToggle design={design} onChange={onSetPets} />
+        <DayNightToggle />
       </div>
       {error && (
         <p className="header__error" role="alert">

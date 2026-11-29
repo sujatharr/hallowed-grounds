@@ -48,7 +48,7 @@ describe('useCheckResult', () => {
     await waitFor(() => expect(result.current.result).toEqual(check('first')));
     expect(mock).toHaveBeenCalledWith('d1');
 
-    rerender({ d: design(), c: 0 }); // new object, same id: a chat reply
+    rerender({ d: { ...design(), northAngle: 90 }, c: 0 }); // new object, same id, different content: a chat reply
     await waitFor(() => expect(result.current.result).toEqual(check('second')));
     expect(mock).toHaveBeenCalledTimes(2);
   });
@@ -67,6 +67,20 @@ describe('useCheckResult', () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(result.current.result).toEqual(check('fresh'));
+  });
+
+  it('keeps the response when only the counter changes after a design switch (no empty panel)', async () => {
+    const pending = deferred<CheckResult>();
+    mock.mockReturnValueOnce(pending.promise);
+    const d = design('b');
+    const { result, rerender } = renderHook(({ c }) => useCheckResult(d, c), { initialProps: { c: 0 } });
+    rerender({ c: 1 }); // the chat reset reports its new counter after the design was already fetched
+    await act(async () => {
+      pending.resolve(check('kept'));
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(mock).toHaveBeenCalledTimes(1);
+    expect(result.current.result).toEqual(check('kept'));
   });
 
   it('exposes an error and retries', async () => {

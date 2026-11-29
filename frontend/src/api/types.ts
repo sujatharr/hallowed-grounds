@@ -94,7 +94,9 @@ export interface BedCheck {
   enclosureId?: string;
 }
 
-export type WarningKind = 'scorch' | 'sulk' | 'crowding' | 'pet_toxic' | 'pet_unlisted' | 'possum';
+/** The only definition of the Warning_Kind list in the frontend. */
+export const WARNING_KINDS = ['scorch', 'sulk', 'crowding', 'pet_toxic', 'pet_unlisted', 'possum'] as const;
+export type WarningKind = (typeof WARNING_KINDS)[number];
 
 export interface Warning {
   plantId: string;
@@ -105,10 +107,18 @@ export interface Warning {
   bedId: string;
 }
 
+// Source: src/checkDesign.ts (CheckResult.winterShadows) and src/sun/winterShadows.ts (StructureShadow)
+export interface StructureShadow {
+  structureId: string;
+  polygon: Point[];
+}
+
 export interface CheckResult {
   beds: BedCheck[];
   warnings: Warning[];
   unknownPlantIds: string[];
   plants: Record<string, { commonName: string; botanicalName: string }>;
   location: Location;
+  /** Optional so an older backend build or a cached response is still valid. */
+  winterShadows?: StructureShadow[];
 }

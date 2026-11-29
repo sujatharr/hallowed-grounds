@@ -56,6 +56,26 @@ export function planTransformForLot(
   return createPlanTransform(box, panel, margin);
 }
 
+/**
+ * Composes a Viewport on top of the base transform. The base scale stays the
+ * single source; the result's scale is `base.scale * viewport.zoom` (pixels per
+ * metre). Screen y is still down, plan y is still up.
+ */
+export function withViewport(
+  base: PlanTransformResult,
+  viewport: { zoom: number; panX: number; panY: number },
+): PlanTransformResult {
+  const { zoom, panX, panY } = viewport;
+  return {
+    scale: base.scale * zoom,
+    toScreen: (p) => {
+      const [x, y] = base.toScreen(p);
+      return [x * zoom + panX, y * zoom + panY];
+    },
+    toPlan: (p) => base.toPlan([(p[0] - panX) / zoom, (p[1] - panY) / zoom]),
+  };
+}
+
 function isPositiveFinite(n: number): boolean {
   return typeof n === 'number' && Number.isFinite(n) && n > 0;
 }

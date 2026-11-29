@@ -25,6 +25,23 @@
   font-size: var(--font-size-md);
 }
 
+/* Fog: static by default. It only drifts when the user has not asked for reduced motion.
+   Zoom and pan use no transition, so they apply immediately either way. */
+.plan-view__fog { pointer-events: none; }
+.plan-view__fog-stop--core { stop-color: var(--color-fog); stop-opacity: var(--fog-opacity); }
+.plan-view__fog-stop--edge { stop-color: var(--color-fog); stop-opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plan-view__fog-wisp {
+    animation: plan-view-fog-drift var(--fog-drift-duration) ease-in-out infinite alternate;
+  }
+}
+
+@keyframes plan-view-fog-drift {
+  from { transform: translateX(calc(var(--fog-drift-distance) * -1)); }
+  to { transform: translateX(var(--fog-drift-distance)); }
+}
+
 .plan-view__lot {
   fill: var(--color-lawn);
   stroke: var(--color-lot-outline);
@@ -72,6 +89,12 @@
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* A shortened label keeps its tooltip with the full name, so its text must receive pointer events. */
+.plan-view__label-group--reduced text {
+  pointer-events: auto;
 }
 
 .plan-view__structure { stroke: var(--color-enclosure-outline); stroke-width: var(--stroke-width-plan); stroke-linejoin: round; }
@@ -119,23 +142,21 @@
   color: var(--color-text);
 }
 .plan-view__legend-item { display: flex; align-items: center; gap: var(--space-2); }
+/* Swatches are small SVGs whose shapes carry the same classes as the Plan_View, so fill, stroke and mesh match. */
 .plan-view__swatch {
   display: inline-block;
+  flex: none;
   width: var(--space-4);
   height: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  overflow: visible;
 }
-.plan-view__swatch.plan-view__structure--fence { background: var(--color-structure-fence); }
-.plan-view__swatch.plan-view__structure--netted_enclosure,
-.plan-view__swatch.plan-view__structure--shade_house,
-.plan-view__swatch.plan-view__structure--glasshouse {
-  background: var(--color-enclosure-mesh);
+.plan-view__legend-glyph {
+  display: inline-block;
+  width: var(--space-4);
+  text-align: center;
+  color: var(--color-legend-glyph);
 }
-.plan-view__swatch--protected {
-  background: var(--color-protected-marker);
-  border-color: var(--color-protected-marker-outline);
-  border-radius: 50%;
-}
+.plan-view__legend-glyph--eyes { color: var(--color-legend-glyph-eyes); }
 .plan-view__plant-circle {
   fill: var(--color-plant-fill);
   fill-opacity: var(--plant-opacity);
@@ -167,4 +188,173 @@
 }
 .plan-view__plant-warning-text {
   visibility: hidden;
+}
+.plan-view__plant--warning .plan-view__plant-circle--brown {
+  fill: var(--color-plant-wilt-fill);
+  fill-opacity: var(--plant-opacity);
+  stroke: var(--color-plant-wilt-stroke);
+  stroke-width: var(--plant-wilt-stroke-width);
+  stroke-dasharray: var(--plant-wilt-stroke-dasharray);
+}
+.plan-view__plant--warning .plan-view__plant-circle--ghost {
+  fill: var(--color-plant-ghost-fill);
+  fill-opacity: var(--plant-ghost-opacity);
+  stroke: var(--color-plant-ghost-stroke);
+  stroke-dasharray: var(--plant-ghost-stroke-dasharray);
+}
+.plan-view__plant .plan-view__effect-glyph {
+  fill: var(--color-effect-glyph);
+  font-size: var(--font-size-md);
+  dominant-baseline: central;
+}
+.plan-view__plant .plan-view__effect--eyes .plan-view__effect-glyph {
+  fill: var(--color-effect-eyes);
+  stroke: var(--color-effect-eyes-outline);
+  stroke-width: var(--plant-stroke-width);
+  paint-order: stroke;
+}
+.plan-view__plant .plan-view__effect-name {
+  fill: var(--color-effect-glyph);
+  font-size: var(--font-size-xs);
+  dominant-baseline: central;
+}
+
+/* Reveal of a new Effect. The static Effect above is always visible; the animation only fades it in. */
+@media (prefers-reduced-motion: no-preference) {
+  .plan-view__effect--reveal {
+    animation: plan-view-effect-reveal var(--reveal-duration) ease-out backwards;
+  }
+}
+@keyframes plan-view-effect-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Winter Shadow_Layer: ignores pointer events and sits above lot and beds, below labels, effects and marks. */
+.plan-view__shadow-layer { pointer-events: none; }
+.plan-view__shadow {
+  fill: var(--color-winter-shadow);
+  fill-opacity: var(--winter-shadow-opacity);
+  stroke: none;
+}
+.plan-view__season {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+.plan-view__season-buttons {
+  display: flex;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.plan-view__season-button {
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  background: var(--color-season-toggle-bg);
+  color: var(--color-season-toggle-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.plan-view__season-button[aria-pressed='true'] {
+  background: var(--color-season-toggle-active-bg);
+  color: var(--color-season-toggle-active-text);
+  font-weight: bold;
+}
+.plan-view__season-note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-panel);
+  border-radius: var(--radius);
+  font-size: var(--font-size-xs);
+  color: var(--color-season-unavailable);
+}
+/* Selection: a thick dashed outline (shape and weight, not colour alone). */
+.plan-view__selection-outline {
+  fill: none;
+  stroke: var(--color-selection-outline);
+  stroke-width: var(--selection-stroke-width);
+  stroke-dasharray: var(--selection-dasharray);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.plan-view__selectable { cursor: pointer; }
+.plan-view__selection-panel {
+  position: absolute;
+  left: var(--space-2);
+  bottom: var(--space-2);
+  max-width: 40%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-panel);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+}
+.plan-view__selection-name { font-weight: var(--font-weight-bold); }
+.plan-view__selection-size { color: var(--color-text-muted); font-size: var(--font-size-xs); }
+.plan-view__svg--pannable {
+  cursor: grab;
+  touch-action: none;
+}
+.plan-view__svg--panning {
+  cursor: grabbing;
+}
+.plan-view__zoom {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: flex;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.plan-view__zoom-button {
+  padding: var(--space-1) var(--space-3);
+  border: none;
+  background: var(--color-season-toggle-bg);
+  color: var(--color-season-toggle-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.plan-view__selection-remove,
+.plan-view__clear-plants {
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-season-toggle-bg);
+  color: var(--color-season-toggle-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.plan-view__selection-remove:disabled,
+.plan-view__clear-plants:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.plan-view__edit {
+  position: absolute;
+  top: calc(var(--space-2) + 2.5rem);
+  right: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  max-width: 40%;
+}
+.plan-view__edit .plan-view__clear-plants { margin-top: 0; }
+.plan-view__edit-error {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
 }

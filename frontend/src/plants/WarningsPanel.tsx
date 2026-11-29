@@ -1,6 +1,8 @@
 // Warnings panel: beds with sun hours, plant warnings, and loading / error / empty states.
 import type { CheckResult } from '../api/types';
 import { SkullMark } from './SkullMark';
+import { warningToEffect } from './warningToEffect';
+import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from './effectInfo';
 import './WarningsPanel.css';
 
 export interface WarningsPanelProps {
@@ -68,12 +70,19 @@ export function WarningsPanel({ result, loading, error, onRetry }: WarningsPanel
                     <span className="warnings-panel__bed-name">{bedName}</span>
                     {': '}
                     <span>{w.message}</span>
-                    {w.kind === 'pet_toxic' && (
-                      <>
-                        {' '}
+                    {' '}
+                    <span
+                      className="warnings-panel__effect"
+                      data-effect={warningToEffect(w.kind)}
+                      title={EFFECT_ALT_TEXT[warningToEffect(w.kind)]}
+                    >
+                      {warningToEffect(w.kind) === 'skull' ? (
                         <SkullMark variant="panel" />
-                      </>
-                    )}
+                      ) : (
+                        <span aria-hidden="true">{EFFECT_GLYPH[warningToEffect(w.kind)]}</span>
+                      )}
+                      <span>{EFFECT_NAME[warningToEffect(w.kind)]}</span>
+                    </span>
                     {w.detail && <p className="warnings-panel__detail">{w.detail}</p>}
                   </li>
                 );

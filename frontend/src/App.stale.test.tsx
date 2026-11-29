@@ -68,7 +68,7 @@ async function setupAndSend() {
 
 function expectNothingFromStaleReply() {
   expect(screen.queryByTestId('message-assistant')).toBeNull();
-  expect(screen.queryByLabelText('Tool steps')).toBeNull();
+  expect(screen.queryByRole('button', { name: /steps?$/ })).toBeNull();
   expect(screen.queryByText('Added a bed')).toBeNull();
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.getByText('Original A Bed')).toBeTruthy();

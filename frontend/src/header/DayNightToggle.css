@@ -1,0 +1,27 @@
+.day-night-toggle {
+  display: inline-flex;
+  border: var(--border-width) solid var(--color-theme-toggle-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.day-night-toggle__button {
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  color: var(--color-theme-toggle-text);
+  background: var(--color-theme-toggle-bg);
+  border: none;
+  cursor: pointer;
+}
+
+.day-night-toggle__button[aria-pressed='true'] {
+  font-weight: var(--font-weight-bold);
+  color: var(--color-accent-text);
+  background: var(--color-accent);
+}
+
+.day-night-toggle__button:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}

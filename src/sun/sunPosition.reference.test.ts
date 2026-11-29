@@ -1,4 +1,4 @@
-import npm SunCalc from 'suncalc';
+import SunCalc from 'suncalc';
 import { describe, expect, it } from 'vitest';
 import { suncalcAzimuthToCompass } from './azimuth.js';
 import { BRISBANE } from './location.js';

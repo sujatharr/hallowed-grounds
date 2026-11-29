@@ -11,9 +11,10 @@ export function okResult(
   };
 }
 
-export function errorResult(message: string): CallToolResult {
+export function errorResult(message: string, code?: string): CallToolResult {
   return {
     isError: true,
     content: [{ type: 'text', text: message }],
+    ...(code === undefined ? {} : { _meta: { code } }),
   };
 }

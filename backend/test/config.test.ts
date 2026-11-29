@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -86,7 +86,7 @@ describe('.env file handling (Req 2.2, 2.6)', () => {
 
 describe('.env.example and .gitignore (Req 2.11, 2.13)', () => {
   it('.env.example lists all five variables', () => {
-    const keys = Object.keys(loadEnvFile(join(backendDir, '.env.example')));
+    const text = readFileSync(join(backendDir, '.env.example'), 'utf8');
     for (const k of [
       'ANTHROPIC_API_KEY',
       'CLAUDE_MODEL',
@@ -94,8 +94,18 @@ describe('.env.example and .gitignore (Req 2.11, 2.13)', () => {
       'PORT',
       'CLAUDE_TOOL_ALLOWLIST',
     ]) {
-      expect(keys).toContain(k);
+      expect(text).toMatch(new RegExp(`^(#\\s*)?${k}=`, 'm'));
     }
+  });
+
+  it('CLAUDE_TOOL_ALLOWLIST is commented out with an explanatory comment above it', () => {
+    const lines = readFileSync(join(backendDir, '.env.example'), 'utf8').split(/\r?\n/);
+    const i = lines.findIndex((l) => /^#\s*CLAUDE_TOOL_ALLOWLIST=/.test(l));
+    expect(i).toBeGreaterThan(0);
+    expect(lines.some((l) => /^CLAUDE_TOOL_ALLOWLIST=/.test(l))).toBe(false);
+    expect(lines[i - 1]).toBe(
+      "# Optional. Leave commented out to use the code default; setting it restricts the Groundskeeper's tools.",
+    );
   });
 
 

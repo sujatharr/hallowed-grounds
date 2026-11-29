@@ -246,6 +246,11 @@ export function addStructure(
   };
 }
 
+/** Removes every plant placement; beds and structures are unchanged. */
+export function clearPlacements(design: Design): { ok: true; design: Design } {
+  return { ok: true, design: { ...design, plantPlacements: [] } };
+}
+
 export function removeItem(
   design: Design,
   itemId: string,

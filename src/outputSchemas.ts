@@ -37,12 +37,18 @@ const BedCheckSchema = z.object({
   enclosureId: z.string().optional(),
 });
 
+const StructureShadowSchema = z.object({
+  structureId: z.string(),
+  polygon: z.array(z.tuple([z.number(), z.number()])),
+});
+
 const CheckResultSchema = z.object({
   beds: z.array(BedCheckSchema),
   warnings: z.array(WarningSchema),
   unknownPlantIds: z.array(z.string()),
   plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string() })),
   location: LocationSchema,
+  winterShadows: z.array(StructureShadowSchema),
 });
 
 const PlantSuggestionSchema = z.object({

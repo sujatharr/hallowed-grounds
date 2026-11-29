@@ -1,9 +1,15 @@
 import type { Warning } from '../api/types';
+import { warningToEffect } from './warningToEffect';
 
 export type PlacementMark = 'skull' | 'bang' | 'none';
 
-/** Mark for a placement: skull if any pet_toxic warning, bang if other warnings, else none. */
+/**
+ * Mark for a placement, derived from warningToEffect: skull if any skull Effect,
+ * else bang if any bang Effect, else none. Wilt, ghost and eyes are drawn elsewhere.
+ */
 export function placementMark(warnings: ReadonlyArray<Pick<Warning, 'kind'>>): PlacementMark {
-  if (warnings.length === 0) return 'none';
-  return warnings.some((w) => w.kind === 'pet_toxic') ? 'skull' : 'bang';
+  const effects = warnings.map((w) => warningToEffect(w.kind));
+  if (effects.includes('skull')) return 'skull';
+  if (effects.includes('bang')) return 'bang';
+  return 'none';
 }

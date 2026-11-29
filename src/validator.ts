@@ -332,3 +332,10 @@ export function validateCheckDesign(args: unknown): ValidationResult<{ designId:
   if (err) return { ok: false, error: err };
   return { ok: true, value: { designId: a.design_id as string } };
 }
+
+export function validateClearPlants(args: unknown): ValidationResult<{ designId: string }> {
+  const a = asRecord(args);
+  const err = checkDesignId(a);
+  if (err) return { ok: false, error: err };
+  return { ok: true, value: { designId: a.design_id as string } };
+}

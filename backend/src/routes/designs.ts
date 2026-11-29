@@ -1,6 +1,7 @@
 import type { Context } from 'hono';
 import { log } from '../log.js';
 import { isDesignNotFound } from '../mcp/designNotFound.js';
+import { errorCode } from '../mcp/errorCode.js';
 import type { McpCallResult, McpClientPort } from '../mcp/types.js';
 import { toErrorBody } from '../server.js';
 import { validateCreateDesign } from '../validation/createDesign.js';
@@ -158,6 +159,75 @@ export async function handleSetPets(c: Context, deps: { mcp: McpClientPort }): P
     return c.json(payload, 200);
   } catch (e) {
     log(`set_pets failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
+/**
+ * DELETE /api/designs/:id/items/:itemId. Calls remove_item directly (no model) and returns the updated Design.
+ * The item id check mirrors the remove_item validator in `src/validator.ts` (a non-blank string); the MCP
+ * server stays the only other check. 404s are decided from the error code only, never from message text.
+ */
+export async function handleRemoveItem(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  const itemId = c.req.param('itemId') ?? '';
+  if (itemId.trim().length === 0) {
+    return c.json(toErrorBody('The item id is not valid'), 400);
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(
+      deps.mcp.callTool('remove_item', { design_id: id, item_id: itemId }),
+      MCP_CALL_TIMEOUT_MS,
+    );
+    const code = errorCode(result);
+    if (code === 'design_not_found') {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (code === 'item_not_found') {
+      return c.json(toErrorBody(`Item not found: ${itemId}`), 404);
+    }
+    if (result.isError === true) {
+      log('remove_item returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('remove_item result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`remove_item failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
+/** POST /api/designs/:id/clear-plants. Calls clear_plants directly (no model) and returns the updated Design. */
+export async function handleClearPlants(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(deps.mcp.callTool('clear_plants', { design_id: id }), MCP_CALL_TIMEOUT_MS);
+    if (errorCode(result) === 'design_not_found') {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (result.isError === true) {
+      log('clear_plants returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('clear_plants result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`clear_plants failed: ${errMessage(e)}`);
     return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
   }
 }

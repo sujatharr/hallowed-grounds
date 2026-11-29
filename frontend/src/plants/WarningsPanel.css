@@ -42,6 +42,14 @@
   padding: var(--warnings-item-padding);
 }
 
+.warnings-panel__effect {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--warnings-effect-gap);
+  color: var(--color-warnings-effect);
+  font-weight: bold;
+}
+
 .warnings-panel__detail {
   margin: var(--warnings-detail-gap) 0 0;
   color: var(--color-warnings-detail);

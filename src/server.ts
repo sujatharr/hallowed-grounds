@@ -5,7 +5,15 @@ import { z } from 'zod';
 import { isValidDesignId, newDesignId } from './ids.js';
 import { log } from './log.js';
 import { checkDesign } from './checkDesign.js';
-import { addBed, addStructure, createDesign, placePlant, removeItem, setPets } from './operations.js';
+import {
+  addBed,
+  addStructure,
+  clearPlacements,
+  createDesign,
+  placePlant,
+  removeItem,
+  setPets,
+} from './operations.js';
 import { TAGS } from './plants/validatePlant.js';
 import type { PlantCatalogue } from './plants/types.js';
 import { bedSunHours } from './sun/sunHours.js';
@@ -25,6 +33,7 @@ import {
   validateAddBed,
   validateAddStructure,
   validateCheckDesign,
+  validateClearPlants,
   validateCreateDesign,
   validateGetDesign,
   validatePlacePlant,
@@ -123,10 +132,15 @@ const placePlantInput = {
 const checkDesignDescription = `Check a design and report, for every bed, the summer and winter sun hours, plus structured warnings (scorch, sulk, crowding, pet_toxic, possum, and pet_unlisted, which appears only when the design has pets) for placed plants. Sun hours include shade from structures and the transmission of enclosures. ${locationNote} Does not change the design.`;
 const checkDesignInput = { design_id: z.unknown().describe('ID of the design to check.') };
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
+const clearPlantsDescription =
+  'Remove every plant placement from a design in one step. Beds and structures are kept. Returns the complete updated design; a design with no placements is returned unchanged.';
+const clearPlantsInput = { design_id: z.unknown().describe('ID of the design to clear.') };
 
 
 function loadFailure(result: Exclude<LoadResult, { status: 'ok' }>): CallToolResult {
-  return errorResult(result.status === 'not_found' ? NOT_FOUND_MESSAGE : CORRUPT_MESSAGE);
+  return result.status === 'not_found'
+    ? errorResult(NOT_FOUND_MESSAGE, 'design_not_found')
+    : errorResult(CORRUPT_MESSAGE);
 }
 
 export function createServer(store: DesignStore, catalogue: PlantCatalogue): McpServer {
@@ -155,14 +169,14 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
   /** Load a design, apply a pure operation, save. Runs under the per-design lock. */
   async function mutate(
     designId: string,
-    op: (design: Design) => { ok: true; design: Design } | { ok: false; message: string },
+    op: (design: Design) => { ok: true; design: Design } | { ok: false; message: string; kind?: string },
     extra?: (saved: Design) => object,
   ): Promise<{ result: CallToolResult; saved: boolean }> {
     return store.withLock(designId, async () => {
       const loaded = await store.load(designId);
       if (loaded.status !== 'ok') return { result: loadFailure(loaded), saved: false };
       const outcome = op(loaded.design);
-      if (!outcome.ok) return { result: errorResult(outcome.message), saved: false };
+      if (!outcome.ok) return { result: errorResult(outcome.message, outcome.kind), saved: false };
       const saved = await store.save(outcome.design);
       if (saved.status !== 'ok') return { result: errorResult(saved.message), saved: false };
       return {
@@ -279,6 +293,22 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
       if (!v.ok) return errorResult(v.error.message);
       const { designId, itemId } = v.value;
       const { result, saved } = await mutate(designId, (design) => removeItem(design, itemId));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'clear_plants',
+    {
+      description: clearPlantsDescription,
+      inputSchema: clearPlantsInput,
+      outputSchema: designOutput,
+    },
+    guard(async (args: unknown) => {
+      const v = validateClearPlants(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { result, saved } = await mutate(v.value.designId, (design) => clearPlacements(design));
       if (saved) notifyListChanged();
       return result;
     }),

@@ -1,4 +1,5 @@
-import { ApiError, DEFAULT_MESSAGES, defaultHttpMessage } from './errors';
+import { ApiError, DEFAULT_MESSAGES } from './errors';
+import { mapErrorMessage } from './errorMessage';
 import type { ChatMessage, ChatResponse, CheckResult, Design, DesignSummary } from './types';
 
 export interface CreateDesignInput {
@@ -18,24 +19,18 @@ function errorText(body: unknown): string | null {
 }
 
 function statusError(status: number, body: unknown): ApiError {
-  const text = errorText(body);
+  const message = mapErrorMessage(status, errorText(body));
   switch (status) {
     case 400:
-      return new ApiError({
-        kind: 'bad_request',
-        message: text ? `The request was not accepted: ${text}` : DEFAULT_MESSAGES.bad_request,
-      });
+      return new ApiError({ kind: 'bad_request', message });
     case 404:
-      return new ApiError({
-        kind: 'not_found',
-        message: text ? `The design was not found: ${text}` : DEFAULT_MESSAGES.not_found,
-      });
+      return new ApiError({ kind: 'not_found', message });
     case 502:
-      return new ApiError({ kind: 'bad_gateway', message: DEFAULT_MESSAGES.bad_gateway });
+      return new ApiError({ kind: 'bad_gateway', message });
     case 503:
-      return new ApiError({ kind: 'unavailable', message: DEFAULT_MESSAGES.unavailable });
+      return new ApiError({ kind: 'unavailable', message });
     default:
-      return new ApiError({ kind: 'http_error', status, message: defaultHttpMessage(status) });
+      return new ApiError({ kind: 'http_error', status, message });
   }
 }
 
@@ -96,6 +91,17 @@ export function setPets(id: string, hasPets: boolean): Promise<Design> {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ hasPets }),
   });
+}
+
+export function removeItem(designId: string, itemId: string): Promise<Design> {
+  return request<Design>(
+    `/api/designs/${encodeURIComponent(designId)}/items/${encodeURIComponent(itemId)}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function clearPlants(designId: string): Promise<Design> {
+  return request<Design>(`/api/designs/${encodeURIComponent(designId)}/clear-plants`, { method: 'POST' });
 }
 
 export function postChat(input: { designId: string; messages: ChatMessage[] }): Promise<ChatResponse> {

@@ -1,15 +1,52 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
+import { INITIAL_SEASON, seasonReducer } from './season';
 import type { Bed, CheckResult, Design, Point, Structure } from '../api/types';
 import { styleGroupFor, structureTooltip } from './structureStyle';
-import { boundingBox, planTransformForLot, type PanelSize } from './transform';
+import { boundingBox, planTransformForLot, withViewport, type PanelSize } from './transform';
+import { useViewport } from './useViewport';
+import { zoomToBox } from './zoomMaths';
 import { pickScaleBarLength } from './scaleBar';
 import { placementMark } from '../plants/warningMarks';
 import { SkullMark } from '../plants/SkullMark';
+import { plantFillFor } from '../plants/plantFill';
+import { hasEyes, warningTooltipText } from '../plants/warningTooltip';
+import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from '../plants/effectInfo';
+import { warningToEffect, type Effect } from '../plants/warningToEffect';
+import { newWarnings } from '../plants/newWarnings';
+import { useReducedMotion } from './useReducedMotion';
+import { legendEntriesFor } from './legendEntries';
+import { northLabelPlacement } from './northLabel';
+import { fitLabel, resolveLabelOverlaps, type LabelFit, type PlacedLabel } from './labelFitter';
+import { FogLayer } from './FogLayer';
+import { hitTest, selectionStillValid, type SelectionTarget } from './selection';
+import { plantSizeText, sizeText } from './selectionSizeText';
+import { SelectionPanel } from './SelectionPanel';
+import { ConfirmDialog } from './ConfirmDialog';
+import { bedsProtectedBy, plantsInBed } from './counts';
 import './PlanView.css';
 
 export interface PlanViewProps {
   design: Design | null;
   checkResult?: CheckResult | null;
+  /** Removes an item. The caller sends the request and replaces the design. */
+  onRemoveItem?: (itemId: string) => void;
+  /** Clears every plant placement. */
+  onClearPlants?: () => void;
+  /** True while a removal or clear request is in flight. */
+  editBusy?: boolean;
+  /** Plain error message from the last failed removal or clear. */
+  editError?: string | null;
 }
 
 const NO_DESIGN_LABEL = 'Plan view: no design loaded';
@@ -19,6 +56,36 @@ const COMPASS_LENGTH_PX = 28;
 const FENCE_MIN_PX = 3;
 const MARKER_RADIUS_PX = 7;
 const PLANT_LABEL_MAX = 12;
+const NORTH_LABEL_OFFSET_PX = 12;
+/** Wheel zoom: factor = exp(-deltaY * rate). */
+const WHEEL_ZOOM_RATE = 0.0015;
+// Estimated label character widths (px) for the sm and xs label font sizes; the Label_Fitter works from these.
+const CHAR_WIDTH_SM_PX = 7;
+const CHAR_WIDTH_XS_PX = 6;
+const LABEL_LINE_CHARS = 2;
+const SIDE_GLYPH_GAP_PX = 4;
+const SIDE_GLYPH_STEP_PX = 14;
+/** A pointer that moves further than this between down and click counts as a pan drag. */
+const DRAG_THRESHOLD_PX = 4;
+const SELECTION_GAP_PX = 3;
+
+/** Props that make an SVG group selectable with the mouse (via the svg click) and the keyboard. */
+function selectableProps(label: string, selected: boolean, onSelect: () => void) {
+  return {
+    role: 'button' as const,
+    tabIndex: 0,
+    'aria-label': label,
+    'aria-pressed': selected,
+    'data-selected': selected ? 'true' : undefined,
+    onKeyDown: (e: ReactKeyboardEvent<SVGGElement>) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelect();
+      }
+    },
+  };
+}
 // Fallbacks match theme.css; used when the theme is not loaded (e.g. in jsdom tests).
 const FALLBACK_SKULL_SIZE_PX = 18;
 const FALLBACK_WARNING_MARK_SIZE_PX = 14;
@@ -60,10 +127,84 @@ function bedLabelPosition(bed: Bed, toScreen: (p: Point) => [number, number]): [
   return toScreen([box.minX + box.width / 2, box.minY + box.height / 2]);
 }
 
+interface FittedLabel {
+  text: string;
+  fit: LabelFit;
+}
+
+interface LabelRequest {
+  id: string;
+  /** Text offered to the Label_Fitter. */
+  fullLabel: string;
+  centre: [number, number];
+  itemSizePx: { width: number; height: number };
+  charWidthPx: number;
+}
+
+/** Fits every label, then hides the label of the smaller item wherever two visible labels overlap. */
+/** Used for structures that draw no label (fences). */
+const FULL_FIT: FittedLabel = { text: '', fit: 'full' };
+
+function fitAllLabels(requests: LabelRequest[]): Map<string, FittedLabel> {
+  const fitted = new Map<string, FittedLabel>();
+  const placed: PlacedLabel[] = [];
+  for (const r of requests) {
+    const result = fitLabel({ fullLabel: r.fullLabel, itemSizePx: r.itemSizePx, charWidthPx: r.charWidthPx });
+    fitted.set(r.id, result);
+    if (result.fit === 'hidden' || result.text.length === 0) continue;
+    const width = result.text.length * r.charWidthPx;
+    const height = r.charWidthPx * LABEL_LINE_CHARS;
+    placed.push({
+      id: r.id,
+      itemAreaPx: r.itemSizePx.width * r.itemSizePx.height,
+      boxPx: { x: r.centre[0] - width / 2, y: r.centre[1] - height / 2, width, height },
+    });
+  }
+  for (const id of resolveLabelOverlaps(placed)) fitted.set(id, { text: '', fit: 'hidden' });
+  return fitted;
+}
+
+/**
+ * Draws a fitted label. A shortened or hidden label keeps the full name in a tooltip and an accessible name.
+ * `fullName` is the complete name; the label counts as reduced whenever the shown text differs from it.
+ */
+function renderFittedLabel(
+  className: string,
+  x: number,
+  y: number,
+  fullName: string,
+  fitted: FittedLabel,
+): ReactNode {
+  if (fitted.fit === 'hidden') {
+    return (
+      <g className="plan-view__label-group plan-view__label-group--reduced" data-label-fit="hidden" role="img" aria-label={fullName}>
+        <title>{fullName}</title>
+      </g>
+    );
+  }
+  if (fitted.text === fullName) {
+    return (
+      <text className={className} x={x} y={y} data-label-fit="full">
+        {fitted.text}
+      </text>
+    );
+  }
+  return (
+    <g className="plan-view__label-group plan-view__label-group--reduced" data-label-fit="shortened">
+      <title>{fullName}</title>
+      <text className={className} x={x} y={y} aria-label={fullName}>
+        {fitted.text}
+      </text>
+    </g>
+  );
+}
+
 function renderStructure(
   s: Structure,
   toScreen: (p: Point) => [number, number],
-  scale: number,
+  fitted: FittedLabel,
+  selected: boolean,
+  onSelect: () => void,
 ) {
   const group = styleGroupFor(s.type);
   const suffix = typeSuffix(s.type);
@@ -77,7 +218,7 @@ function renderStructure(
       <polygon
         className={className}
         points={points}
-        style={{ strokeWidth: Math.max(scale * 0.1, FENCE_MIN_PX) }}
+        style={{ strokeWidth: FENCE_MIN_PX }}
       />
     );
   } else if (group === 'enclosure') {
@@ -86,20 +227,106 @@ function renderStructure(
     polygon = <polygon className={className} points={points} />;
   }
   return (
-    <g key={s.id} data-testid="structure" data-style-group={group}>
+    <g
+      key={s.id}
+      data-testid="structure"
+      data-style-group={group}
+      className="plan-view__selectable"
+      {...selectableProps(s.name, selected, onSelect)}
+    >
       <title>{structureTooltip(s)}</title>
       {polygon}
-      {group !== 'fence' && (
-        <text className="plan-view__structure-name" x={lx} y={ly}>
-          {s.name}
-        </text>
-      )}
+      {group !== 'fence' && renderFittedLabel('plan-view__structure-name', lx, ly, s.name, fitted)}
     </g>
   );
 }
-export function PlanView({ design, checkResult = null }: PlanViewProps) {
+export function PlanView({
+  design,
+  checkResult = null,
+  onRemoveItem,
+  onClearPlants,
+  editBusy = false,
+  editError = null,
+}: PlanViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const [season, dispatchSeason] = useReducer(seasonReducer, INITIAL_SEASON);
+  const designId = design?.id;
+  // A different design always starts on Summer.
+  useLayoutEffect(() => {
+    dispatchSeason({ type: 'design_changed' });
+  }, [designId]);
+  const winterShadows = checkResult?.winterShadows;
+
+  // Reveal of new Effects. Only a change of Check_Result for the same design reveals anything.
+  // After a design change the first new Check_Result is the baseline and reveals nothing.
+  // `stale` is the Check_Result on screen at the switch, which may still belong to the old design.
+  const reducedMotion = useReducedMotion();
+  const [revealState, setRevealState] = useState<{
+    designId: string | undefined;
+    seen: CheckResult | null;
+    ref: CheckResult | null;
+    stale: CheckResult | null;
+    keys: ReadonlySet<string>;
+  }>(() => ({ designId, seen: checkResult, ref: null, stale: checkResult, keys: new Set() }));
+  let reveal = revealState;
+  if (designId !== reveal.designId) {
+    reveal = { designId, seen: checkResult, ref: null, stale: checkResult, keys: new Set() };
+    setRevealState(reveal);
+  } else if (checkResult !== reveal.seen) {
+    if (checkResult === null) {
+      reveal = { ...reveal, seen: null, keys: new Set() };
+    } else if (reveal.ref === null) {
+      reveal =
+        checkResult === reveal.stale
+          ? { ...reveal, seen: checkResult }
+          : { ...reveal, seen: checkResult, ref: checkResult, keys: new Set() };
+    } else {
+      const fresh = newWarnings(reveal.ref.warnings, checkResult.warnings);
+      reveal = {
+        ...reveal,
+        seen: checkResult,
+        ref: checkResult,
+        keys: new Set(fresh.map((w) => JSON.stringify([w.placementId, warningToEffect(w.kind)]))),
+      };
+    }
+    setRevealState(reveal);
+  }
+  const revealed = (placementId: string, effect: Effect) =>
+    !reducedMotion && reveal.keys.has(JSON.stringify([placementId, effect]));
   const [size, setSize] = useState<PanelSize>({ width: 0, height: 0 });
+  const { viewport, zoomIn, zoomOut, zoomBy, pan, fit, setTo } = useViewport(designId);
+  const panelCentre = { x: size.width / 2, y: size.height / 2 };
+
+  // Selection: cleared on a design change, when the item is gone, on an empty click and on Escape.
+  const [selection, setSelection] = useState<SelectionTarget | null>(null);
+  useLayoutEffect(() => {
+    setSelection(null);
+  }, [designId]);
+  useEffect(() => {
+    if (selection && (!design || !selectionStillValid(design, selection))) setSelection(null);
+  }, [design, selection]);
+  // A confirm dialog is open for a removal or for clearing plants; null when none is open.
+  const [dialog, setDialog] = useState<
+    { kind: 'remove'; itemId: string; title: string; message: string } | { kind: 'clear'; message: string } | null
+  >(null);
+  useLayoutEffect(() => {
+    setDialog(null);
+  }, [designId]);
+  const selectionPanelRef = useRef<HTMLDivElement | null>(null);
+  const clearButtonRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    // The dialog handles its own Escape; it must cancel without clearing the Selection.
+    if (!selection || dialog) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelection(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [selection, dialog]);
+  const select = (target: SelectionTarget) =>
+    setSelection((prev) => (prev && prev.kind === target.kind && prev.id === target.id ? prev : target));
+  const isSelected = (kind: SelectionTarget['kind'], id: string) =>
+    selection !== null && selection.kind === kind && selection.id === id;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -135,6 +362,205 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
     return result.ok ? result.value : null;
   }, [lotBoundary, size, margin]);
 
+  // Zoom and pan sit on top of the base transform; the base scale stays in transform.ts.
+  const composed = useMemo(() => (outcome ? withViewport(outcome, viewport) : null), [outcome, viewport]);
+
+  // Wheel zoom needs a non-passive listener so the page does not scroll.
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const hasPlan = composed !== null && design !== null;
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el || !hasPlan) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const factor = Math.exp(-e.deltaY * WHEEL_ZOOM_RATE);
+      zoomBy(factor, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [hasPlan, zoomBy]);
+
+  // Drag pans; two pointers pinch-zoom around their midpoint.
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const [panning, setPanning] = useState(false);
+  // A drag that pans must not change the Selection: remember whether the pointer moved since it went down.
+  const dragStart = useRef<{ x: number; y: number } | null>(null);
+  const dragged = useRef(false);
+  const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (pointers.current.size === 0) {
+      dragStart.current = { x: e.clientX, y: e.clientY };
+      dragged.current = false;
+    } else {
+      dragged.current = true;
+    }
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    setPanning(true);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const prev = pointers.current.get(e.pointerId);
+    if (!prev) return;
+    const next = { x: e.clientX, y: e.clientY };
+    if (
+      dragStart.current &&
+      Math.hypot(next.x - dragStart.current.x, next.y - dragStart.current.y) > DRAG_THRESHOLD_PX
+    ) {
+      dragged.current = true;
+    }
+    if (pointers.current.size >= 2) {
+      const [a, b] = Array.from(pointers.current.values());
+      const other = pointers.current.get(e.pointerId) === a ? b : a;
+      const before = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const after = Math.hypot(next.x - other.x, next.y - other.y);
+      pointers.current.set(e.pointerId, next);
+      if (before > 0 && after > 0) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        zoomBy(after / before, {
+          x: (next.x + other.x) / 2 - rect.left,
+          y: (next.y + other.y) / 2 - rect.top,
+        });
+      }
+      return;
+    }
+    pointers.current.set(e.pointerId, next);
+    pan({ x: next.x - prev.x, y: next.y - prev.y });
+  };
+  const onPointerEnd = (e: ReactPointerEvent<SVGSVGElement>) => {
+    pointers.current.delete(e.pointerId);
+    if (pointers.current.size === 0) setPanning(false);
+  };
+
+  const onSvgClick = (e: ReactMouseEvent<SVGSVGElement>) => {
+    if (dragged.current) {
+      dragged.current = false;
+      return;
+    }
+    if (!design || !composed) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const target = hitTest(design, composed.toPlan([e.clientX - rect.left, e.clientY - rect.top]));
+    setSelection(target);
+  };
+
+  // Double-click a bed: set the viewport so the bed fills the panel with a margin.
+  // The change is a plain state update with no transition, so it is immediate under reduced motion too.
+  const zoomToBed = (bed: Bed) => {
+    if (!outcome || bed.polygon.length < 3) return;
+    const pts = bed.polygon.map((p) => outcome.toScreen(p));
+    const xs = pts.map((p) => p[0]);
+    const ys = pts.map((p) => p[1]);
+    const x = Math.min(...xs);
+    const y = Math.min(...ys);
+    const box = { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+    setTo((current) => zoomToBox(box, size, margin, current));
+  };
+
+  // The selected item's geometry, name and size text, or null when nothing valid is selected.
+  type SelectedItem =
+    | { kind: 'plant'; position: Point; spread: number; name: string; size: string }
+    | { kind: 'bed' | 'structure'; polygon: Point[]; name: string; size: string };
+  let selectedItem: SelectedItem | null = null;
+  if (design && selection) {
+    if (selection.kind === 'plant') {
+      const p = design.plantPlacements.find((x) => x.id === selection.id);
+      if (p) {
+        const info = checkResult?.plants[p.plantId];
+        selectedItem = {
+          kind: 'plant',
+          position: p.position,
+          spread: p.spread,
+          name: info ? info.commonName : p.plantId,
+          size: plantSizeText(p.spread),
+        };
+      }
+    } else {
+      const item =
+        selection.kind === 'bed'
+          ? design.beds.find((x) => x.id === selection.id)
+          : design.structures.find((x) => x.id === selection.id);
+      if (item) {
+        selectedItem = { kind: selection.kind, polygon: item.polygon, name: item.name, size: sizeText(item.polygon) };
+      }
+    }
+  }
+
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+  // Remove the Selection: a plant or non-enclosure structure goes straight away; a bed or an enclosure asks first.
+  const requestRemove = () => {
+    if (!design || !selection || !selectedItem || !onRemoveItem || editBusy || dialog) return;
+    const itemId = selection.id;
+    if (selection.kind === 'plant') {
+      onRemoveItem(itemId);
+      return;
+    }
+    if (selection.kind === 'bed') {
+      const n = plantsInBed(design, itemId);
+      setDialog({
+        kind: 'remove',
+        itemId,
+        title: 'Remove bed?',
+        message:
+          n === 0
+            ? `Remove ${selectedItem.name}? No plants will be removed.`
+            : `Remove ${selectedItem.name}? ${plural(n, 'plant', 'plants')} in this bed will also be removed.`,
+      });
+      return;
+    }
+    const structure = design.structures.find((s) => s.id === itemId);
+    if (structure && styleGroupFor(structure.type) === 'enclosure') {
+      const n = bedsProtectedBy(design, itemId);
+      setDialog({
+        kind: 'remove',
+        itemId,
+        title: 'Remove enclosure?',
+        message:
+          n === 0
+            ? `Remove ${selectedItem.name}? No beds lose protection.`
+            : `Remove ${selectedItem.name}? ${plural(n, 'bed', 'beds')} lose${n === 1 ? 's' : ''} protection.`,
+      });
+      return;
+    }
+    onRemoveItem(itemId);
+  };
+
+  const plantCount = design?.plantPlacements.length ?? 0;
+  const requestClear = () => {
+    if (!design || !onClearPlants || editBusy || dialog || plantCount === 0) return;
+    setDialog({
+      kind: 'clear',
+      message: `Remove ${plural(plantCount, 'plant', 'plants')}? Beds and structures stay.`,
+    });
+  };
+
+  // Delete key = Remove, unless focus is in a text field. Reads the latest closure through a ref.
+  const requestRemoveRef = useRef(requestRemove);
+  requestRemoveRef.current = requestRemove;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Delete') return;
+      const t = e.target;
+      if (
+        t instanceof HTMLElement &&
+        (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
+      ) {
+        return;
+      }
+      e.preventDefault();
+      requestRemoveRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const confirmDialog = () => {
+    const d = dialog;
+    setDialog(null);
+    if (!d) return;
+    if (d.kind === 'remove') onRemoveItem?.(d.itemId);
+    else onClearPlants?.();
+  };
+
   const legendTypes: string[] = [];
   const hasProtected = !!design && design.beds.some((b) => !!b.enclosureId);
   if (design) {
@@ -145,11 +571,14 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
     }
   }
 
+  const showShadowLegend = season === 'winter' && winterShadows !== undefined;
+  const effectEntries = checkResult ? legendEntriesFor(checkResult.warnings) : [];
+
   const label = design ? `Plan view of design ${design.name}` : NO_DESIGN_LABEL;
 
   let content: ReactNode = null;
-  if (design && outcome) {
-    const { toScreen, scale } = outcome;
+  if (design && composed) {
+    const { toScreen, scale } = composed;
     const barMetres = pickScaleBarLength(size.width, scale);
     const barPx = barMetres * scale;
     const barX = margin;
@@ -161,32 +590,104 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
     const enclosures = drawable.filter((s) => styleGroupFor(s.type) === 'enclosure');
     const protectedBeds = design.beds.filter((b) => b.enclosureId && b.polygon.length >= 3);
 
+    const northLabel = northLabelPlacement(design.northAngle, COMPASS_LENGTH_PX, NORTH_LABEL_OFFSET_PX);
+
+    // Fit every bed, structure and plant label together so overlaps are resolved across all of them.
+    const drawableBeds = design.beds.filter((bed) => bed.polygon.length >= 3);
+    const labelRequests: LabelRequest[] = [];
+    const itemSize = (polygon: Point[]) => {
+      const box = boundingBox(polygon)!;
+      return { width: box.width * scale, height: box.height * scale };
+    };
+    for (const bed of drawableBeds) {
+      labelRequests.push({
+        id: `bed:${bed.id}`,
+        fullLabel: bed.name,
+        centre: bedLabelPosition(bed, toScreen),
+        itemSizePx: itemSize(bed.polygon),
+        charWidthPx: CHAR_WIDTH_SM_PX,
+      });
+    }
+    for (const s of drawable) {
+      if (styleGroupFor(s.type) === 'fence') continue;
+      const box = boundingBox(s.polygon)!;
+      labelRequests.push({
+        id: `structure:${s.id}`,
+        fullLabel: s.name,
+        centre: toScreen([box.minX + box.width / 2, box.minY + box.height / 2]),
+        itemSizePx: itemSize(s.polygon),
+        charWidthPx: CHAR_WIDTH_XS_PX,
+      });
+    }
+    for (const p of design.plantPlacements) {
+      const info = checkResult?.plants[p.plantId];
+      const diameter = p.spread * scale;
+      labelRequests.push({
+        id: `plant:${p.id}`,
+        fullLabel: info ? Array.from(info.commonName).slice(0, PLANT_LABEL_MAX).join('') : p.plantId,
+        centre: toScreen(p.position),
+        itemSizePx: { width: diameter, height: diameter },
+        charWidthPx: CHAR_WIDTH_XS_PX,
+      });
+    }
+    const fittedLabels = fitAllLabels(labelRequests);
+
     content = (
       <>
+        <FogLayer width={size.width} height={size.height} />
         <defs>
           <pattern id="enclosure-mesh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="8" className="plan-view__mesh-line" />
           </pattern>
         </defs>
         <polygon className="plan-view__lot" points={toPointsAttr(design.lotBoundary, toScreen)} />
-        {design.beds
-          .filter((bed) => bed.polygon.length >= 3)
-          .map((bed) => {
+        {drawableBeds.map((bed) => (
+          <g
+            key={bed.id}
+            data-testid="bed"
+            className="plan-view__selectable"
+            onDoubleClick={() => zoomToBed(bed)}
+            {...selectableProps(bed.name, isSelected('bed', bed.id), () => select({ kind: 'bed', id: bed.id }))}
+          >
+            <polygon
+              className={`plan-view__bed plan-view__bed--${bed.surface}`}
+              points={toPointsAttr(bed.polygon, toScreen)}
+            />
+          </g>
+        ))}
+        {season === 'winter' && winterShadows && (
+          <g className="plan-view__shadow-layer" data-testid="shadow-layer" aria-hidden="true" pointerEvents="none">
+            {winterShadows.map((shadow) =>
+              shadow.polygon.length >= 3 ? (
+                <polygon
+                  key={shadow.structureId}
+                  className="plan-view__shadow"
+                  data-structure-id={shadow.structureId}
+                  points={toPointsAttr(shadow.polygon, toScreen)}
+                />
+              ) : null,
+            )}
+          </g>
+        )}
+        <g data-testid="bed-labels">
+          {drawableBeds.map((bed) => {
             const [lx, ly] = bedLabelPosition(bed, toScreen);
             return (
-              <g key={bed.id} data-testid="bed">
-                <polygon
-                  className={`plan-view__bed plan-view__bed--${bed.surface}`}
-                  points={toPointsAttr(bed.polygon, toScreen)}
-                />
-                <text className="plan-view__bed-name" x={lx} y={ly}>
-                  {bed.name}
-                </text>
+              <g key={bed.id}>
+                {renderFittedLabel('plan-view__bed-name', lx, ly, bed.name, fittedLabels.get(`bed:${bed.id}`)!)}
               </g>
             );
           })}
-        {obstacles.map((s) => renderStructure(s, toScreen, scale))}
-        {enclosures.map((s) => renderStructure(s, toScreen, scale))}
+        </g>
+        {[...obstacles, ...enclosures].map((s) =>
+          renderStructure(
+            s,
+            toScreen,
+            fittedLabels.get(`structure:${s.id}`) ?? FULL_FIT,
+            isSelected('structure', s.id),
+            () => select({ kind: 'structure', id: s.id }),
+          ),
+        )}
         {protectedBeds.map((bed) => {
           const box = boundingBox(bed.polygon)!;
           const [mx, my] = toScreen([box.minX + box.width, box.minY + box.height]);
@@ -201,34 +702,83 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
           const [cx, cy] = toScreen(p.position);
           const radius = (p.spread * scale) / 2;
           const info = checkResult?.plants[p.plantId];
-          const label = info ? Array.from(info.commonName).slice(0, PLANT_LABEL_MAX).join('') : p.plantId;
           const placementWarnings = checkResult
             ? checkResult.warnings.filter((w) => w.placementId === p.id)
             : [];
           const warningCount = placementWarnings.length;
           const mark = placementMark(placementWarnings);
+          const fill = plantFillFor(placementWarnings.map((w) => w.kind));
+          const eyes = hasEyes(placementWarnings);
           const warned = warningCount > 0;
           const warningText = `${warningCount} ${warningCount === 1 ? 'warning' : 'warnings'}`;
           const tooltip = info
             ? `${info.commonName} (${info.botanicalName}), spread ${p.spread} m`
             : `${p.plantId}, spread ${p.spread} m`;
+          // Side glyphs: the fill Effect (wilt or ghost) and the eyes Effect, beside the plant.
+          const sideEffects: Effect[] = [];
+          if (fill === 'brown') sideEffects.push('wilt');
+          if (fill === 'ghost') sideEffects.push('ghost');
+          if (eyes) sideEffects.push('eyes');
+          const fillClass = fill === 'normal' ? '' : ` plan-view__plant-circle--${fill}`;
           return (
             <g
               key={p.id}
               data-testid="plant"
-              className={warned ? 'plan-view__plant plan-view__plant--warning' : 'plan-view__plant'}
+              className={`${warned ? 'plan-view__plant plan-view__plant--warning' : 'plan-view__plant'} plan-view__selectable`}
               data-warning-count={warned ? warningCount : undefined}
+              data-fill={fill}
+              {...selectableProps(info ? info.commonName : p.plantId, isSelected('plant', p.id), () =>
+                select({ kind: 'plant', id: p.id }),
+              )}
             >
-              <title>{warned ? `${tooltip}. ${warningText}` : tooltip}</title>
-              <circle className="plan-view__plant-circle" cx={cx} cy={cy} r={radius} />
-              <text className="plan-view__plant-label" x={cx} y={cy}>
-                {label}
-              </text>
+              <title>
+                {warned
+                  ? `${tooltip}. ${warningText}\n${warningTooltipText(placementWarnings)}`
+                  : tooltip}
+              </title>
+              <circle
+                className={`plan-view__plant-circle${fillClass}${
+                  (fill === 'brown' && revealed(p.id, 'wilt')) || (fill === 'ghost' && revealed(p.id, 'ghost'))
+                    ? ' plan-view__effect--reveal'
+                    : ''
+                }`}
+                cx={cx}
+                cy={cy}
+                r={radius}
+              />
+              {sideEffects.map((effect, i) => (
+                <g
+                  key={effect}
+                  data-testid={`effect-${effect}`}
+                  className={`plan-view__effect plan-view__effect--${effect}${
+                    revealed(p.id, effect) ? ' plan-view__effect--reveal' : ''
+                  }`}
+                  role="img"
+                  aria-label={EFFECT_ALT_TEXT[effect]}
+                  transform={`translate(${cx + radius + SIDE_GLYPH_GAP_PX + i * SIDE_GLYPH_STEP_PX} ${cy})`}
+                >
+                  <text className="plan-view__effect-glyph" aria-hidden="true">
+                    {EFFECT_GLYPH[effect]}
+                  </text>
+                  <text className="plan-view__effect-name" y={SIDE_GLYPH_STEP_PX}>
+                    {EFFECT_NAME[effect]}
+                  </text>
+                </g>
+              ))}
+              {renderFittedLabel(
+                'plan-view__plant-label',
+                cx,
+                cy,
+                info ? info.commonName : p.plantId,
+                fittedLabels.get(`plant:${p.id}`)!,
+              )}
               {warned && (
                 // The mark is centred on toScreen(position) and sized in screen pixels only.
                 // Nothing inside this group is in metres, so the mark keeps its size at every zoom.
                 <g
-                  className="plan-view__plant-warning-mark"
+                  className={`plan-view__plant-warning-mark${
+                    mark !== 'none' && revealed(p.id, mark) ? ' plan-view__effect--reveal' : ''
+                  }`}
                   data-testid="plant-warning"
                   role="img"
                   aria-label={warningText}
@@ -236,20 +786,34 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
                 >
                   {mark === 'skull' ? (
                     <SkullMark variant="plan" x={-px.skull / 2} y={-px.skull / 2} size={px.skull} />
-                  ) : (
+                  ) : mark === 'bang' ? (
                     <>
                       <circle className="plan-view__plant-warning-badge" r={px.warningMark / 2} />
                       <text className="plan-view__plant-warning-glyph" x={0} y={0}>
                         !
                       </text>
                     </>
-                  )}
+                  ) : null}
                   <text className="plan-view__plant-warning-text">{warningText}</text>
                 </g>
               )}
             </g>
           );
         })}
+        {selectedItem && (
+          <g data-testid="selection-outline" aria-hidden="true" pointerEvents="none">
+            {selectedItem.kind === 'plant' ? (
+              <circle
+                className="plan-view__selection-outline"
+                cx={toScreen(selectedItem.position)[0]}
+                cy={toScreen(selectedItem.position)[1]}
+                r={(selectedItem.spread * scale) / 2 + SELECTION_GAP_PX}
+              />
+            ) : (
+              <polygon className="plan-view__selection-outline" points={toPointsAttr(selectedItem.polygon, toScreen)} />
+            )}
+          </g>
+        )}
         <g data-testid="scale-bar">
           <path
             className="plan-view__scale-bar"
@@ -272,15 +836,16 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
               className="plan-view__compass"
               points={`0,${-COMPASS_LENGTH_PX - 8} -5,${-COMPASS_LENGTH_PX + 2} 5,${-COMPASS_LENGTH_PX + 2}`}
             />
-            <text
-              className="plan-view__compass-label"
-              x={0}
-              y={-COMPASS_LENGTH_PX - 12}
-              data-testid="compass-n"
-            >
-              N
-            </text>
           </g>
+          {/* Outside the rotated group so the "N" stays upright at every northAngle. */}
+          <text
+            className="plan-view__compass-label"
+            x={northLabel.x}
+            y={northLabel.y}
+            data-testid="compass-n"
+          >
+            N
+          </text>
         </g>
       </>
     );
@@ -289,27 +854,147 @@ export function PlanView({ design, checkResult = null }: PlanViewProps) {
   return (
     <div className="plan-view" ref={containerRef}>
       <svg
-        className="plan-view__svg"
+        ref={svgRef}
+        className={`plan-view__svg${content ? ' plan-view__svg--pannable' : ''}${panning ? ' plan-view__svg--panning' : ''}`}
         role="img"
         aria-label={label}
         viewBox={`0 0 ${size.width || 1} ${size.height || 1}`}
+        onPointerDown={content ? onPointerDown : undefined}
+        onPointerMove={content ? onPointerMove : undefined}
+        onPointerUp={content ? onPointerEnd : undefined}
+        onPointerCancel={content ? onPointerEnd : undefined}
+        onClick={content ? onSvgClick : undefined}
       >
         {content}
       </svg>
-      {content && (legendTypes.length > 0 || hasProtected) && (
+      {content && selectedItem && (
+        <SelectionPanel
+          name={selectedItem.name}
+          size={selectedItem.size}
+          onRemove={onRemoveItem ? requestRemove : undefined}
+          removeDisabled={editBusy}
+          panelRef={selectionPanelRef}
+        />
+      )}
+      {content && (onClearPlants || editError) && (
+        <div className="plan-view__edit">
+          {onClearPlants && (
+            <button
+              ref={clearButtonRef}
+              type="button"
+              className="plan-view__clear-plants"
+              disabled={plantCount === 0 || editBusy}
+              onClick={requestClear}
+            >
+              Clear plants
+            </button>
+          )}
+          {editError && (
+            <p className="plan-view__edit-error" role="alert">
+              {editError}
+            </p>
+          )}
+        </div>
+      )}
+      {content && dialog && (
+        <ConfirmDialog
+          title={dialog.kind === 'remove' ? dialog.title : 'Clear plants?'}
+          message={dialog.message}
+          confirmLabel={dialog.kind === 'remove' ? 'Remove' : 'Clear plants'}
+          onConfirm={confirmDialog}
+          onCancel={() => setDialog(null)}
+          returnFocusRef={dialog.kind === 'remove' ? selectionPanelRef : clearButtonRef}
+        />
+      )}
+      {content && (
+        <div className="plan-view__zoom" data-testid="zoom-controls" role="group" aria-label="Zoom">
+          <button type="button" className="plan-view__zoom-button" aria-label="Zoom in" onClick={() => zoomIn(panelCentre)}>
+            +
+          </button>
+          <button type="button" className="plan-view__zoom-button" aria-label="Zoom out" onClick={() => zoomOut(panelCentre)}>
+            −
+          </button>
+          <button type="button" className="plan-view__zoom-button" aria-label="Fit" onClick={fit}>
+            Fit
+          </button>
+        </div>
+      )}
+      {content && (
+        <div className="plan-view__season" data-testid="season-toggle">
+          <div className="plan-view__season-buttons" role="group" aria-label="Season">
+            <button
+              type="button"
+              className="plan-view__season-button"
+              aria-pressed={season === 'summer'}
+              onClick={() => dispatchSeason({ type: 'set', season: 'summer' })}
+            >
+              Summer
+            </button>
+            <button
+              type="button"
+              className="plan-view__season-button"
+              aria-pressed={season === 'winter'}
+              onClick={() => dispatchSeason({ type: 'set', season: 'winter' })}
+            >
+              Winter
+            </button>
+          </div>
+          {season === 'winter' && winterShadows === undefined && (
+            <p className="plan-view__season-note" role="status">
+              Winter shadows are unavailable.
+            </p>
+          )}
+        </div>
+      )}
+      {content && (legendTypes.length > 0 || hasProtected || effectEntries.length > 0 || showShadowLegend) && (
         <div className="plan-view__legend">
           {legendTypes.map((key) => (
             <div key={key} className="plan-view__legend-item">
-              <span className={`plan-view__swatch plan-view__structure--${key}`} />
+              {/* The swatch reuses the Plan_View classes and the same mesh pattern, so both change together. */}
+              <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
+                {key === 'fence' ? (
+                  <line className={`plan-view__structure plan-view__structure--${key}`} x1="1" y1="6" x2="15" y2="6" />
+                ) : (
+                  <rect
+                    className={`plan-view__structure plan-view__structure--${key}`}
+                    x="1"
+                    y="1"
+                    width="14"
+                    height="10"
+                    fill={styleGroupFor(key) === 'enclosure' ? 'url(#enclosure-mesh)' : undefined}
+                  />
+                )}
+              </svg>
               <span>{key.replace(/_/g, ' ')}</span>
             </div>
           ))}
           {hasProtected && (
             <div className="plan-view__legend-item">
-              <span className="plan-view__swatch plan-view__swatch--protected" />
-              <span>Protected</span>
+              <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
+                <circle className="plan-view__protected-marker" cx="8" cy="6" r="4.5" />
+              </svg>
+              <span>Protected by an enclosure</span>
             </div>
           )}
+          {showShadowLegend && (
+            <div className="plan-view__legend-item" data-testid="legend-winter-shadow">
+              <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
+                <rect className="plan-view__shadow" x="1" y="1" width="14" height="10" />
+              </svg>
+              <span>21 June, around midday</span>
+            </div>
+          )}
+          {effectEntries.map((entry) => (
+            <div key={entry.effect} className="plan-view__legend-item" data-testid={`legend-effect-${entry.effect}`}>
+              <span
+                className={`plan-view__legend-glyph plan-view__legend-glyph--${entry.effect}`}
+                aria-hidden="true"
+              >
+                {EFFECT_GLYPH[entry.effect]}
+              </span>
+              <span>{entry.text}</span>
+            </div>
+          ))}
         </div>
       )}
       {!content && (

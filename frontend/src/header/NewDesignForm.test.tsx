@@ -85,6 +85,21 @@ describe('NewDesignForm', () => {
     });
   });
 
+  it('resets every field and clears messages after a successful create', async () => {
+    mockCreate.mockRejectedValueOnce(new ApiError({ kind: 'bad_request', message: 'Postcode unknown' }));
+    fill(valid);
+    submit();
+    await screen.findByRole('alert');
+    mockCreate.mockResolvedValueOnce(design);
+    submit();
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith(design));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    const expected = { Name: '', Postcode: '', 'Lot width (m)': '', 'Lot depth (m)': '', 'North angle (°)': '0' };
+    for (const [label, value] of Object.entries(expected)) {
+      expect((screen.getByLabelText(label) as HTMLInputElement).value).toBe(value);
+    }
+  });
+
   it('shows the error and keeps entered values when the request fails', async () => {
     mockCreate.mockRejectedValue(new ApiError({ kind: 'bad_request', message: 'Postcode unknown' }));
     fill(valid);

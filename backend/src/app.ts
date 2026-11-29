@@ -6,9 +6,11 @@ import { requestLog } from './requestLog.js';
 import { handleChat } from './routes/chat.js';
 import {
   handleCheckDesign,
+  handleClearPlants,
   handleCreateDesign,
   handleGetDesign,
   handleListDesigns,
+  handleRemoveItem,
   handleSetPets,
 } from './routes/designs.js';
 import { toErrorBody } from './server.js';
@@ -43,6 +45,8 @@ export function buildApp(deps: AppDeps): Hono {
   app.get('/api/designs/:id', (c) => handleGetDesign(c, deps));
   app.get('/api/designs/:id/check', (c) => handleCheckDesign(c, deps));
   app.put('/api/designs/:id/pets', (c) => handleSetPets(c, deps));
+  app.delete('/api/designs/:id/items/:itemId', (c) => handleRemoveItem(c, deps));
+  app.post('/api/designs/:id/clear-plants', (c) => handleClearPlants(c, deps));
 
   if (deps.production === true) {
     installStaticServing(app, { distDir: deps.distDir ?? DEFAULT_DIST_DIR });

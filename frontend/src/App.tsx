@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getDesign, getDesigns, setPets } from './api/client';
+import { clearPlants, getDesign, getDesigns, removeItem, setPets } from './api/client';
 import { ApiError } from './api/errors';
+import { isFreshResponse } from './api/requestGuard';
 import type { Design, DesignSummary } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
@@ -90,6 +91,42 @@ export function App() {
     setCurrentDesign(response);
   }, []);
 
+  // Removal and clear requests share one Request_Sequence. A response only applies when its design id equals the
+  // current design id and its sequence is the latest issued (Design_Id_Guard).
+  const editSeq = useRef(0);
+  const [editBusy, setEditBusy] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+  const currentId = currentDesign?.id ?? null;
+  useEffect(() => {
+    // A different design supersedes any removal in flight.
+    editSeq.current++;
+    setEditBusy(false);
+    setEditError(null);
+  }, [currentId]);
+
+  const runEdit = useCallback(async (send: (designId: string) => Promise<Design>) => {
+    const target = designRef.current;
+    if (!target) return;
+    const tag = { designId: target.id, sequence: ++editSeq.current };
+    setEditBusy(true);
+    setEditError(null);
+    const isFresh = () =>
+      isFreshResponse(tag, { designId: designRef.current?.id ?? '', sequence: editSeq.current });
+    try {
+      const updated = await send(target.id);
+      if (!isFresh() || updated.id !== tag.designId) return;
+      setCurrentDesign(updated); // a new design object makes useCheckResult fetch once
+      setEditBusy(false);
+    } catch (e: unknown) {
+      if (!isFresh()) return;
+      setEditError(toApiError(e).message);
+      setEditBusy(false);
+    }
+  }, []);
+
+  const handleRemoveItem = useCallback((itemId: string) => runEdit((id) => removeItem(id, itemId)), [runEdit]);
+  const handleClearPlants = useCallback(() => runEdit((id) => clearPlants(id)), [runEdit]);
+
   return (
     <div className="app-layout">
       <div className="app-layout__header">
@@ -105,7 +142,14 @@ export function App() {
         />
       </div>
       <main className="app-layout__plan">
-        <PlanView design={currentDesign} checkResult={check.result} />
+        <PlanView
+          design={currentDesign}
+          checkResult={check.result}
+          onRemoveItem={handleRemoveItem}
+          onClearPlants={handleClearPlants}
+          editBusy={editBusy}
+          editError={editError}
+        />
       </main>
       <aside className="app-layout__chat">
         <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated}

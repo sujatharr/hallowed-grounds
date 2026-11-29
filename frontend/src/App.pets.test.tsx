@@ -104,8 +104,8 @@ describe('App: pets toggle', () => {
 
     fireEvent.change(select, { target: { value: 'b' } });
     await waitFor(() => expect(vi.mocked(getDesign)).toHaveBeenCalledWith('b'));
-    // Switching designs fetches for 'b' twice (design change, then the conversation reset re-tags it).
-    await waitFor(() => expect(vi.mocked(getCheckResult).mock.calls.filter(([id]) => id === 'b')).toHaveLength(2));
+    // Switching designs fetches for 'b' exactly once (Requirement 14.1).
+    await waitFor(() => expect(vi.mocked(getCheckResult).mock.calls.filter(([id]) => id === 'b')).toHaveLength(1));
     const checkCalls = vi.mocked(getCheckResult).mock.calls.length;
 
     resolve(makeDesign('a', true));
