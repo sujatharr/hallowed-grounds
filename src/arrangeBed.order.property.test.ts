@@ -69,7 +69,9 @@ const scenarioArb = fc.record({
   ),
 });
 
-function build(s: fc.ValueOf<typeof scenarioArb>) {
+type Scenario = typeof scenarioArb extends fc.Arbitrary<infer T> ? T : never;
+
+function build(s: Scenario) {
   const design = makeDesign(rect(10, 10, 10 + s.w, 10 + s.h), s.plants, s.northAngle);
   const heights: Record<string, number> = {};
   PLANT_IDS.forEach((id, i) => (heights[id] = s.heightFor[i]));

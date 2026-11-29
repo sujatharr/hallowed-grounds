@@ -1,5 +1,5 @@
-import { CATEGORIES, TAGS, SUN_CLASSES, WATER_NEEDS, PET_STATUSES } from './types.js';
-import type { Category, Tag, SunClass, WaterNeed, PetStatus } from './types.js';
+import { CATEGORIES, FORMS, TAGS, SUN_CLASSES, WATER_NEEDS, PET_STATUSES } from './types.js';
+import type { Category, Form, Tag, SunClass, WaterNeed, PetStatus } from './types.js';
 export { TAGS };
 
 export type PlantValidationResult = { ok: true } | { ok: false; field: string; message: string };
@@ -67,6 +67,10 @@ export function validatePlant(candidate: unknown): PlantValidationResult {
 
   if (typeof p.category !== 'string' || !CATEGORIES.includes(p.category as Category)) {
     return fail('category', `must be one of: ${CATEGORIES.join(', ')}`);
+  }
+
+  if (typeof p.form !== 'string' || !FORMS.includes(p.form as Form)) {
+    return fail('form', `must be one of: ${FORMS.join(', ')}`);
   }
 
   if (!Array.isArray(p.tags)) return fail('tags', 'must be an array');

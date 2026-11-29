@@ -156,7 +156,19 @@ describe('App layout CSS with the Chat_Panel collapsed', () => {
     ].join(';');
     expect(/position\s*:\s*(absolute|fixed)/.test(rules)).toBe(false);
     expect(/grid-(column|row|area)\s*:/.test(rules)).toBe(false);
-    expect(/grid-template-rows/.test(rules)).toBe(false);
+    // plan-visuals-polish: the collapsed chat gets exactly one rows rule, inside the 800 px block.
+    const wideCollapsed = [
+      declarationsFor(WIDE, COLLAPSED),
+      declarationsFor(WIDE, `${COLLAPSED} .app-layout__chat`),
+    ].join(';');
+    const rowDecls = wideCollapsed.match(/grid-template-rows\s*:[^;]*/g) ?? [];
+    expect(rowDecls).toHaveLength(1);
+    expect((rowDecls[0] ?? '').replace(/\s+/g, ' ')).toBe('grid-template-rows: auto var(--collapsed-top-row-height) auto');
+    const stackedCollapsed = [
+      declarationsFor(withoutMedia(appCss), COLLAPSED),
+      declarationsFor(withoutMedia(appCss), `${COLLAPSED} .app-layout__chat`),
+    ].join(';');
+    expect(/grid-template-rows/.test(stackedCollapsed)).toBe(false);
     expect(/\b(margin|top|left|right|bottom|transform)\s*:/.test(rules)).toBe(false);
     // Header and plants rows still span both columns, so they cannot overlap the narrower chat column.
     expect(/grid-column\s*:\s*1\s*\/\s*-1/.test(declarationsFor(WIDE, '.app-layout__header'))).toBe(true);
@@ -186,5 +198,77 @@ describe('App layout CSS with the Chat_Panel collapsed', () => {
       expect(new RegExp(`${t}\\s*:`).test(themeCss)).toBe(true);
       for (const f of files) expect(new RegExp(`${t}\\s*:`).test(read(f))).toBe(false);
     }
+  });
+});
+
+// plan-visuals-polish task 1: bug condition exploration. These FAIL on unfixed code.
+// Validates: Requirements 1.6, 1.6a, 1.7, 1.8, 2.6, 2.6a, 2.7, 2.8, 3.9
+describe('first panel row starts directly below the header', () => {
+  const wideRoot = declarationsFor(WIDE, '.app-layout');
+
+  it('sets align-content: start on the wide grid, and none of the forbidden values', () => {
+    expect(/display\s*:\s*grid/.test(wideRoot)).toBe(true);
+    expect(/align-content\s*:\s*start/.test(wideRoot)).toBe(true);
+    expect(/align-content\s*:\s*(stretch|space-between|space-around|space-evenly|center|end|normal)/.test(wideRoot)).toBe(false);
+  });
+
+  it('has three row tracks, with no 1fr or minmax spacer row', () => {
+    const rowDecls = [
+      ...(wideRoot.match(/grid-template-rows\s*:[^;]*/g) ?? []),
+      ...(declarationsFor(WIDE, COLLAPSED).match(/grid-template-rows\s*:[^;]*/g) ?? []),
+    ];
+    expect(rowDecls.length).toBeGreaterThan(0);
+    for (const decl of rowDecls) {
+      const value = decl.replace(/grid-template-rows\s*:/, '').trim();
+      expect(value.split(/\s+(?![^(]*\))/)).toHaveLength(3);
+      expect(/\b1fr\b|minmax\(/.test(value)).toBe(false);
+    }
+  });
+
+  it('adds no margin, padding-top, top, min-height or align-self to the header, plan and chat items', () => {
+    for (const sel of ['.app-layout__header', '.app-layout__plan', '.app-layout__chat']) {
+      const decl = [declarationsFor(appCss, sel), declarationsFor(WIDE, sel)].join(';');
+      expect(/(^|[;\s])(margin|padding-top|top|align-self)\s*:/.test(decl), sel).toBe(false);
+      // min-height: 0 on the panels is the existing reset; any other value would be a spacer.
+      for (const m of decl.matchAll(/min-height\s*:\s*([^;]*)/g)) expect(m[1].trim(), sel).toBe('0');
+    }
+    const header = strip(readFileSync(resolve(SRC, 'header', 'Header.css'), 'utf8'));
+    expect(/(^|[;\s{])margin\s*:/.test(declarationsFor(header, '.header'))).toBe(false);
+  });
+
+  it('keeps the sr-only status div position: absolute', () => {
+    expect(/position\s*:\s*absolute/.test(declarationsFor(appCss, '.app-layout__sr-only'))).toBe(true);
+  });
+});
+
+describe('collapsed rows and theme tokens (plan-visuals-polish)', () => {
+  it('collapses Warnings and Shopping panels to align-self: flex-start', () => {
+    const decl = declarationsFor(appCss, '.warnings-panel--collapsed');
+    expect(/align-self\s*:\s*flex-start/.test(decl)).toBe(true);
+    expect(/align-self\s*:\s*flex-start/.test(declarationsFor(appCss, '.shopping-panel--collapsed'))).toBe(true);
+  });
+
+  it('defines the new tokens only in theme.css', () => {
+    const files = ['App.css', 'chat/ChatPanel.css', 'plan/PlanView.css', 'plants/WarningsPanel.css',
+      'plants/ShoppingListPanel.css', 'components/PanelHeader.css'];
+    const forms = ['canopy', 'flowering', 'herb', 'strappy', 'groundcover', 'fern'];
+    const tokens = [
+      '--collapsed-top-row-height',
+      '--header-allowance',
+      '--color-plant-branch',
+      '--color-plant-highlight',
+      '--plant-branch-stroke-width',
+      ...forms.flatMap((f) => ['outline', 'canopy', 'sunlit'].map((l) => `--color-plant-${f}-${l}`)),
+    ];
+    for (const t of tokens) {
+      expect(new RegExp(`${t}\\s*:`).test(themeCss), `${t} in theme.css`).toBe(true);
+      for (const f of files) expect(new RegExp(`${t}\\s*:`).test(read(f)), `${t} in ${f}`).toBe(false);
+    }
+  });
+
+  it('draws the grid with lighter lines than 0.35', () => {
+    const m = /--grid-opacity\s*:\s*([\d.]+)/.exec(themeCss);
+    expect(m).not.toBeNull();
+    expect(parseFloat(m![1])).toBeLessThan(0.35);
   });
 });

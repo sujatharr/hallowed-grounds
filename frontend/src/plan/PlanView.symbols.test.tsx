@@ -85,7 +85,7 @@ describe('PlanView plant symbols', () => {
   it('draws a symbol path and no circle for a plant', () => {
     const { container } = render(<PlanView design={makeDesign()} checkResult={makeCheck('shrub')} />);
     const plant = screen.getByTestId('plant');
-    expect(plant.querySelector('.plan-view__plant-symbol-body')!.getAttribute('d')).toBeTruthy();
+    expect(plant.querySelector('.plan-view__plant-symbol-outline')!.getAttribute('d')).toBeTruthy();
     expect(plant.querySelector('circle')).toBeNull();
     expect(symbolRoot(container)).not.toBeNull();
   });
@@ -93,16 +93,16 @@ describe('PlanView plant symbols', () => {
   it('sizes the symbol by spread * scale and centres it on the plant', () => {
     const small = render(<PlanView design={makeDesign({ spread: 1 })} checkResult={makeCheck('shrub')} />);
     const t1 = parseTransform(symbolRoot(small.container));
-    const d1 = small.container.querySelector('.plan-view__plant-symbol-body')!.getAttribute('d')!;
+    const d1 = small.container.querySelector('.plan-view__plant-symbol-outline')!.getAttribute('d')!;
     small.unmount();
     const big = render(<PlanView design={makeDesign({ spread: 2 })} checkResult={makeCheck('shrub')} />);
     const t2 = parseTransform(symbolRoot(big.container));
-    const d2 = big.container.querySelector('.plan-view__plant-symbol-body')!.getAttribute('d')!;
+    const d2 = big.container.querySelector('.plan-view__plant-symbol-outline')!.getAttribute('d')!;
 
     expect(t1.scale).toBeGreaterThan(0);
     expect(t2.scale).toBeCloseTo(t1.scale, 9);
-    expect(d1).toBe(symbolFor('shrub', 1, 'p1').body);
-    expect(d2).toBe(symbolFor('shrub', 2, 'p1').body);
+    expect(d1).toBe(symbolFor('canopy', 1, 'p1').outline);
+    expect(d2).toBe(symbolFor('canopy', 2, 'p1').outline);
     // The drawn extent in pixels stays within spread * scale / 2 and grows with the spread.
     expect(maxExtent(d1) * t1.scale).toBeLessThanOrEqual((1 * t1.scale) / 2 + 1e-9);
     expect(maxExtent(d2) * t2.scale).toBeLessThanOrEqual((2 * t2.scale) / 2 + 1e-9);
@@ -142,8 +142,8 @@ describe('PlanView plant symbols', () => {
     const missing = render(<PlanView design={makeDesign()} checkResult={makeCheck()} />);
     const root = symbolRoot(missing.container);
     expect(root.getAttribute('class')).toContain('plan-view__plant-symbol--canopy');
-    const d = missing.container.querySelector('.plan-view__plant-symbol-body')!.getAttribute('d');
-    expect(d).toBe(symbolFor('canopy', 1, 'p1').body);
+    const d = missing.container.querySelector('.plan-view__plant-symbol-outline')!.getAttribute('d');
+    expect(d).toBe(symbolFor('canopy', 1, 'p1').outline);
     missing.unmount();
 
     const noCheck = render(<PlanView design={makeDesign()} checkResult={null} />);
@@ -154,22 +154,25 @@ describe('PlanView plant symbols', () => {
     const { container, rerender } = render(
       <PlanView design={makeDesign({ position: [3, 3] })} checkResult={makeCheck('flowering')} />,
     );
+    const layerPaths = () => ({
+      outline: container.querySelector('.plan-view__plant-symbol-outline')!.getAttribute('d'),
+      canopy: container.querySelector('.plan-view__plant-symbol-canopy')!.getAttribute('d'),
+      sunlit: container.querySelector('.plan-view__plant-symbol-sunlit')!.getAttribute('d'),
+      branches: container.querySelector('.plan-view__plant-symbol-branches')!.getAttribute('d'),
+      highlights: container.querySelector('.plan-view__plant-symbol-highlights')!.getAttribute('d'),
+    });
     const before = {
-      body: container.querySelector('.plan-view__plant-symbol-body')!.getAttribute('d'),
-      centre: container.querySelector('.plan-view__plant-symbol-centre')!.getAttribute('d'),
-      detail: container.querySelector('.plan-view__plant-symbol-detail')!.getAttribute('d'),
+      ...layerPaths(),
       t: parseTransform(symbolRoot(container)),
     };
     rerender(<PlanView design={makeDesign({ position: [5, 4] })} checkResult={makeCheck('flowering')} />);
     const after = {
-      body: container.querySelector('.plan-view__plant-symbol-body')!.getAttribute('d'),
-      centre: container.querySelector('.plan-view__plant-symbol-centre')!.getAttribute('d'),
-      detail: container.querySelector('.plan-view__plant-symbol-detail')!.getAttribute('d'),
+      ...layerPaths(),
       t: parseTransform(symbolRoot(container)),
     };
-    expect(after.body).toBe(before.body);
-    expect(after.centre).toBe(before.centre);
-    expect(after.detail).toBe(before.detail);
+    for (const layer of ['outline', 'canopy', 'sunlit', 'branches', 'highlights'] as const) {
+      expect(after[layer]).toBe(before[layer]);
+    }
     expect(after.t.scale).toBeCloseTo(before.t.scale, 9);
     expect(after.t.tx).not.toBe(before.t.tx);
   });

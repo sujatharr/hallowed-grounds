@@ -20,7 +20,7 @@ const NOOP = () => {};
 export function ShoppingListPanel({ placements, plants, postcode, open = true, onToggle = NOOP }: ShoppingListPanelProps) {
   const rows = buildShoppingList(placements, plants);
   return (
-    <section className="shopping-panel" aria-label="Shopping list">
+    <section className={open ? 'shopping-panel' : 'shopping-panel shopping-panel--collapsed'} aria-label="Shopping list">
       <PanelHeader
         title="Shopping list"
         bodyId="shopping-panel-body"

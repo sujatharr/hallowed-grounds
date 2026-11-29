@@ -1,7 +1,7 @@
 import { MAX_MESSAGE_LENGTH } from './messages.js';
 import { overlapFraction } from './plants/overlap.js';
 import { SUN_BANDS } from './plants/sunBand.js';
-import type { Category, PlantCatalogue } from './plants/types.js';
+import type { Category, Form, PlantCatalogue } from './plants/types.js';
 import type { Location } from './sun/location.js';
 import { locationForPostcode } from './sun/location.js';
 import { bedSunDetail, TRANSMISSION } from './sun/sunHours.js';
@@ -42,7 +42,7 @@ export interface CheckResult {
   beds: BedCheck[];
   warnings: Warning[];
   unknownPlantIds: string[];
-  plants: Record<string, { commonName: string; botanicalName: string; category: Category }>;
+  plants: Record<string, { commonName: string; botanicalName: string; category: Category; form: Form }>;
   location: Location;
   /** Shadow of each non-enclosure structure at the highest-altitude 21 June sample. */
   winterShadows: StructureShadow[];
@@ -122,6 +122,7 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
       commonName: plant.commonName,
       botanicalName: plant.botanicalName,
       category: plant.category,
+      form: plant.form,
     };
 
     const entry = bedById.get(placement.bedId);

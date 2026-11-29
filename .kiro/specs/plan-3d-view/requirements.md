@@ -6,11 +6,17 @@ This spec adds a view-only 3D version of the current design. The user switches t
 
 The core of the spec is a pure Scene_Builder, `buildScene(design, checkResult, season) -> SceneSpec`, that has no Three.js import and can be unit- and property-tested without WebGL. A thin Three_Layer renders the SceneSpec. All sizes and sun directions come from the server in extra, backward-compatible `check_design` fields, so the browser does no height, size or compass maths.
 
+The 3D view draws the same elements as the 2D plan, including the landscape elements (pool, pool fence, garage, deck, louvred roof, lawn areas, bed edging and windows), with the same palette, materials and plant forms as 2D, per the visual-style rule ("3D: same palette, materials and plant forms as 2D"). It offers two fixed camera presets: a Hero_View of the whole lot and a "From the bedroom" view from the window marker.
+
 The time budget is about 5 hours. Items marked **(Stretch)** are outside that budget and are built only after every core requirement is done.
 
-## Sequencing Note
+## Dependencies and Order
 
-Implementation tasks for this spec MUST NOT start until the haunted-ui spec reaches its core checkpoint (haunted-ui task 12, "Core complete, ensure all tests pass"). Both specs change `check_design` (haunted-ui adds `winterShadows`) and the Plan_View, so starting earlier risks conflicting edits. At the time of writing, `.kiro/specs/haunted-ui/tasks.md` shows task 12 as complete; the implementer MUST confirm that, and that `npm test`, `npm run typecheck` and `npm run build` pass in the root, `backend/` and `frontend/`, before starting task 1 of this spec. Writing this requirements document is not implementation.
+This spec depends on three earlier specs: plan-visuals, plan-visuals-polish and landscape-elements. landscape-elements defines the new element types, their fields and their server-side heights. Its requirements.md was still being written when this document was updated, so every landscape-elements name below (`pool`, `pool_fence`, `garage`, `deck`, `louvred_roof`, `lawn`, `bed_edging`, `window`, and their fields such as the louvre open or closed state and the window direction) is **to be confirmed against landscape-elements**.
+
+1. The design document for this spec MUST NOT be written until the landscape-elements requirements are approved, so that the design uses its exact type names.
+2. Implementation tasks for this spec MUST NOT start until landscape-elements has finished implementation and `npm test`, `npm run typecheck` and `npm run build` pass in the root, `backend/` and `frontend/`.
+Writing this requirements document is not implementation.
 
 ## Glossary
 
@@ -23,7 +29,14 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 - **Scene_View**: The 3D view of the current Design, made of the Three_Layer and its controls.
 - **Check_Result**: The JSON returned by `GET /api/designs/:id/check`, which is the output of `check_design`.
 - **Warning**, **Warning_Kind**, **Effect**, **warningToEffect**, **Warnings_Panel**, **Theme_File**, **Reduced_Motion_Setting**: As defined in the haunted-ui spec. The Warning_Kinds are `scorch`, `sulk`, `crowding`, `pet_toxic`, `pet_unlisted`, `possum`. The Effects are `skull`, `bang`, `wilt`, `ghost`, `eyes`.
-- **Season**: `summer` or `winter`. Summer uses 21 December and Winter uses 21 June at the Design's location.
+- **Season**: `summer` or `winter`. The dates come from `defaultAnalysisDates` (summer is its first date and winter its third), never hard-coded.
+- **Landscape_Element**: A structure or bed attribute defined by landscape-elements: `pool`, `pool_fence`, `garage`, `deck`, `louvred_roof`, `lawn`, `bed_edging` and `window` (names to be confirmed against landscape-elements).
+- **formFor**: The shared pure function `formFor` in `frontend/src/plants/symbolFor.ts` that the Plan_View uses to choose a plant's symbol form (`canopy`, `flowering`, `herb`, `strappy`, `groundcover`, `fern`) from the catalogue's `form` field.
+- **castsShade**: The function `castsShade(type)` in `src/types.ts`, which is true when a structure type casts a shadow and false for every enclosure type.
+- **plantFillFor**: The function `plantFillFor` in `frontend/src/plants/plantFill.ts` that chooses a plant's single fill from its Warning kinds.
+- **Camera_Preset**: A fixed camera position and target, a pure function of the Design and Check_Result. The two presets are Hero_View and Bedroom_View.
+- **Bedroom_View**: The "From the bedroom" Camera_Preset, placed at the window marker and looking out along the window's direction.
+- **Window_Marker**: The window Landscape_Element that the Bedroom_View uses.
 - **Season_Toggle**: The existing Summer/Winter control of the Plan_View and its pure season state. The Scene_View reads and sets the same state.
 - **resolveHeight**: The MCP_Server function in `src/structureHeight.ts` that returns a structure's stored height, else the default for its type, else 0.
 - **Resolved_Heights**: The new Check_Result field `structureHeights`, a map from structure id to the height in metres that `resolveHeight` returns.
@@ -32,11 +45,12 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 - **Page_Angle**: The direction towards the sun in page terms, in degrees clockwise from the top of the page, equal to the compass azimuth plus `northAngle`, normalised to [0, 360).
 - **Scene_Builder**: The pure function `buildScene(design, checkResult, season) -> SceneSpec` in a plain `.ts` file with no React and no Three.js import.
 - **SceneSpec**: The plain-object output of the Scene_Builder: a list of Scene_Objects, a sun description, a palette and fog settings.
-- **Scene_Object**: One plain object in a SceneSpec, with an id, a kind (`ground`, `bed`, `structure`, `plant`, `effect`), a shape (box, extrusion, cylinder or cone), a position, dimensions, a colour, an opacity, a wireframe flag, effect flags and the source item id.
+- **Scene_Object**: One plain object in a SceneSpec, with an id, a kind (`ground`, `bed`, `structure`, `plant`, `effect`), a shape (box, extrusion, cylinder, cone, sphere, disc, blades or fronds), a position, dimensions, a colour, an opacity, a wireframe flag, effect flags and the source item id.
 - **Scene_Mapping**: The pure function that converts a plan point in metres (x right, y up the page) to a scene point, and its inverse.
 - **Three_Layer**: The thin React and Three.js code that renders a SceneSpec. It contains no design logic.
 - **Camera_Controls**: Orbit, zoom and pan with the mouse on the Scene_View.
-- **Hero_View**: A fixed camera preset used for screenshots and the demo video.
+- **Hero_View**: The Camera_Preset that frames the whole lot in a 16:9 frame, about 35 degrees above the ground, from the sunlit side of the lot, used for screenshots and the demo video.
+- **Sunlit_Page_Side**: The side of the page that faces true north. The server or the existing pure helper `compassToPage` supplies it from `northAngle`. The Frontend never converts a compass bearing.
 - **Scene_Summary**: The accessible text description of the Scene_View.
 - **Item**: A bed, a structure or a plant placement of the Design.
 
@@ -56,6 +70,7 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 6. WHEN the user switches between 2D and 3D, THE Frontend SHALL leave the Design, the Check_Result and the Season unchanged.
 7. WHEN the current design changes to a different design, THE Frontend SHALL keep the View_Toggle on its current option.
 8. THE Frontend SHALL keep the Warnings_Panel visible in both 2D and 3D.
+9. THE View_Toggle SHALL be a small pill at the top edge of the plan area, with no control floating over the drawing.
 
 ### Requirement 2: Dependency and lazy loading
 
@@ -109,7 +124,7 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 1. THE Scene_Builder SHALL be a pure function in a plain `.ts` file with no React and no Three.js import, with a test file next to it.
 2. THE Scene_Builder SHALL return plain objects only, with no functions, class instances or Three.js types.
 3. FOR ALL Designs, THE Scene_Builder SHALL produce exactly one Scene_Object of kind `bed` for each bed of the Design.
-4. FOR ALL Designs, THE Scene_Builder SHALL produce exactly one Scene_Object of kind `structure` for each structure of the Design.
+4. FOR ALL Designs, THE Scene_Builder SHALL produce exactly one Scene_Object of kind `structure` for each structure of the Design, including each structure of the types `pool`, `pool_fence`, `garage`, `deck`, `louvred_roof`, `lawn` and `window` (names to be confirmed against landscape-elements).
 5. FOR ALL Designs, THE Scene_Builder SHALL produce exactly one Scene_Object of kind `plant` for each plant placement of the Design.
 6. THE Scene_Builder SHALL give each Scene_Object of kind `bed`, `structure` or `plant` the id of its source Item, and no two Scene_Objects SHALL share the same kind and source id.
 7. FOR ALL Designs, THE Scene_Builder SHALL produce exactly one Scene_Object of kind `ground` for the lot.
@@ -119,6 +134,7 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 11. IF a plant placement refers to a plant id that has no entry in `checkResult.plants`, THEN THE Scene_Builder SHALL still produce one Scene_Object for that placement, using a neutral default size and the placement's own `spread`.
 12. IF a structure id has no entry in `checkResult.structureHeights`, THEN THE Scene_Builder SHALL use a height of 0 for that structure and SHALL not compute a height from the structure type.
 13. IF the Check_Result has no `sceneSun` field, THEN THE Scene_Builder SHALL return a SceneSpec with a fixed, shadowless ambient light and a flag that tells the Scene_View the sun is unavailable.
+14. THE Scene_Builder SHALL describe a bed's edging as a border field of that bed's own Scene_Object, so that a bed with edging is still exactly one Scene_Object (to be confirmed against landscape-elements, which decides whether edging is a bed attribute or a separate item; if it is a separate item, the one-object-per-item rule of criteria 3 to 6 applies to it).
 
 ### Requirement 6: Lot, beds and structures
 
@@ -126,7 +142,7 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 
 #### Acceptance Criteria
 
-1. THE Scene_Builder SHALL describe the ground as the lot boundary polygon, drawn as a flat surface at height 0.
+1. THE Scene_Builder SHALL describe the ground as the lot boundary polygon, drawn as a flat surface at height 0, in plain ground colour whenever the Design has at least one `lawn` area.
 2. THE Scene_Builder SHALL describe each bed as its polygon extruded to a low raised height of 0.2 metres.
 3. THE Scene_Builder SHALL describe each structure as its polygon extruded to the height in `checkResult.structureHeights` for that structure id.
 4. WHEN the structure type is `house`, THE Scene_Builder SHALL describe the structure as a solid, opaque block.
@@ -135,6 +151,16 @@ Implementation tasks for this spec MUST NOT start until the haunted-ui spec reac
 7. WHEN the structure height is 0, THE Scene_Builder SHALL describe the structure as a flat surface of 0.02 metres, so that a `path` or `patio` is still visible and still one Scene_Object.
 8. THE Scene_Builder SHALL use the same bed and structure colours as the Plan_View, taken from the Theme_File through a colour map passed to the Three_Layer, and SHALL not define a colour literal in the Scene_Builder.
 9. WHEN a bed polygon has fewer than 3 points, THE Scene_Builder SHALL still produce one Scene_Object for that bed, with a zero-area footprint flag set.
+10. WHEN the structure type is `pool`, THE Scene_Builder SHALL describe the structure as a water surface slightly recessed below ground level, translucent blue, with an opacity above 0 and below 1.
+11. WHEN the structure type is `pool_fence`, THE Scene_Builder SHALL describe the structure as a railing with the height from `checkResult.structureHeights` (1.2 m), with a gate at the gate position given by the structure, and SHALL give the fence no solid wall.
+12. WHEN the structure type is `garage`, THE Scene_Builder SHALL describe the structure as a solid, opaque block in the garage's own colour.
+13. WHEN the structure type is `deck`, THE Scene_Builder SHALL describe the structure as a raised timber platform of the height from `checkResult.structureHeights` (0.3 m), drawn with timber boards.
+14. WHEN the structure type is `louvred_roof`, THE Scene_Builder SHALL describe the structure as slats overhead at the height from `checkResult.structureHeights` (2.7 m), drawn as closed slats while its state is closed and as an outline only while its state is open.
+15. WHEN a `lawn` area exists, THE Scene_Builder SHALL describe each lawn area as a grass surface on the ground.
+16. WHEN a bed has edging, THE Scene_Builder SHALL describe the edging as a thin raised border around the bed, in the colour of the edging's material and with its raised height from `checkResult.structureHeights` or the bed's own server field.
+17. WHEN a `window` exists, THE Scene_Builder SHALL describe the window as a small panel on the house wall, in the window colour of the Plan_View, with the window's name for the hover label.
+18. THE Scene_Builder SHALL take every height of a new element type from the Check_Result and SHALL not compute or default a height in the browser.
+19. THE Scene_Builder SHALL use the same material treatment per surface as the Plan_View (grass for lawn, mulch for beds, paving for paving and patio, roof for house and garage, blue water with a light coping edge, timber boards for deck).
 
 ### Requirement 7: Plants
 

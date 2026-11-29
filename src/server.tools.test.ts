@@ -282,7 +282,7 @@ describe('design:// resource', () => {
     const res = await client.readResource({ uri: `design://${SEED_ID}` });
     expect(res.contents).toHaveLength(1);
     expect(res.contents[0].mimeType).toBe('application/json');
-    expect(JSON.parse(res.contents[0].text as string)).toEqual(seed);
+    expect(JSON.parse((res.contents[0] as { text: string }).text)).toEqual(seed);
   });
 
   it('fails with -32002 for a missing design', async () => {

@@ -1,6 +1,7 @@
 [
   {
     "id": "basil",
+    "form": "herb",
     "commonName": "Sweet basil",
     "botanicalName": "Ocimum basilicum",
     "category": "herb",
@@ -29,6 +30,7 @@
   },
   {
     "id": "rosemary",
+    "form": "herb",
     "commonName": "Rosemary",
     "botanicalName": "Salvia rosmarinus",
     "category": "herb",
@@ -58,6 +60,7 @@
   },
   {
     "id": "lemongrass",
+    "form": "strappy",
     "commonName": "Lemongrass",
     "botanicalName": "Cymbopogon citratus",
     "category": "herb",
@@ -86,6 +89,7 @@
   },
   {
     "id": "vietnamese_mint",
+    "form": "herb",
     "commonName": "Vietnamese mint",
     "botanicalName": "Persicaria odorata",
     "category": "herb",
@@ -113,6 +117,7 @@
   },
   {
     "id": "chives",
+    "form": "strappy",
     "commonName": "Chives",
     "botanicalName": "Allium schoenoprasum",
     "category": "herb",
@@ -142,6 +147,7 @@
   },
   {
     "id": "oregano",
+    "form": "herb",
     "commonName": "Greek oregano",
     "botanicalName": "Origanum vulgare",
     "category": "herb",
@@ -171,6 +177,7 @@
   },
   {
     "id": "cherry_tomato",
+    "form": "herb",
     "commonName": "Cherry tomato",
     "botanicalName": "Solanum lycopersicum",
     "category": "vegetable",
@@ -199,6 +206,7 @@
   },
   {
     "id": "chilli",
+    "form": "herb",
     "commonName": "Chilli",
     "botanicalName": "Capsicum annuum",
     "category": "vegetable",
@@ -226,6 +234,7 @@
   },
   {
     "id": "eggplant",
+    "form": "herb",
     "commonName": "Eggplant",
     "botanicalName": "Solanum melongena",
     "category": "vegetable",
@@ -253,6 +262,7 @@
   },
   {
     "id": "sweet_potato",
+    "form": "groundcover",
     "commonName": "Sweet potato",
     "botanicalName": "Ipomoea batatas",
     "category": "vegetable",
@@ -280,6 +290,7 @@
   },
   {
     "id": "silverbeet",
+    "form": "herb",
     "commonName": "Silverbeet",
     "botanicalName": "Beta vulgaris subsp. cicla",
     "category": "vegetable",
@@ -306,6 +317,7 @@
   },
   {
     "id": "meyer_lemon",
+    "form": "canopy",
     "commonName": "Meyer lemon",
     "botanicalName": "Citrus x meyeri",
     "category": "fruit",
@@ -337,6 +349,7 @@
   },
   {
     "id": "passionfruit",
+    "form": "canopy",
     "commonName": "Passionfruit",
     "botanicalName": "Passiflora edulis",
     "category": "fruit",
@@ -366,6 +379,7 @@
   },
   {
     "id": "pawpaw",
+    "form": "fern",
     "commonName": "Pawpaw",
     "botanicalName": "Carica papaya",
     "category": "fruit",
@@ -393,6 +407,7 @@
   },
   {
     "id": "pineapple",
+    "form": "strappy",
     "commonName": "Pineapple",
     "botanicalName": "Ananas comosus",
     "category": "fruit",
@@ -420,6 +435,7 @@
   },
   {
     "id": "dwarf_banana",
+    "form": "fern",
     "commonName": "Dwarf banana",
     "botanicalName": "Musa acuminata",
     "category": "fruit",
@@ -448,6 +464,7 @@
   },
   {
     "id": "frangipani",
+    "form": "flowering",
     "commonName": "Frangipani",
     "botanicalName": "Plumeria rubra",
     "category": "flowering",
@@ -476,6 +493,7 @@
   },
   {
     "id": "hibiscus",
+    "form": "flowering",
     "commonName": "Hibiscus",
     "botanicalName": "Hibiscus rosa-sinensis",
     "category": "flowering",
@@ -504,6 +522,7 @@
   },
   {
     "id": "society_garlic",
+    "form": "strappy",
     "commonName": "Society garlic",
     "botanicalName": "Tulbaghia violacea",
     "category": "flowering",
@@ -531,6 +550,7 @@
   },
   {
     "id": "lavender",
+    "form": "flowering",
     "commonName": "Fringed lavender",
     "botanicalName": "Lavandula dentata",
     "category": "flowering",
@@ -560,6 +580,7 @@
   },
   {
     "id": "lilly_pilly",
+    "form": "canopy",
     "commonName": "Dwarf lilly pilly",
     "botanicalName": "Syzygium australe",
     "category": "native",
@@ -590,6 +611,7 @@
   },
   {
     "id": "grevillea",
+    "form": "flowering",
     "commonName": "Grevillea Robyn Gordon",
     "botanicalName": "Grevillea banksii x bipinnatifida",
     "category": "native",
@@ -619,6 +641,7 @@
   },
   {
     "id": "bottlebrush",
+    "form": "flowering",
     "commonName": "Dwarf bottlebrush",
     "botanicalName": "Callistemon viminalis",
     "category": "native",
@@ -649,6 +672,7 @@
   },
   {
     "id": "kangaroo_paw",
+    "form": "strappy",
     "commonName": "Kangaroo paw",
     "botanicalName": "Anigozanthos flavidus",
     "category": "native",
@@ -677,6 +701,7 @@
   },
   {
     "id": "finger_lime",
+    "form": "canopy",
     "commonName": "Finger lime",
     "botanicalName": "Citrus australasica",
     "category": "native",
@@ -707,6 +732,7 @@
   },
   {
     "id": "gardenia",
+    "form": "flowering",
     "commonName": "Gardenia",
     "botanicalName": "Gardenia augusta",
     "category": "shrub",
@@ -735,6 +761,7 @@
   },
   {
     "id": "azalea",
+    "form": "flowering",
     "commonName": "Azalea",
     "botanicalName": "Rhododendron indicum",
     "category": "shrub",
@@ -763,6 +790,7 @@
   },
   {
     "id": "camellia",
+    "form": "flowering",
     "commonName": "Camellia",
     "botanicalName": "Camellia japonica",
     "category": "shrub",
@@ -790,6 +818,7 @@
   },
   {
     "id": "plumbago",
+    "form": "flowering",
     "commonName": "Plumbago",
     "botanicalName": "Plumbago auriculata",
     "category": "shrub",
@@ -817,6 +846,7 @@
   },
   {
     "id": "dichondra",
+    "form": "groundcover",
     "commonName": "Kidney weed",
     "botanicalName": "Dichondra repens",
     "category": "groundcover",
@@ -843,6 +873,7 @@
   },
   {
     "id": "native_violet",
+    "form": "groundcover",
     "commonName": "Native violet",
     "botanicalName": "Viola hederacea",
     "category": "groundcover",
@@ -870,6 +901,7 @@
   },
   {
     "id": "pigface",
+    "form": "groundcover",
     "commonName": "Pigface",
     "botanicalName": "Carpobrotus glaucescens",
     "category": "groundcover",
@@ -898,6 +930,7 @@
   },
   {
     "id": "scaevola",
+    "form": "groundcover",
     "commonName": "Fan flower",
     "botanicalName": "Scaevola aemula",
     "category": "groundcover",
@@ -926,6 +959,7 @@
   },
   {
     "id": "birds_nest_fern",
+    "form": "fern",
     "commonName": "Bird's nest fern",
     "botanicalName": "Asplenium australasicum",
     "category": "shade",
@@ -952,6 +986,7 @@
   },
   {
     "id": "boston_fern",
+    "form": "fern",
     "commonName": "Boston fern",
     "botanicalName": "Nephrolepis exaltata",
     "category": "shade",
@@ -977,6 +1012,7 @@
   },
   {
     "id": "cast_iron_plant",
+    "form": "strappy",
     "commonName": "Cast iron plant",
     "botanicalName": "Aspidistra elatior",
     "category": "shade",
@@ -1002,6 +1038,7 @@
   },
   {
     "id": "clivia",
+    "form": "strappy",
     "commonName": "Clivia",
     "botanicalName": "Clivia miniata",
     "category": "shade",

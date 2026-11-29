@@ -16,12 +16,13 @@ import { styleGroupFor, structureTooltip } from './structureStyle';
 import { boundingBox, planTransformForLot, withViewport, type PanelSize } from './transform';
 import { useViewport } from './useViewport';
 import { zoomToBox } from './zoomMaths';
+import { bedsAndStructuresBox } from './fitBeds';
 import { pickScaleBarLength } from './scaleBar';
 import { rulerTicks } from './rulerTicks';
 import { placementMark } from '../plants/warningMarks';
 import { SkullMark } from '../plants/SkullMark';
 import { plantFillFor } from '../plants/plantFill';
-import { styleFor, symbolFor } from '../plants/symbolFor';
+import { formFor, symbolFor } from '../plants/symbolFor';
 import { hasEyes, warningTooltipText } from '../plants/warningTooltip';
 import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from '../plants/effectInfo';
 import { warningToEffect, type Effect } from '../plants/warningToEffect';
@@ -29,6 +30,7 @@ import { newWarnings } from '../plants/newWarnings';
 import { useReducedMotion } from './useReducedMotion';
 import { legendEntriesFor } from './legendEntries';
 import { northLabelPlacement } from './northLabel';
+import { bedLabelAnchor } from './bedLabel';
 import { fitLabel, resolveLabelOverlaps, type LabelFit, type PlacedLabel } from './labelFitter';
 import { FogLayer } from './FogLayer';
 import { hitTest, selectionStillValid, type SelectionTarget } from './selection';
@@ -143,9 +145,18 @@ function toPointsAttr(points: Point[], toScreen: (p: Point) => [number, number])
     .join(' ');
 }
 
+/** Gap in screen pixels between a bed's top-left corner and the start of its label. */
+const BED_LABEL_INSET_PX = 4;
+
+/** Screen position of the label's top-left (text-anchor start, hanging baseline), just inside the bed corner. */
 function bedLabelPosition(bed: Bed, toScreen: (p: Point) => [number, number]): [number, number] {
-  const box = boundingBox(bed.polygon)!;
-  return toScreen([box.minX + box.width / 2, box.minY + box.height / 2]);
+  const anchor = bedLabelAnchor(bed.polygon);
+  if (!anchor) {
+    const box = boundingBox(bed.polygon)!;
+    return toScreen([box.minX, box.minY + box.height]);
+  }
+  const [x, y] = toScreen(anchor);
+  return [x + BED_LABEL_INSET_PX, y + BED_LABEL_INSET_PX];
 }
 
 interface FittedLabel {
@@ -158,6 +169,8 @@ interface LabelRequest {
   /** Text offered to the Label_Fitter. */
   fullLabel: string;
   centre: [number, number];
+  /** When true, `centre` is the label's top-left corner rather than its centre. */
+  startAligned?: boolean;
   itemSizePx: { width: number; height: number };
   charWidthPx: number;
 }
@@ -178,7 +191,9 @@ function fitAllLabels(requests: LabelRequest[]): Map<string, FittedLabel> {
     placed.push({
       id: r.id,
       itemAreaPx: r.itemSizePx.width * r.itemSizePx.height,
-      boxPx: { x: r.centre[0] - width / 2, y: r.centre[1] - height / 2, width, height },
+      boxPx: r.startAligned
+        ? { x: r.centre[0], y: r.centre[1], width, height }
+        : { x: r.centre[0] - width / 2, y: r.centre[1] - height / 2, width, height },
     });
   }
   for (const id of resolveLabelOverlaps(placed)) fitted.set(id, { text: '', fit: 'hidden' });
@@ -357,7 +372,7 @@ export function PlanView({
     return () => window.removeEventListener('keydown', onKey);
   }, [selection, dialog]);
   // Hover and focus: one Hover_Card at a time, from the focused plant first and the hovered plant second.
-  const [gridOn, setGridOn] = useState(true);
+  const [gridOn, setGridOn] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -505,6 +520,16 @@ export function PlanView({
     const x = Math.min(...xs);
     const y = Math.min(...ys);
     const box = { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+    setTo((current) => zoomToBox(box, size, margin, current));
+  };
+
+  // Fit beds: zoom to the union of beds and structures; with none, behave as Fit.
+  const fitBeds = () => {
+    const box = outcome && design ? bedsAndStructuresBox(design, outcome.toScreen) : null;
+    if (!box) {
+      fit();
+      return;
+    }
     setTo((current) => zoomToBox(box, size, margin, current));
   };
 
@@ -658,6 +683,7 @@ export function PlanView({
         id: `bed:${bed.id}`,
         fullLabel: bed.name,
         centre: bedLabelPosition(bed, toScreen),
+        startAligned: true,
         itemSizePx: itemSize(bed.polygon),
         charWidthPx: CHAR_WIDTH_SM_PX,
       });
@@ -854,9 +880,8 @@ export function PlanView({
           if (fill === 'ghost') sideEffects.push('ghost');
           if (eyes) sideEffects.push('eyes');
           const fillClass = fill === 'normal' ? '' : ` plan-view__plant-symbol--${fill}`;
-          const symbolStyle = styleFor(info?.category ?? 'canopy');
-          const symbol = symbolFor(info?.category ?? 'canopy', p.spread, p.id);
-          const hasShadow = symbolStyle === 'canopy' || symbolStyle === 'flowering_canopy';
+          const form = formFor(info?.form, info?.category);
+          const symbol = symbolFor(form, p.spread, p.id);
           return (
             <g
               key={p.id}
@@ -878,7 +903,7 @@ export function PlanView({
                   ? `${tooltip}. ${warningText}\n${warningTooltipText(placementWarnings)}`
                   : tooltip}
               </title>
-              {hasShadow && symbol.body !== '' && (
+              {symbol.outline !== '' && (
                 <g
                   className="plan-view__plant-shadow"
                   transform={`translate(${cx + PLANT_SHADOW_OFFSET_PX} ${cy + PLANT_SHADOW_OFFSET_PX})`}
@@ -887,21 +912,23 @@ export function PlanView({
                   pointerEvents="none"
                 >
                   <g transform={`scale(${scale})`}>
-                    <path d={symbol.body} />
+                    <path d={symbol.outline} />
                   </g>
                 </g>
               )}
               <g
-                className={`plan-view__plant-symbol plan-view__plant-symbol--${symbolStyle}${fillClass}${
+                className={`plan-view__plant-symbol plan-view__plant-symbol--${form}${fillClass}${
                   (fill === 'brown' && revealed(p.id, 'wilt')) || (fill === 'ghost' && revealed(p.id, 'ghost'))
                     ? ' plan-view__effect--reveal'
                     : ''
                 }`}
                 transform={`translate(${cx} ${cy}) scale(${scale})`}
               >
-                {symbol.body !== '' && <path className="plan-view__plant-symbol-body" d={symbol.body} />}
-                {symbol.centre !== '' && <path className="plan-view__plant-symbol-centre" d={symbol.centre} />}
-                {symbol.detail !== '' && <path className="plan-view__plant-symbol-detail" d={symbol.detail} />}
+                {symbol.outline !== '' && <path className="plan-view__plant-symbol-outline" d={symbol.outline} />}
+                {symbol.canopy !== '' && <path className="plan-view__plant-symbol-canopy" d={symbol.canopy} />}
+                {symbol.sunlit !== '' && <path className="plan-view__plant-symbol-sunlit" d={symbol.sunlit} />}
+                {symbol.branches !== '' && <path className="plan-view__plant-symbol-branches" d={symbol.branches} />}
+                {symbol.highlights !== '' && <path className="plan-view__plant-symbol-highlights" d={symbol.highlights} />}
               </g>
               {sideEffects.map((effect, i) => (
                 <g
@@ -1147,6 +1174,9 @@ export function PlanView({
           </button>
           <button type="button" className="plan-view__zoom-button" aria-label="Fit" onClick={fit}>
             Fit
+          </button>
+          <button type="button" className="plan-view__zoom-button" aria-label="Fit beds" onClick={fitBeds}>
+            Fit beds
           </button>
         </div>
       )}

@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node -e \"require('fs').copyFileSync('src/plants/catalogue.json','dist/plants/catalogue.json')\"",
     "start": "node dist/index.js",
-    "test": "npm run build && vitest --run",
+    "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
+    "test": "npm run build && npm run typecheck:test && vitest --run",
     "test:smoke": "npm run build && vitest --run test/stdio.integration.test.ts test/dist.smoke.test.ts"
   },
   "dependencies": {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { WARNING_KINDS } from './checkDesign.js';
 import type { CheckResult, Warning } from './checkDesign.js';
-import { CATEGORIES, PET_STATUSES, SUN_CLASSES } from './plants/types.js';
+import { CATEGORIES, FORMS, PET_STATUSES, SUN_CLASSES } from './plants/types.js';
 import type { ToxicToPets } from './plants/types.js';
 import { DesignSchema, EnclosureTypeSchema } from './schema.js';
 import { SUN_FITS } from './suggestPlants.js';
@@ -50,7 +50,7 @@ const CheckResultSchema = z.object({
   beds: z.array(BedCheckSchema),
   warnings: z.array(WarningSchema),
   unknownPlantIds: z.array(z.string()),
-  plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string(), category: z.enum(CATEGORIES) })),
+  plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string(), category: z.enum(CATEGORIES), form: z.enum(FORMS) })),
   location: LocationSchema,
   winterShadows: z.array(StructureShadowSchema),
 });

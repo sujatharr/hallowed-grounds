@@ -56,6 +56,11 @@ function tick(testId: 'ruler-top' | 'ruler-left', value: number): Element {
   return g!;
 }
 
+// The grid starts off; press Grid to turn it on.
+function pressGrid(): void {
+  fireEvent.click(screen.getByTestId('grid-toggle'));
+}
+
 function gridLinePositions(): string[] {
   return Array.from(screen.getByTestId('grid').querySelectorAll('line')).map((l) =>
     ['x1', 'y1', 'x2', 'y2'].map((a) => Number(l.getAttribute(a)).toFixed(3)).join(','),
@@ -120,6 +125,7 @@ describe('PlanView rulers and grid', () => {
         ],
       } as unknown as Design;
       render(<PlanView design={design} checkResult={CHECK} />);
+      pressGrid();
       const follows = (a: Element, b: Element) =>
         Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
       const grid = screen.getByTestId('grid');
@@ -141,8 +147,11 @@ describe('PlanView rulers and grid', () => {
   });
 
   describe('grid (15.8, 15.10, 15.11, 15.15, 15.16, 15.18)', () => {
-    it('is on by default with whole-metre lines and aria-pressed true', () => {
+    it('is off by default, and shows whole-metre lines with aria-pressed true once turned on', () => {
       render(<PlanView design={DESIGN} />);
+      expect(screen.getByTestId('grid-toggle').getAttribute('aria-pressed')).toBe('false');
+      expect(screen.queryByTestId('grid')).toBeNull();
+      pressGrid();
       expect(screen.getByTestId('grid-toggle').getAttribute('aria-pressed')).toBe('true');
       // 21 vertical lines (0..20 m) plus 11 horizontal lines (0..10 m).
       expect(screen.getByTestId('grid').querySelectorAll('line')).toHaveLength(32);
@@ -155,20 +164,21 @@ describe('PlanView rulers and grid', () => {
       expect(toggle.getAttribute('type')).toBe('button');
     });
 
-    it('hides the grid and keeps the rulers when toggled off, and shows it again when toggled on', () => {
+    it('shows the grid when toggled on, hides it when toggled off, and keeps the rulers', () => {
       render(<PlanView design={DESIGN} />);
       const toggle = screen.getByTestId('grid-toggle');
+      fireEvent.click(toggle);
+      expect(toggle.getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByTestId('grid')).toBeTruthy();
       fireEvent.click(toggle);
       expect(toggle.getAttribute('aria-pressed')).toBe('false');
       expect(screen.queryByTestId('grid')).toBeNull();
       expect(screen.getByTestId('rulers')).toBeTruthy();
-      fireEvent.click(toggle);
-      expect(toggle.getAttribute('aria-pressed')).toBe('true');
-      expect(screen.getByTestId('grid')).toBeTruthy();
     });
 
     it('is aria-hidden and takes no pointer events', () => {
       render(<PlanView design={DESIGN} />);
+      pressGrid();
       const grid = screen.getByTestId('grid');
       expect(grid.getAttribute('aria-hidden')).toBe('true');
       expect(grid.getAttribute('pointer-events')).toBe('none');
@@ -176,6 +186,7 @@ describe('PlanView rulers and grid', () => {
 
     it('is drawn below the plants and the rulers do not take pointer events', () => {
       const { container } = render(<PlanView design={DESIGN} checkResult={CHECK} />);
+      pressGrid();
       const grid = screen.getByTestId('grid');
       const plant = screen.getByTestId('plant');
       expect(grid.compareDocumentPosition(plant) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -193,6 +204,7 @@ describe('PlanView rulers and grid', () => {
 
     it('redraws from the new transform after a zoom', () => {
       const { container } = render(<PlanView design={DESIGN} />);
+      pressGrid();
       const before = gridLinePositions();
       act(() => {
         fireEvent.wheel(svgOf(container), { deltaY: -100, clientX: 200, clientY: 150 });
@@ -209,6 +221,7 @@ describe('PlanView rulers and grid', () => {
     it('redraws from the new transform after a pan', () => {
       const { container } = render(<PlanView design={DESIGN} />);
       const svg = svgOf(container);
+      pressGrid();
       // Zoom in first so panning is allowed, then drag.
       act(() => {
         fireEvent.wheel(svg, { deltaY: -300, clientX: 400, clientY: 300 });

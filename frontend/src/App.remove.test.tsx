@@ -44,10 +44,13 @@ function checkFor(design: Design): CheckResult {
   return {
     beds: [],
     unknownPlantIds: [],
-    plants: { lav: { commonName: 'Lavender', botanicalName: 'Lavandula' } },
+    // Each placement gets its own plant id so the grouped Warnings_Panel (req 2.9) keeps one row per placement.
+    plants: Object.fromEntries(
+      design.plantPlacements.map((p) => [`lav-${p.id}`, { commonName: 'Lavender', botanicalName: 'Lavandula' }]),
+    ),
     location: { lat: 0, lon: 0, fallback: false },
     warnings: design.plantPlacements.map((p) => ({
-      plantId: 'lav',
+      plantId: `lav-${p.id}`,
       kind: 'scorch',
       message: `Placement ${p.id} scorches.`,
       placementId: p.id,

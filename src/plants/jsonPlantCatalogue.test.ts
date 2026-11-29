@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { JsonPlantCatalogue } from './jsonPlantCatalogue.js';
+import { FORMS } from './types.js';
 import type { Category, Plant, PlantSearchQuery, SunClass, Tag, WaterNeed } from './types.js';
 
 const CATEGORIES: Category[] = ['herb', 'vegetable', 'fruit', 'flowering', 'native', 'shrub', 'groundcover', 'shade'];
@@ -26,6 +27,7 @@ const plantArb: fc.Arbitrary<Plant> = fc
     commonName: nameArb,
     botanicalName: nameArb,
     category: fc.constantFrom(...CATEGORIES),
+    form: fc.constantFrom(...FORMS),
     otherTags: fc.uniqueArray(fc.constantFrom(...TAGS.filter((t) => t !== 'edible' && t !== 'native'))),
     edible: fc.boolean(),
     nativeTag: fc.boolean(),
@@ -45,6 +47,7 @@ const plantArb: fc.Arbitrary<Plant> = fc
       commonName: r.commonName,
       botanicalName: r.botanicalName,
       category: r.category,
+      form: r.form,
       sun: r.sun,
       matureSpread: r.matureSpread,
       matureHeight: r.matureHeight,
@@ -201,6 +204,7 @@ describe('JsonPlantCatalogue petSafe', () => {
         commonName: id,
         botanicalName: id,
         category: 'herb',
+        form: 'herb',
         sun: 'full',
         matureSpread: 1,
         matureHeight: 1,

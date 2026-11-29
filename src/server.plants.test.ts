@@ -183,7 +183,7 @@ const designArb = fc.record({
   ),
 });
 
-function buildDesign(o: fc.ExtractType<typeof designArb>): Design {
+function buildDesign(o: typeof designArb extends fc.Arbitrary<infer T> ? T : never): Design {
   return {
     ...seed,
     northAngle: o.northAngle,

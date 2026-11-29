@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fc from 'fast-check';
 import { validatePlant, isAspcaUrl } from './validatePlant.js';
+import { FORMS } from './types.js';
 import type { Category, Tag } from './types.js';
 
 const CATEGORIES: Category[] = ['herb', 'vegetable', 'fruit', 'flowering', 'native', 'shrub', 'groundcover', 'shade'];
@@ -51,6 +52,7 @@ const validPlantArb = fc
     commonName: nameArb,
     botanicalName: nameArb,
     category: fc.constantFrom(...CATEGORIES),
+    form: fc.constantFrom(...FORMS),
     otherTags: fc.uniqueArray(fc.constantFrom(...TAGS.filter((t) => t !== 'edible' && t !== 'native'))),
     edible: fc.boolean(),
     nativeTag: fc.boolean(),
@@ -73,6 +75,7 @@ const validPlantArb = fc
       commonName: r.commonName,
       botanicalName: r.botanicalName,
       category: r.category,
+      form: r.form,
       sun: r.sun,
       matureSpread: r.matureSpread,
       matureHeight: r.matureHeight,
@@ -97,6 +100,8 @@ const breakers: Array<[string, (p: Obj) => Obj]> = [
   ['commonName empty', (p) => ({ ...p, commonName: '' })],
   ['botanicalName blank', (p) => ({ ...p, botanicalName: '   ' })],
   ['category invalid', (p) => ({ ...p, category: 'tree' })],
+  ['form invalid', (p) => ({ ...p, form: 'tree' })],
+  ['form missing', (p) => ({ ...p, form: undefined })],
   ['tags invalid value', (p) => ({ ...p, tags: [...(p.tags as string[]), 'spooky'] })],
   ['tags duplicate', (p) => ({ ...p, tags: [...(p.tags as string[]), 'fragrant', 'fragrant'] })],
   ['tags not array', (p) => ({ ...p, tags: 'edible' })],

@@ -17,6 +17,7 @@ function mkPlant(id: string, matureSpread: number, extra: Partial<Plant> = {}): 
     commonName: `Plant ${id}`,
     botanicalName: `Botanica ${id}`,
     category: 'shrub',
+    form: 'flowering',
     sun: 'full',
     matureSpread,
     matureHeight: 1,

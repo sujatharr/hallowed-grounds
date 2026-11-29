@@ -79,7 +79,7 @@ describe('PlanView plants', () => {
     // Each symbol is a path within spread / 2 metres of its centre, drawn at the plan scale.
     const r = plants.map((g, i) => {
       expect(g.querySelector('circle')).toBeNull();
-      const d = g.querySelector('path.plan-view__plant-symbol-body')!.getAttribute('d')!;
+      const d = g.querySelector('path.plan-view__plant-symbol-outline')!.getAttribute('d')!;
       const extent = Math.max(...(d.match(/-?\d+\.\d+/g) ?? []).map((v) => Math.abs(Number(v))));
       const spread = i + 1;
       expect(extent).toBeGreaterThan(0);
@@ -276,7 +276,7 @@ describe('PlanView plants', () => {
         const [sx, sy] = t.toScreen(p.position);
         const root = g.querySelector('.plan-view__plant-symbol')!;
         expect(root.querySelector('circle')).toBeNull();
-        expect(root.querySelector('path.plan-view__plant-symbol-body')).toBeTruthy();
+        expect(root.querySelector('path.plan-view__plant-symbol-outline')).toBeTruthy();
         const m = /translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([-\d.e]+)\)/.exec(root.getAttribute('transform')!)!;
         expect(Number(m[3])).toBeCloseTo(t.scale, 9);
         expect(Number(m[1])).toBeCloseTo(sx, 9);

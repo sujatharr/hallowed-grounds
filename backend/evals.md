@@ -81,3 +81,7 @@ left edge and west is the top edge.
 | Not yet run | Not yet run | B1 to B4: not yet run | Placeholder. Fill in after the manual run against a real model. |
 | 26 Nov | Sonnet | T3 | One call, gothic tone |
 | 26 Nov | Haiku | T2 | One call, plain tone |
+| 29 Nov | Haiku | B1 | Pass: bed x 8.5–11.5, y 30–32, centred on top (west) edge, reply says where and offers to move it |
+| 29 Nov | Haiku | B2 | Pass: "faces west" |
+| 29 Nov | Haiku | B3 | Pass: treated boundary as fence, asked which side, all four sides correct |
+| 29 Nov | Haiku | B4 | 2 of 10 runs so far, 0 fallbacks. Noted: miscounted plants ("seven" for six); overlap below 39% accepted |

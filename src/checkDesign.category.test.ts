@@ -11,6 +11,7 @@ function plant(id: string, category: Category): Plant {
     commonName: `Common ${id}`,
     botanicalName: `Botanica ${id}`,
     category,
+    form: 'herb',
     sun: 'full',
     matureSpread: 1,
     matureHeight: 1,

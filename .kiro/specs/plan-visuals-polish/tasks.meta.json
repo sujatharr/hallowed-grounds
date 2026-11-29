@@ -1,0 +1,329 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration tests": {
+      "status": "passed",
+      "failingExample": "Tests fail on unfixed code as expected. Tidy bed one row: [n=1,d=0.3,extra=0.2,hFrac=0.1]; two rows: [rows=2,perRow=1,d=0.4,e=0.05,h=0.1]; 3x1 bed with three 0.6 plants: first x is 0.3, not 0.6. No form in validatePlant, catalogue (azalea undefined) or check_design. symbolFor returns only body/centre/detail and formFor does not exist. Grid on at first load, no Fit beds, bed label 131.6 px from the top-left corner, three identical scorch warnings render 3 rows.",
+      "lastRunTimestamp": 1795940033096
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration tests": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939288289
+      },
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939297259
+      },
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795940049384
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing the fix)": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939288554
+      },
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795940052697
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795940159417
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795940985085
+      }
+    ],
+    "3.1 Form field in the root MCP server types and validator": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939288709
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795940988943
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795941623056
+      }
+    ],
+    "3.2 Add `form` to every entry of `src/plants/catalogue.json`": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939288870
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795941623522
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795942558051
+      }
+    ],
+    "3.3 `check_design` output carries `form`": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939289004
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795942557582
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795942780115
+      }
+    ],
+    "3.4 Checkpoint: root suite": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939289166
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795942779406
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795942844480
+      }
+    ],
+    "3.5 Tidy bed row layout in `src/arrangeBed.ts`": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939289354
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795942844738
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795943436276
+      }
+    ],
+    "3.6 Checkpoint: root suite after Tidy bed": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939289490
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795943436634
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795943534855
+      }
+    ],
+    "3.7 Frontend types and theme tokens": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939289640
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795943535062
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795943691239
+      }
+    ],
+    "3.8 Plant symbols: `symbolFor`, `formFor`, `PlanView` and CSS": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939289776
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795943692122
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944027592
+      }
+    ],
+    "3.9 Bed labels": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939290142
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944028163
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944171938
+      }
+    ],
+    "3.10 Grid default off and Fit beds": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939290354
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944172246
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944352223
+      }
+    ],
+    "3.11 Grouped warnings": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939290460
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944352796
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944567210
+      }
+    ],
+    "3.12 App layout: remove the empty band, collapsed chat height and collapsed panels": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939290635
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944567875
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944664114
+      }
+    ],
+    "3.13 Verify the bug condition exploration tests now pass": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939290770
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944664702
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944835138
+      }
+    ],
+    "3.14 Verify preservation tests still pass": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939290902
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795944835733
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795945797702
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939291206
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795945798222
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795945964595
+      }
+    ],
+    "5. Hand over for the user's browser check": [
+      {
+        "executionId": "9e98735d-aba2-45ac-8efc-dea08be102b4",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795939291309
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795945970912
+      },
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795945975088
+      }
+    ],
+    "3. Fix the plan visuals and Tidy bed defects": [
+      {
+        "executionId": "e8af430b-c245-4788-8c4b-2e4fd23005fb",
+        "chatSessionId": "sess_0daad14c-62b1-45bd-beaf-71446c00f85d",
+        "timestamp": 1795945797988
+      }
+    ]
+  }
+}

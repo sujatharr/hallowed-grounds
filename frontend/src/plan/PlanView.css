@@ -66,8 +66,8 @@
 .plan-view__bed-name {
   fill: var(--color-plan-label);
   font-size: var(--font-size-sm);
-  text-anchor: middle;
-  dominant-baseline: middle;
+  text-anchor: start;
+  dominant-baseline: hanging;
   pointer-events: none;
 }
 
@@ -214,31 +214,55 @@
   color: var(--color-legend-glyph);
 }
 .plan-view__legend-glyph--eyes { color: var(--color-legend-glyph-eyes); }
-.plan-view__plant-symbol-body {
-  fill: var(--color-plant-fill);
+/* Plant symbol layers, bottom to top: outline, canopy, sunlit, branches, highlights. */
+.plan-view__plant-symbol-outline {
   fill-opacity: var(--plant-opacity);
-  stroke: var(--color-plant-stroke);
   stroke-width: var(--plant-stroke-width);
   vector-effect: non-scaling-stroke;
 }
-.plan-view__plant-symbol-centre {
-  fill: var(--color-plant-centre);
+.plan-view__plant-symbol-canopy {
   fill-opacity: var(--plant-opacity);
   stroke: none;
 }
-.plan-view__plant-symbol-detail {
-  fill: var(--color-plant-detail);
+.plan-view__plant-symbol-sunlit {
+  fill-opacity: var(--plant-opacity);
   stroke: none;
 }
-.plan-view__plant-symbol--flowering_canopy .plan-view__plant-symbol-detail {
-  fill: var(--color-plant-flower);
+.plan-view__plant-symbol-branches {
+  fill: none;
+  stroke: var(--color-plant-branch);
+  stroke-width: var(--plant-branch-stroke-width);
+  vector-effect: non-scaling-stroke;
 }
+.plan-view__plant-symbol-highlights {
+  fill: var(--color-plant-highlight);
+  stroke: none;
+}
+.plan-view__plant-symbol--canopy .plan-view__plant-symbol-outline { fill: var(--color-plant-canopy-outline); stroke: var(--color-plant-canopy-outline); }
+.plan-view__plant-symbol--canopy .plan-view__plant-symbol-canopy { fill: var(--color-plant-canopy-canopy); }
+.plan-view__plant-symbol--canopy .plan-view__plant-symbol-sunlit { fill: var(--color-plant-canopy-sunlit); }
+.plan-view__plant-symbol--flowering .plan-view__plant-symbol-outline { fill: var(--color-plant-flowering-outline); stroke: var(--color-plant-flowering-outline); }
+.plan-view__plant-symbol--flowering .plan-view__plant-symbol-canopy { fill: var(--color-plant-flowering-canopy); }
+.plan-view__plant-symbol--flowering .plan-view__plant-symbol-sunlit { fill: var(--color-plant-flowering-sunlit); }
+.plan-view__plant-symbol--flowering .plan-view__plant-symbol-highlights { fill: var(--color-plant-flower); }
+.plan-view__plant-symbol--herb .plan-view__plant-symbol-outline { fill: var(--color-plant-herb-outline); stroke: var(--color-plant-herb-outline); }
+.plan-view__plant-symbol--herb .plan-view__plant-symbol-canopy { fill: var(--color-plant-herb-canopy); }
+.plan-view__plant-symbol--herb .plan-view__plant-symbol-sunlit { fill: var(--color-plant-herb-sunlit); }
+.plan-view__plant-symbol--strappy .plan-view__plant-symbol-outline { fill: var(--color-plant-strappy-outline); stroke: var(--color-plant-strappy-outline); }
+.plan-view__plant-symbol--strappy .plan-view__plant-symbol-canopy { fill: var(--color-plant-strappy-canopy); }
+.plan-view__plant-symbol--strappy .plan-view__plant-symbol-sunlit { fill: var(--color-plant-strappy-sunlit); }
+.plan-view__plant-symbol--groundcover .plan-view__plant-symbol-outline { fill: var(--color-plant-groundcover-outline); stroke: var(--color-plant-groundcover-outline); }
+.plan-view__plant-symbol--groundcover .plan-view__plant-symbol-canopy { fill: var(--color-plant-groundcover-canopy); }
+.plan-view__plant-symbol--groundcover .plan-view__plant-symbol-sunlit { fill: var(--color-plant-groundcover-sunlit); }
+.plan-view__plant-symbol--fern .plan-view__plant-symbol-outline { fill: var(--color-plant-fern-outline); stroke: var(--color-plant-fern-outline); }
+.plan-view__plant-symbol--fern .plan-view__plant-symbol-canopy { fill: var(--color-plant-fern-canopy); }
+.plan-view__plant-symbol--fern .plan-view__plant-symbol-sunlit { fill: var(--color-plant-fern-sunlit); }
 .plan-view__plant-shadow path {
   fill: var(--color-plant-shadow);
   fill-opacity: var(--plant-shadow-opacity);
   stroke: none;
 }
-.plan-view__plant--warning .plan-view__plant-symbol-body {
+.plan-view__plant--warning .plan-view__plant-symbol-outline {
   stroke: var(--color-plant-warning-stroke);
   stroke-dasharray: 4 2;
 }
@@ -272,18 +296,34 @@
 .plan-view__plant-warning-text {
   visibility: hidden;
 }
-.plan-view__plant--warning .plan-view__plant-symbol--brown .plan-view__plant-symbol-body {
+.plan-view__plant--warning .plan-view__plant-symbol--brown .plan-view__plant-symbol-outline {
   fill: var(--color-plant-wilt-fill);
   fill-opacity: var(--plant-opacity);
   stroke: var(--color-plant-wilt-stroke);
   stroke-width: var(--plant-wilt-stroke-width);
   stroke-dasharray: var(--plant-wilt-stroke-dasharray);
 }
-.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-body {
+.plan-view__plant--warning .plan-view__plant-symbol--brown .plan-view__plant-symbol-canopy {
+  fill: var(--color-plant-wilt-fill);
+}
+.plan-view__plant--warning .plan-view__plant-symbol--brown .plan-view__plant-symbol-sunlit,
+.plan-view__plant--warning .plan-view__plant-symbol--brown .plan-view__plant-symbol-highlights {
+  opacity: 0;
+}
+.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-outline {
   fill: var(--color-plant-ghost-fill);
   fill-opacity: var(--plant-ghost-opacity);
   stroke: var(--color-plant-ghost-stroke);
   stroke-dasharray: var(--plant-ghost-stroke-dasharray);
+}
+.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-canopy {
+  fill: var(--color-plant-ghost-fill);
+  fill-opacity: var(--plant-ghost-opacity);
+}
+.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-sunlit,
+.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-branches,
+.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-highlights {
+  opacity: 0;
 }
 .plan-view__plant .plan-view__effect-glyph {
   fill: var(--color-effect-glyph);

@@ -52,6 +52,11 @@
   padding: var(--warnings-item-padding);
 }
 
+.warnings-panel__count {
+  color: var(--color-warnings-effect);
+  font-weight: bold;
+}
+
 .warnings-panel__effect {
   display: inline-flex;
   align-items: center;

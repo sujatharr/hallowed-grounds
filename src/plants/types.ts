@@ -9,6 +9,8 @@ export const CATEGORIES = [
   'shade',
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
+export const FORMS = ['canopy', 'flowering', 'herb', 'strappy', 'groundcover', 'fern'] as const;
+export type Form = (typeof FORMS)[number];
 export const TAGS = [
   'fragrant',
   'flowering',
@@ -38,6 +40,7 @@ export interface Plant {
   commonName: string;
   botanicalName: string;
   category: Category;
+  form: Form;
   sun: SunClass;
   matureSpread: number; // metres
   matureHeight: number; // metres

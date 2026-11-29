@@ -16,6 +16,7 @@ function plant(id: string, over: Partial<Plant> = {}): Plant {
     commonName: `Common ${id}`,
     botanicalName: `Botanica ${id}`,
     category: 'herb',
+    form: 'herb',
     sun: 'full',
     matureSpread: 1,
     matureHeight: 1,
@@ -329,6 +330,7 @@ describe('checkDesign properties', () => {
             commonName: pl.commonName,
             botanicalName: pl.botanicalName,
             category: pl.category,
+            form: pl.form,
           });
         }
       }),
@@ -430,7 +432,7 @@ describe('checkDesign unit tests', () => {
     const note = (status: 'toxic' | 'non_toxic' | 'not_listed', n: string) => ({
       status,
       note: n,
-      checkedAgainst: 'ASPCA',
+      checkedAgainst: 'ASPCA' as const,
       checkedOn: '2025-01-31',
     });
     const long = 'x'.repeat(200);

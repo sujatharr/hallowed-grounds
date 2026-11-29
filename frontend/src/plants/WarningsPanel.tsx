@@ -5,6 +5,7 @@ import { SkullMark } from './SkullMark';
 import { warningToEffect } from './warningToEffect';
 import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from './effectInfo';
 import { bedSunText } from './bedSunText';
+import { groupWarnings } from './groupWarnings';
 import './WarningsPanel.css';
 
 export interface WarningsPanelProps {
@@ -65,16 +66,17 @@ export function WarningsPanel({ result, loading, error, onRetry, open = true, on
             <p className="warnings-panel__muted">No warnings found.</p>
           ) : (
             <ul className="warnings-panel__list">
-              {result.warnings.map((w, i) => {
+              {groupWarnings(result.warnings).map(({ first: w, count }) => {
                 const plantName = result.plants[w.plantId]?.commonName || w.plantId;
                 const bedName = bedNames.get(w.bedId) ?? w.bedId;
                 return (
-                  <li key={`${w.placementId}-${w.kind}-${i}`} className="warnings-panel__warning">
+                  <li key={`${w.plantId}|${w.bedId}|${w.kind}`} className="warnings-panel__warning">
                     <span className="warnings-panel__plant">{plantName}</span>
                     {' in '}
                     <span className="warnings-panel__bed-name">{bedName}</span>
                     {': '}
                     <span>{w.message}</span>
+                    {count > 1 && <span className="warnings-panel__count"> × {count}</span>}
                     {' '}
                     <span
                       className="warnings-panel__effect"
@@ -102,7 +104,7 @@ export function WarningsPanel({ result, loading, error, onRetry, open = true, on
   }
 
   return (
-    <section className="warnings-panel" aria-label="Warnings">
+    <section className={open ? 'warnings-panel' : 'warnings-panel warnings-panel--collapsed'} aria-label="Warnings">
       <PanelHeader
         title="Warnings"
         bodyId="warnings-panel-body"

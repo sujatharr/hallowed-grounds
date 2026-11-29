@@ -1,3 +1,4 @@
+import { layoutRows } from './arrangeRows.js';
 import { circleOvershoot, EPS } from './geometry.js';
 import type { Design, PlantPlacement, Point } from './types.js';
 
@@ -101,6 +102,12 @@ export function arrangeBed(
     u * rowDir[1] + v * s[1],
   ];
 
+  // Phase 1: the greedy search. It decides which plants share a Row. With `strict` a new Row
+  // starts clear of the whole previous Row, so Rows are straight; without it a plant may slot
+  // between two plants of the previous Row (staggered), which fits more beds.
+  const search = (
+    strict: boolean,
+  ): { result: Map<string, Point>; rows: PlantPlacement[][] } | null => {
   const placed: Circle[] = [];
 
   const canPlace = (u: number, v: number, r: number): boolean => {
@@ -113,8 +120,10 @@ export function arrangeBed(
 
   // Rows[0] is the southernmost Row; each plant is appended to the current Row or opens a new one.
   let rowV = Infinity; // Southness of the current Row
+  let rowR = 0; // largest radius in the current Row
   let last = null as Circle | null; // last circle placed in the current Row
   const result = new Map<string, Point>();
+  const rows: PlantPlacement[][] = []; // rows[0] is the southernmost Row
 
   for (const plant of sorted) {
     const r = plant.spread / 2;
@@ -131,38 +140,67 @@ export function arrangeBed(
       }
     }
 
+    const continuesRow = spot !== null;
     if (!spot) {
       // Open a new Row strictly south of the current one (north of it for the first Row).
-      const vStart: number = last ? rowV - step : vMax;
-      search: for (let v: number = vStart; v >= vMin; v -= step) {
+      const vStart: number = !last
+        ? vMax
+        : strict
+          ? rowV - (rowR + r + SPACING_MARGIN)
+          : rowV - step;
+      find: for (let v: number = vStart; v >= vMin; v -= step) {
         for (let u = uMin; u <= uMax; u += step) {
           if (canPlace(u, v, r)) {
             spot = { u, v, r };
             rowV = v;
-            break search;
+            rowR = 0;
+            break find;
           }
         }
       }
     }
 
-    if (!spot) return noFit(bed.name);
+    if (!spot) return null;
+    rowR = Math.max(rowR, r);
+    if (continuesRow) rows[rows.length - 1].push(plant);
+    else rows.push([plant]);
     placed.push(spot);
     last = spot;
     result.set(plant.id, [round3(toPage(spot.u, spot.v)[0]), round3(toPage(spot.u, spot.v)[1])]);
   }
+  return { result, rows };
+  };
+
 
   // Re-check the invariants on the rounded positions, without the search margins.
   const radius = new Map(plants.map((p) => [p.id, p.spread / 2]));
-  const ids = [...result.keys()];
-  for (let i = 0; i < ids.length; i++) {
-    const pi = result.get(ids[i])!;
-    const ri = radius.get(ids[i])!;
-    if (circleOvershoot(pi, ri, polygon) > 0) return noFit(bed.name);
-    for (let j = i + 1; j < ids.length; j++) {
-      const pj = result.get(ids[j])!;
-      const rj = radius.get(ids[j])!;
-      if (Math.hypot(pi[0] - pj[0], pi[1] - pj[1]) < ri + rj - EPS) return noFit(bed.name);
+  const valid = (positions: Map<string, Point>): boolean => {
+    const ids = [...positions.keys()];
+    for (let i = 0; i < ids.length; i++) {
+      const pi = positions.get(ids[i])!;
+      const ri = radius.get(ids[i])!;
+      if (circleOvershoot(pi, ri, polygon) > 0) return false;
+      for (let j = i + 1; j < ids.length; j++) {
+        const pj = positions.get(ids[j])!;
+        const rj = radius.get(ids[j])!;
+        if (Math.hypot(pi[0] - pj[0], pi[1] - pj[1]) < ri + rj - EPS) return false;
+      }
     }
+    return true;
+  };
+  // Straight Rows first; the staggered search only if that does not fit or fails the re-check.
+  let found = search(true);
+  if (!found || !valid(found.result)) found = search(false);
+  if (!found || !valid(found.result)) return noFit(bed.name);
+  const { result, rows } = found;
+
+  // Phase 2 and 3: centre and space the Rows. Fall back to the packed positions if that fails.
+  let final = result;
+  const tidy = layoutRows(rows, polygon, s, rowDir);
+  if (tidy) {
+    const rounded = new Map<string, Point>();
+    for (const [id, p] of tidy) rounded.set(id, [round3(p[0]), round3(p[1])]);
+    if (valid(rounded)) final = rounded;
   }
 
   return {
@@ -170,7 +208,7 @@ export function arrangeBed(
     design: {
       ...design,
       plantPlacements: design.plantPlacements.map((p) => {
-        const position = p.bedId === bedId ? result.get(p.id) : undefined;
+        const position = p.bedId === bedId ? final.get(p.id) : undefined;
         return position ? { ...p, position } : p;
       }),
     },

@@ -49,6 +49,8 @@ body {
     /* Header, then the plan and chat row at a fixed theme height, then the plants row
        at its natural height. The page scrolls when the content is taller than the window. */
     grid-template-rows: auto var(--top-row-height) auto;
+    /* Pack the rows at the top so extra window height never opens a band under the header. */
+    align-content: start;
   }
 
   .app-layout__header {
@@ -71,6 +73,7 @@ body {
   /* Chat_Panel collapsed: the Chat_Column shrinks and the plan takes the freed width. */
   .app-layout--chat-collapsed {
     grid-template-columns: 1fr var(--chat-collapsed-width);
+    grid-template-rows: auto var(--collapsed-top-row-height) auto;
   }
 
   .app-layout--chat-collapsed .app-layout__chat {
@@ -103,6 +106,12 @@ body {
     flex: 1 1 0;
     min-width: 0;
   }
+}
+
+/* A collapsed panel shrinks to its header instead of stretching to the row height. */
+.warnings-panel--collapsed,
+.shopping-panel--collapsed {
+  align-self: flex-start;
 }
 
 .app-layout__sr-only {

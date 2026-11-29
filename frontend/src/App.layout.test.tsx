@@ -232,3 +232,50 @@ describe('App layout structure with the Chat_Panel collapsed', () => {
     expect(screen.getByText('Bed one')).toBeTruthy();
   });
 });
+
+// plan-visuals-polish task 1: bug condition exploration. The collapsed-class test FAILS on unfixed code.
+// Validates: Requirements 1.6a, 1.7, 2.6a, 2.7
+describe('App layout: no spacer under the header, collapsed panel classes', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 800, height: 600, x: 0, y: 0, top: 0, left: 0, right: 800, bottom: 600, toJSON: () => ({}),
+    });
+    vi.mocked(getDesigns).mockResolvedValue(summaries);
+    vi.mocked(getDesign).mockImplementation(async () => makeDesign());
+    vi.mocked(getCheckResult).mockResolvedValue(makeCheck());
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  });
+
+  it('puts the plan and chat elements directly after the header wrapper, in both chat states', async () => {
+    await renderApp();
+    for (const collapsed of [false, true]) {
+      if (collapsed) fireEvent.click(screen.getByRole('button', { name: 'Toggle Chat' }));
+      const root = document.querySelector('.app-layout') as HTMLElement;
+      const kids = Array.from(root.children);
+      const header = root.querySelector('.app-layout__header') as HTMLElement;
+      const plan = root.querySelector('.app-layout__plan') as HTMLElement;
+      const chat = root.querySelector('.app-layout__chat') as HTMLElement;
+      expect(kids.indexOf(plan)).toBe(kids.indexOf(header) + 1);
+      expect(kids.indexOf(chat)).toBe(kids.indexOf(plan) + 1);
+    }
+  });
+
+  it('gives a collapsed Warnings or Shopping panel root its --collapsed class (1.7)', async () => {
+    await renderApp();
+    const warnings = document.querySelector('.warnings-panel') as HTMLElement;
+    const shopping = document.querySelector('.shopping-panel') as HTMLElement;
+    expect(warnings.classList.contains('warnings-panel--collapsed')).toBe(false);
+    expect(shopping.classList.contains('shopping-panel--collapsed')).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Warnings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle Shopping list' }));
+    expect(warnings.classList.contains('warnings-panel--collapsed')).toBe(true);
+    expect(shopping.classList.contains('shopping-panel--collapsed')).toBe(true);
+  });
+});

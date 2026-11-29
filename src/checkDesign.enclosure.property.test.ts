@@ -53,7 +53,7 @@ const scenarioArb = fc.record({
   link: fc.constantFrom<Link>('set', 'unset', 'dangling'),
 });
 
-type Scenario = fc.GeneratedValue<typeof scenarioArb>;
+type Scenario = typeof scenarioArb extends fc.Arbitrary<infer T> ? T : never;
 
 function build(s: Scenario): { design: Design; enclosureType: EnclosureType; bed: Point[]; enclosureId?: string } {
   const bed = rect(s.bx, s.by, s.bw, s.bh);

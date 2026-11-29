@@ -41,8 +41,9 @@ describe('built server smoke test (sun and plant paths)', () => {
       stderr: 'pipe',
     });
     let stderr = '';
-    transport.stderr?.setEncoding('utf8');
-    transport.stderr?.on('data', (c: string) => {
+    const errStream = transport.stderr as unknown as NodeJS.ReadableStream | null;
+    errStream?.setEncoding('utf8');
+    errStream?.on('data', (c: string) => {
       stderr += c;
     });
     const client = new Client({ name: 'smoke', version: '0.0.0' });

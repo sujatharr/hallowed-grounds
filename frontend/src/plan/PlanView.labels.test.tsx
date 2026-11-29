@@ -105,14 +105,13 @@ describe('PlanView labels', () => {
     const { container } = render(
       <PlanView design={makeDesign({ structures: [enclosure], beds: [herbBed(rect(2, 2, 2, 2), 's1')] })} />,
     );
-    // Both labels would sit at the same point; the smaller item (the bed) loses its visible label.
+    // The bed label now sits at the bed's top-left corner and the enclosure label at its centre,
+    // so the two no longer collide and both stay visible.
     expect(screen.getByText('Herb Enclosure')).toBeTruthy();
-    expect(container.querySelector('.plan-view__bed-name')).toBeNull();
-    const hidden = container.querySelector('[data-label-fit="hidden"]')!;
-    expect(hidden.getAttribute('aria-label')).toBe('Herb Bed');
-    // Exactly one visible label text at that position, and the Protected marker is still drawn.
+    expect(container.querySelector('.plan-view__bed-name')).not.toBeNull();
+    expect(container.querySelector('[data-label-fit="hidden"]')).toBeNull();
     const visible = container.querySelectorAll('.plan-view__bed-name, .plan-view__structure-name');
-    expect(visible).toHaveLength(1);
+    expect(visible).toHaveLength(2);
     expect(screen.getAllByTestId('protected-marker')).toHaveLength(1);
   });
 });
