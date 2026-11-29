@@ -15,6 +15,16 @@
   font-family: var(--font-shopping-heading);
 }
 
+.shopping-panel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shopping-gap);
+}
+
+.shopping-panel__body[hidden] {
+  display: none;
+}
+
 .shopping-panel__list {
   list-style: none;
   margin: 0;

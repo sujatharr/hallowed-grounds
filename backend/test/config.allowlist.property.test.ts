@@ -52,6 +52,7 @@ describe('Property 21: Allowlist parsing', () => {
       'place_plant',
       'check_design',
       'set_pets',
+      'arrange_bed',
     ];
     expect(parseToolAllowlist(undefined)).toEqual(defaults);
     expect(parseToolAllowlist('')).toEqual(defaults);

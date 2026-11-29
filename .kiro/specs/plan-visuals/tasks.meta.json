@@ -1,5 +1,14 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "14.3 Write storage tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795931991905
+    },
+    "15.4 Write panel behaviour tests": {
+      "status": "passed",
+      "lastRunTimestamp": 1795934554058
+    }
+  },
   "executionHistory": {
     "1.1 Add `category` to `check_design`, its output schema and the frontend type": [
       {
@@ -11,6 +20,11 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921407269
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921498393
       }
     ],
     "1.2 Write tests for the category field": [
@@ -18,6 +32,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921395634
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921506193
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926444906
       }
     ],
     "2.1 Create `frontend/src/plants/symbolFor.ts`": [
@@ -30,6 +54,11 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921408051
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921499420
       }
     ],
     "2.2 Write property tests for determinism, bounds and seed variation": [
@@ -37,6 +66,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921395990
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921506459
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926445908
       }
     ],
     "2.3 Write property tests for invalid spread, style shape and style mapping": [
@@ -44,6 +83,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921396086
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921507487
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926446723
       }
     ],
     "3.1 Create `frontend/src/plan/rulerTicks.ts`": [
@@ -56,6 +105,11 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921409297
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921500264
       }
     ],
     "3.2 Write property tests for rulerTicks": [
@@ -63,6 +117,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921396338
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921507642
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926447259
       }
     ],
     "4.1 Replace the plant circle in `PlanView.tsx` with the Plant_Symbol": [
@@ -70,6 +134,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921396465
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795921508324
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926448372
       }
     ],
     "4.2 Write PlanView tests for symbols": [
@@ -77,6 +151,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921396640
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926453178
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926557522
       }
     ],
     "5.1 Add Textures to `PlanView.tsx` and `theme.css`": [
@@ -84,6 +168,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921396758
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926453321
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926558611
       }
     ],
     "5.2 Write texture tests": [
@@ -91,6 +185,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921396886
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926562457
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926770265
       }
     ],
     "6.1 Create `frontend/src/plants/HoverCard.tsx`": [
@@ -98,6 +202,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397004
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926563034
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926770902
       }
     ],
     "6.2 Wire hover and focus into `PlanView.tsx`": [
@@ -105,6 +219,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397138
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926774269
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929422968
       }
     ],
     "6.3 Write hover card tests and update the old label tests": [
@@ -112,6 +236,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397372
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929426241
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929605065
       }
     ],
     "7.1 Draw Rulers, Grid and Grid_Toggle in `PlanView.tsx`": [
@@ -119,6 +253,26 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397501
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929427155
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929604257
+      },
+      {
+        "executionId": "5e8bfbac-f082-4ce6-a89a-757097fde045",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795935095891
+      },
+      {
+        "executionId": "5e8bfbac-f082-4ce6-a89a-757097fde045",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795935434060
       }
     ],
     "7.2 Write ruler and grid tests": [
@@ -126,6 +280,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397615
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929605735
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929667660
       }
     ],
     "8. Checkpoint - Ensure all tests pass": [
@@ -133,6 +297,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397751
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929671126
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929849239
       }
     ],
     "9.1 Create `src/arrangeBed.ts`": [
@@ -140,6 +314,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921397937
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929853124
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929951567
       }
     ],
     "9.2 Write property tests for containment, overlap and unchanged data": [
@@ -147,6 +331,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398114
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929955405
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930126197
       }
     ],
     "9.3 Write property tests for ordering, idempotence and no-fit": [
@@ -154,6 +348,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398222
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929956194
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930125154
       }
     ],
     "10.1 Add `validateArrangeBed` and register `arrange_bed`": [
@@ -161,6 +365,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398340
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929957241
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930124343
       }
     ],
     "10.2 Write tool tests": [
@@ -168,6 +382,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398472
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930130214
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930952943
       }
     ],
     "11.1 Add the allowlist entry, prompt rule and direct route": [
@@ -175,6 +399,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398704
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930131041
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930952210
       }
     ],
     "11.2 Write Backend tests": [
@@ -182,6 +416,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398838
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930957045
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931553155
       }
     ],
     "12.1 Add the client call and error mapping": [
@@ -189,6 +433,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921398954
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929958027
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930123335
       }
     ],
     "12.2 Add the button to `SelectionPanel.tsx` and wire it in `App.tsx`": [
@@ -196,6 +450,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921399056
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930957725
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931554205
       }
     ],
     "12.3 Write button and client tests": [
@@ -203,6 +467,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921399165
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931554987
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931703870
       }
     ],
     "13. Checkpoint - Ensure all tests pass": [
@@ -210,6 +484,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921399370
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931708332
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931864351
       }
     ],
     "14.1 Create `frontend/src/plants/panelState.ts`": [
@@ -217,6 +501,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921399853
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931868007
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931904751
       }
     ],
     "14.2 Create `frontend/src/plants/panelStorage.ts`": [
@@ -224,6 +518,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921400105
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931905563
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931951462
       }
     ],
     "14.3 Write storage tests": [
@@ -231,6 +535,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921400291
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931960237
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795932608847
       }
     ],
     "15.1 Create `frontend/src/components/PanelHeader.tsx` and the theme tokens": [
@@ -238,6 +552,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921400468
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931960739
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795932609961
       }
     ],
     "15.2 Wire open state, storage and layout": [
@@ -245,6 +569,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921400605
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795932611074
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795932895844
       }
     ],
     "15.3 Reopen the Warnings_Panel on new warnings": [
@@ -252,6 +586,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921400744
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795932896428
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934260640
       }
     ],
     "15.4 Write panel behaviour tests": [
@@ -259,6 +603,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921400985
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934261584
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934564814
       }
     ],
     "15.5 Extend the layout tests": [
@@ -266,6 +620,16 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921401118
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934262352
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934565161
       }
     ],
     "16. Final checkpoint - Ensure all tests pass": [
@@ -273,6 +637,107 @@
         "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
         "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
         "timestamp": 1795921401255
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934566376
+      },
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934863044
+      }
+    ],
+    "1. Send plant category in the check_design output": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926445243
+      }
+    ],
+    "2. Implement the plant symbol generator": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926446878
+      }
+    ],
+    "3. Implement rulerTicks": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926447502
+      }
+    ],
+    "4. Draw plant symbols on the plan": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926557609
+      }
+    ],
+    "5. Add surface textures": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795926770425
+      }
+    ],
+    "6. Show plant labels on hover or focus": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929605141
+      }
+    ],
+    "7. Add rulers and the grid": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795929667758
+      }
+    ],
+    "9. Implement the tidy layout function": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930126298
+      }
+    ],
+    "10. Add the arrange_bed MCP tool": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795930953088
+      }
+    ],
+    "11. Give the Groundskeeper and the Backend access": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931553302
+      }
+    ],
+    "12. Add the Tidy bed button": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795931704003
+      }
+    ],
+    "14. Implement panel state and storage": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795932609026
+      }
+    ],
+    "15. Make the panels collapsible": [
+      {
+        "executionId": "3c6c55fa-d7d9-487f-a193-f30fad4dbc22",
+        "chatSessionId": "sess_f49b7ebb-238e-45b8-af27-239e841911c3",
+        "timestamp": 1795934565425
       }
     ]
   }

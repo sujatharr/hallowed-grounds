@@ -44,6 +44,7 @@ describe('config defaults (Req 2.2, 2.5)', () => {
       'place_plant',
       'check_design',
       'set_pets',
+      'arrange_bed',
     ]);
     expect(r.config.mcpServerPath).toBe(resolve(backendDir, DEFAULT_MCP_SERVER_PATH));
   });

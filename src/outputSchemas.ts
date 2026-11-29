@@ -50,7 +50,7 @@ const CheckResultSchema = z.object({
   beds: z.array(BedCheckSchema),
   warnings: z.array(WarningSchema),
   unknownPlantIds: z.array(z.string()),
-  plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string() })),
+  plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string(), category: z.enum(CATEGORIES) })),
   location: LocationSchema,
   winterShadows: z.array(StructureShadowSchema),
 });

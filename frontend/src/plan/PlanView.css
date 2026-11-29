@@ -49,6 +49,12 @@
   stroke-linejoin: round;
 }
 
+.plan-view__texture { stroke: none; pointer-events: none; }
+.plan-view__texture-lawn-line { fill: none; stroke: var(--texture-lawn-color); stroke-width: var(--texture-lawn-stroke-width); stroke-linecap: round; }
+.plan-view__texture-bed-dot { fill: var(--texture-bed-color); }
+.plan-view__texture-paving-line { fill: none; stroke: var(--texture-paving-color); stroke-width: var(--texture-paving-stroke-width); }
+.plan-view__texture-roof-line { fill: none; stroke: var(--texture-roof-color); stroke-width: var(--texture-roof-stroke-width); }
+
 .plan-view__bed--mulch {
   fill: var(--surface-mulch);
 }
@@ -75,6 +81,44 @@
   fill: var(--color-scale-bar);
   font-size: var(--font-size-xs);
   text-anchor: start;
+}
+
+/* Rulers and grid: decorative, thin lines whose widths are in screen pixels. */
+.plan-view__ruler,
+.plan-view__grid { pointer-events: none; }
+.plan-view__ruler-tick {
+  stroke: var(--color-ruler);
+  stroke-width: var(--ruler-stroke-width);
+  fill: none;
+}
+.plan-view__ruler-label {
+  fill: var(--color-ruler);
+  font-size: var(--font-size-xs);
+}
+.plan-view__grid-line {
+  stroke: var(--color-grid);
+  stroke-opacity: var(--grid-opacity);
+  stroke-width: var(--grid-stroke-width);
+  fill: none;
+}
+.plan-view__grid-toggle {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-season-toggle-bg);
+  color: var(--color-season-toggle-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.plan-view__grid-toggle[aria-pressed='true'] {
+  background: var(--color-season-toggle-active-bg);
+  color: var(--color-season-toggle-active-text);
+  font-weight: bold;
+}
+.plan-view__grid-toggle:focus-visible {
+  outline: calc(var(--selection-stroke-width) * 1px) solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .plan-view__compass {
@@ -170,22 +214,48 @@
   color: var(--color-legend-glyph);
 }
 .plan-view__legend-glyph--eyes { color: var(--color-legend-glyph-eyes); }
-.plan-view__plant-circle {
+.plan-view__plant-symbol-body {
   fill: var(--color-plant-fill);
   fill-opacity: var(--plant-opacity);
   stroke: var(--color-plant-stroke);
   stroke-width: var(--plant-stroke-width);
+  vector-effect: non-scaling-stroke;
 }
-.plan-view__plant--warning .plan-view__plant-circle {
+.plan-view__plant-symbol-centre {
+  fill: var(--color-plant-centre);
+  fill-opacity: var(--plant-opacity);
+  stroke: none;
+}
+.plan-view__plant-symbol-detail {
+  fill: var(--color-plant-detail);
+  stroke: none;
+}
+.plan-view__plant-symbol--flowering_canopy .plan-view__plant-symbol-detail {
+  fill: var(--color-plant-flower);
+}
+.plan-view__plant-shadow path {
+  fill: var(--color-plant-shadow);
+  fill-opacity: var(--plant-shadow-opacity);
+  stroke: none;
+}
+.plan-view__plant--warning .plan-view__plant-symbol-body {
   stroke: var(--color-plant-warning-stroke);
   stroke-dasharray: 4 2;
 }
-.plan-view__plant-label {
-  fill: var(--color-plant-label);
-  font-size: var(--font-size-xs);
-  text-anchor: middle;
-  dominant-baseline: middle;
+/* Highlight: a ring around the plant while its Hover_Card is shown. It fades in only when motion is allowed. */
+.plan-view__highlight {
+  fill: none;
+  stroke: var(--color-highlight);
+  stroke-width: var(--highlight-stroke-width);
   pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plan-view__highlight {
+    animation: plan-view-highlight-in var(--highlight-transition-duration) ease-out;
+  }
+}
+@keyframes plan-view-highlight-in {
+  from { opacity: 0; }
 }
 .plan-view__plant-warning-badge {
   fill: var(--color-warning-mark);
@@ -202,14 +272,14 @@
 .plan-view__plant-warning-text {
   visibility: hidden;
 }
-.plan-view__plant--warning .plan-view__plant-circle--brown {
+.plan-view__plant--warning .plan-view__plant-symbol--brown .plan-view__plant-symbol-body {
   fill: var(--color-plant-wilt-fill);
   fill-opacity: var(--plant-opacity);
   stroke: var(--color-plant-wilt-stroke);
   stroke-width: var(--plant-wilt-stroke-width);
   stroke-dasharray: var(--plant-wilt-stroke-dasharray);
 }
-.plan-view__plant--warning .plan-view__plant-circle--ghost {
+.plan-view__plant--warning .plan-view__plant-symbol--ghost .plan-view__plant-symbol-body {
   fill: var(--color-plant-ghost-fill);
   fill-opacity: var(--plant-ghost-opacity);
   stroke: var(--color-plant-ghost-stroke);
@@ -336,6 +406,7 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
+.plan-view__selection-tidy,
 .plan-view__selection-remove,
 .plan-view__clear-plants {
   margin-top: var(--space-2);
@@ -348,6 +419,7 @@
   font-size: var(--font-size-sm);
   cursor: pointer;
 }
+.plan-view__selection-tidy:disabled,
 .plan-view__selection-remove:disabled,
 .plan-view__clear-plants:disabled {
   opacity: 0.5;
@@ -370,4 +442,8 @@
   color: var(--color-error);
   border-radius: var(--radius);
   font-size: var(--font-size-sm);
+}
+.plan-view__selection-tidy:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }

@@ -145,6 +145,7 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
       'add_structure',
       'remove_item',
       'clear_plants',
+      'arrange_bed',
       'suggest_plants',
       'place_plant',
       'check_design',

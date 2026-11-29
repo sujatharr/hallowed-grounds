@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { isValidDesignId, newDesignId } from './ids.js';
 import { log } from './log.js';
 import { checkDesign } from './checkDesign.js';
+import { arrangeBed } from './arrangeBed.js';
+import { compassToPage } from './sun/pageDirection.js';
 import {
   addBed,
   addStructure,
@@ -31,6 +33,7 @@ import {
 import type { DesignStore, LoadResult } from './store.js';
 import {
   validateAddBed,
+  validateArrangeBed,
   validateAddStructure,
   validateCheckDesign,
   validateClearPlants,
@@ -134,6 +137,12 @@ const checkDesignInput = { design_id: z.unknown().describe('ID of the design to 
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 const clearPlantsDescription =
   'Remove every plant placement from a design in one step. Beds and structures are kept. Returns the complete updated design; a design with no placements is returned unchanged.';
+const arrangeBedDescription =
+  "Tidy a bed: lay out its plants in straight rows, tallest plants on the south side. Left, right, up and down refer to the page, not the compass; the tool uses the design's northAngle to find the south side. Returns the complete updated design. If the plants do not fit in rows, it returns the error code does_not_fit and nothing changes.";
+const arrangeBedInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  bed_id: z.unknown().describe('ID of the bed to tidy.'),
+};
 const clearPlantsInput = { design_id: z.unknown().describe('ID of the design to clear.') };
 
 
@@ -309,6 +318,38 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
       const v = validateClearPlants(args);
       if (!v.ok) return errorResult(v.error.message);
       const { result, saved } = await mutate(v.value.designId, (design) => clearPlacements(design));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'arrange_bed',
+    {
+      description: arrangeBedDescription,
+      inputSchema: arrangeBedInput,
+      outputSchema: designOutput,
+    },
+    guard(async (args: unknown) => {
+      const v = validateArrangeBed(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, bedId } = v.value;
+      const { result, saved } = await mutate(designId, (design) => {
+        if (!design.beds.some((b) => b.id === bedId)) {
+          const ids = design.beds.map((b) => b.id).join(', ') || 'none';
+          return {
+            ok: false,
+            kind: 'bed_not_found',
+            message: `Invalid bed_id: no bed with this id exists in the design. Bed ids: ${ids}`,
+          };
+        }
+        const heights: Record<string, number> = {};
+        for (const p of design.plantPlacements) {
+          heights[p.plantId] = catalogue.getPlant(p.plantId)?.matureHeight ?? 0;
+        }
+        const rad = (compassToPage(180, design.northAngle) * Math.PI) / 180;
+        return arrangeBed(design, bedId, heights, [Math.sin(rad), Math.cos(rad)]);
+      });
       if (saved) notifyListChanged();
       return result;
     }),

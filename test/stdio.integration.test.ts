@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // Validates: Requirements 2.2, 9.1, 9.2, 9.3
 
 const ENTRY = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'index.js');
-const TOOLS = ['add_bed', 'add_structure', 'check_design', 'clear_plants', 'create_design', 'get_design', 'list_designs', 'place_plant', 'remove_item', 'set_pets', 'suggest_plants'];
+const TOOLS = ['add_bed', 'add_structure', 'arrange_bed', 'check_design', 'clear_plants', 'create_design', 'get_design', 'list_designs', 'place_plant', 'remove_item', 'set_pets', 'suggest_plants'];
 const square = (x: number, y: number, s: number) => [
   [x, y],
   [x + s, y],

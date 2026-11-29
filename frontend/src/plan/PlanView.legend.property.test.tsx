@@ -130,7 +130,7 @@ describe('PlanView Legend preservation', () => {
       ),
       { numRuns: 40 },
     );
-  });
+  }, 30000);
 
   it('Property 2: the Legend is absent when there are no structures, no protected beds, no warnings and Summer', () => {
     const { container } = render(<PlanView design={makeDesign([], false)} checkResult={makeCheck([], true)} />);

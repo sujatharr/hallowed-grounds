@@ -5,6 +5,7 @@ import type { McpClientPort } from './mcp/types.js';
 import { requestLog } from './requestLog.js';
 import { handleChat } from './routes/chat.js';
 import {
+  handleArrangeBed,
   handleCheckDesign,
   handleClearPlants,
   handleCreateDesign,
@@ -47,6 +48,7 @@ export function buildApp(deps: AppDeps): Hono {
   app.put('/api/designs/:id/pets', (c) => handleSetPets(c, deps));
   app.delete('/api/designs/:id/items/:itemId', (c) => handleRemoveItem(c, deps));
   app.post('/api/designs/:id/clear-plants', (c) => handleClearPlants(c, deps));
+  app.post('/api/designs/:id/beds/:bedId/arrange', (c) => handleArrangeBed(c, deps));
 
   if (deps.production === true) {
     installStaticServing(app, { distDir: deps.distDir ?? DEFAULT_DIST_DIR });

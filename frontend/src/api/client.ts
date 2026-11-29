@@ -104,6 +104,13 @@ export function clearPlants(designId: string): Promise<Design> {
   return request<Design>(`/api/designs/${encodeURIComponent(designId)}/clear-plants`, { method: 'POST' });
 }
 
+export function arrangeBed(designId: string, bedId: string): Promise<Design> {
+  return request<Design>(
+    `/api/designs/${encodeURIComponent(designId)}/beds/${encodeURIComponent(bedId)}/arrange`,
+    { method: 'POST' },
+  );
+}
+
 export function postChat(input: { designId: string; messages: ChatMessage[] }): Promise<ChatResponse> {
   const messages = input.messages.map(({ role, content }) => ({ role, content }));
   return request<ChatResponse>('/api/chat', jsonPost({ designId: input.designId, messages }));

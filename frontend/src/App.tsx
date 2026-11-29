@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { clearPlants, getDesign, getDesigns, removeItem, setPets } from './api/client';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import { isFreshResponse } from './api/requestGuard';
-import type { Design, DesignSummary } from './api/types';
+import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
 import { PlanView } from './plan/PlanView';
+import { newWarnings } from './plants/newWarnings';
+import { panelReducer } from './plants/panelState';
+import { loadPanelState, savePanelState, type PanelStorage } from './plants/panelStorage';
 import { ShoppingListPanel } from './plants/ShoppingListPanel';
 import { useCheckResult } from './plants/useCheckResult';
 import { WarningsPanel } from './plants/WarningsPanel';
@@ -19,7 +22,24 @@ function summaryOf(d: Design): DesignSummary {
   return { id: d.id, name: d.name, postcode: d.postcode };
 }
 
+// Reading window.localStorage can itself throw (blocked storage), so it is read inside try/catch.
+function safeLocalStorage(): PanelStorage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function App() {
+  // Loaded once on page load. Design switches never dispatch a panel action, so open state is unchanged by them.
+  const [panels, dispatchPanel] = useReducer(panelReducer, undefined, () => loadPanelState(safeLocalStorage()));
+  useEffect(() => {
+    savePanelState(safeLocalStorage(), panels);
+  }, [panels]);
+  const toggleChat = useCallback(() => dispatchPanel({ type: 'toggle', panel: 'chat' }), []);
+  const toggleWarnings = useCallback(() => dispatchPanel({ type: 'toggle', panel: 'warnings' }), []);
+  const toggleShopping = useCallback(() => dispatchPanel({ type: 'toggle', panel: 'shopping' }), []);
   const [designSummaries, setDesignSummaries] = useState<DesignSummary[]>([]);
   const [currentDesign, setCurrentDesign] = useState<Design | null>(null);
   const [headerLoading, setHeaderLoading] = useState(false);
@@ -27,6 +47,34 @@ export function App() {
   // Conversation_Counter, reported by ChatPanel; tags Check_Result requests.
   const [counter, setCounter] = useState(0);
   const check = useCheckResult(currentDesign, counter);
+  // Warnings reopen rule: compare (placementId, kind) pairs with the last successful result for the same design.
+  // `previousWarnings.designId` is null until a baseline exists; a different design id means the next result is a baseline.
+  const previousWarnings = useRef<{ designId: string | null; pairs: Pick<Warning, 'placementId' | 'kind'>[] }>({
+    designId: null,
+    pairs: [],
+  });
+  const lastSeenResult = useRef<CheckResult | null>(null);
+  const [reopenMessage, setReopenMessage] = useState('');
+  useEffect(() => {
+    if (check.loading || check.error) return;
+    const result = check.result;
+    const designId = currentDesign?.id ?? null;
+    if (!result || designId === null || result === lastSeenResult.current) return;
+    lastSeenResult.current = result;
+    const prev = previousWarnings.current;
+    const isBaseline = prev.designId !== designId;
+    previousWarnings.current = {
+      designId,
+      pairs: result.warnings.map((w) => ({ placementId: w.placementId, kind: w.kind })),
+    };
+    if (isBaseline) return;
+    if (newWarnings(prev.pairs, result.warnings).length > 0 && !panels.warnings) {
+      dispatchPanel({ type: 'open', panel: 'warnings' });
+      const n = result.warnings.length;
+      setReopenMessage(`Warnings panel reopened: ${n} ${n === 1 ? 'warning' : 'warnings'}`);
+    }
+  }, [check.result, check.loading, check.error, currentDesign, panels.warnings]);
+
   // Incremented by every header request or creation; a settled request only applies if it is still the latest.
   const requestSeq = useRef(0);
 
@@ -104,7 +152,7 @@ export function App() {
     setEditError(null);
   }, [currentId]);
 
-  const runEdit = useCallback(async (send: (designId: string) => Promise<Design>) => {
+  const runEdit = useCallback(async (send: (designId: string) => Promise<Design>, mapError?: (e: ApiError) => string | null) => {
     const target = designRef.current;
     if (!target) return;
     const tag = { designId: target.id, sequence: ++editSeq.current };
@@ -119,16 +167,30 @@ export function App() {
       setEditBusy(false);
     } catch (e: unknown) {
       if (!isFresh()) return;
-      setEditError(toApiError(e).message);
+      const err = toApiError(e);
+      setEditError(mapError?.(err) ?? err.message);
       setEditBusy(false);
     }
   }, []);
 
   const handleRemoveItem = useCallback((itemId: string) => runEdit((id) => removeItem(id, itemId)), [runEdit]);
+  const handleArrangeBed = useCallback(
+    (bedId: string) => {
+      const bedName = designRef.current?.beds.find((b) => b.id === bedId)?.name ?? 'the bed';
+      return runEdit(
+        (id) => arrangeBed(id, bedId),
+        (err) =>
+          err.info.kind === 'http_error' && err.info.status === 409
+            ? `The plants in ${bedName} do not fit in rows. Nothing was moved.`
+            : null,
+      );
+    },
+    [runEdit],
+  );
   const handleClearPlants = useCallback(() => runEdit((id) => clearPlants(id)), [runEdit]);
 
   return (
-    <div className="app-layout">
+    <div className={panels.chat ? 'app-layout' : 'app-layout app-layout--chat-collapsed'}>
       <div className="app-layout__header">
         <Header
           summaries={designSummaries}
@@ -146,6 +208,7 @@ export function App() {
           design={currentDesign}
           checkResult={check.result}
           onRemoveItem={handleRemoveItem}
+          onArrangeBed={handleArrangeBed}
           onClearPlants={handleClearPlants}
           editBusy={editBusy}
           editError={editError}
@@ -153,17 +216,21 @@ export function App() {
       </main>
       <aside className="app-layout__chat">
         <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated}
-          onCounterChange={setCounter}
+          onCounterChange={setCounter} open={panels.chat} onToggle={toggleChat}
         />
       </aside>
       <section className="app-layout__plants" aria-label="Plants">
-        <WarningsPanel result={check.result} loading={check.loading} error={check.error?.message ?? null} onRetry={check.retry} />
+        <WarningsPanel result={check.result} loading={check.loading} error={check.error?.message ?? null} onRetry={check.retry}
+          open={panels.warnings} onToggle={toggleWarnings} />
         <ShoppingListPanel
           placements={currentDesign?.plantPlacements ?? []}
           plants={check.result?.plants ?? {}}
           postcode={currentDesign?.postcode ?? ''}
+          open={panels.shopping}
+          onToggle={toggleShopping}
         />
       </section>
+      <div role="status" aria-live="polite" className="app-layout__sr-only">{reopenMessage}</div>
     </div>
   );
 }

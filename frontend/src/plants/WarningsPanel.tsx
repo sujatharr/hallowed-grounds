@@ -1,5 +1,6 @@
 // Warnings panel: beds with sun hours, plant warnings, and loading / error / empty states.
 import type { CheckResult } from '../api/types';
+import { PanelHeader } from '../components/PanelHeader';
 import { SkullMark } from './SkullMark';
 import { warningToEffect } from './warningToEffect';
 import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from './effectInfo';
@@ -11,9 +12,14 @@ export interface WarningsPanelProps {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
+  /** True while the body is shown. Defaults to open. */
+  open?: boolean;
+  onToggle?: () => void;
 }
 
-export function WarningsPanel({ result, loading, error, onRetry }: WarningsPanelProps) {
+const NOOP = () => {};
+
+export function WarningsPanel({ result, loading, error, onRetry, open = true, onToggle = NOOP }: WarningsPanelProps) {
   let body;
   if (loading) {
     body = (
@@ -97,11 +103,20 @@ export function WarningsPanel({ result, loading, error, onRetry }: WarningsPanel
 
   return (
     <section className="warnings-panel" aria-label="Warnings">
-      <h2 className="warnings-panel__heading">Warnings</h2>
-      {body}
-      <p className="warnings-panel__note">
-        Sun hours are approximate and based on the state capital for the postcode.
-      </p>
+      <PanelHeader
+        title="Warnings"
+        bodyId="warnings-panel-body"
+        open={open}
+        onToggle={onToggle}
+        count={result?.warnings.length ?? 0}
+        headingClassName="warnings-panel__heading"
+      />
+      <div id="warnings-panel-body" className="warnings-panel__body" hidden={!open} inert={!open}>
+        {body}
+        <p className="warnings-panel__note">
+          Sun hours are approximate and based on the state capital for the postcode.
+        </p>
+      </div>
     </section>
   );
 }

@@ -76,7 +76,17 @@ describe('PlanView plants', () => {
     render(<PlanView design={design} />);
     const plants = screen.getAllByTestId('plant');
     expect(plants).toHaveLength(2);
-    const r = plants.map((g) => Number(g.querySelector('circle')!.getAttribute('r')));
+    // Each symbol is a path within spread / 2 metres of its centre, drawn at the plan scale.
+    const r = plants.map((g, i) => {
+      expect(g.querySelector('circle')).toBeNull();
+      const d = g.querySelector('path.plan-view__plant-symbol-body')!.getAttribute('d')!;
+      const extent = Math.max(...(d.match(/-?\d+\.\d+/g) ?? []).map((v) => Math.abs(Number(v))));
+      const spread = i + 1;
+      expect(extent).toBeGreaterThan(0);
+      expect(extent).toBeLessThanOrEqual(spread / 2);
+      const scale = Number(/scale\(([-\d.e]+)\)/.exec(g.querySelector('.plan-view__plant-symbol')!.getAttribute('transform')!)![1]);
+      return (spread * scale) / 2;
+    });
     expect(r[0]).toBeGreaterThan(0);
     expect(r[1] / r[0]).toBeCloseTo(2, 5);
     // Scale: lot is 20 m wide inside 800 px with margin, so 1 m is at most 40 px.
@@ -92,22 +102,25 @@ describe('PlanView plants', () => {
     expect(firstPlant).toBeGreaterThan(lastBed);
   });
 
-  it('falls back to the plantId for label and tooltip without a Check_Result', () => {
+  it('falls back to the plantId for the name and tooltip without a Check_Result', () => {
     render(<PlanView design={makeDesign([placement('p1', 'lav', 3, 3, 1.5)])} />);
     const g = screen.getByTestId('plant');
-    expect(g.querySelector('text')!.textContent).toBe('lav');
+    expect(g.querySelector('text')).toBeNull();
+    expect(g.getAttribute('aria-label')).toBe('lav');
     expect(g.querySelector('title')!.textContent).toBe('lav, spread 1.5 m');
   });
 
   it('falls back to the plantId when the plant is missing from the Check_Result', () => {
     render(<PlanView design={makeDesign([placement('p1', 'ghost', 3, 3, 1)])} checkResult={makeCheck([])} />);
-    expect(screen.getByTestId('plant').querySelector('text')!.textContent).toBe('ghost');
+    const g = screen.getByTestId('plant');
+    expect(g.querySelector('text')).toBeNull();
+    expect(g.getAttribute('aria-label')).toBe('ghost');
   });
 
-  it('truncates the common name to 12 characters and shows names in the tooltip', () => {
+  it('draws no plant label and shows the full names in the tooltip', () => {
     render(<PlanView design={makeDesign([placement('p1', 'lav', 3, 3, 3)])} checkResult={makeCheck([])} />);
     const g = screen.getByTestId('plant');
-    expect(g.querySelector('text')!.textContent).toBe('Lavender of ');
+    expect(g.querySelector('text')).toBeNull();
     expect(g.querySelector('title')!.textContent).toBe(
       'Lavender of the Long Hills (Lavandula angustifolia), spread 3 m',
     );
@@ -167,14 +180,14 @@ describe('PlanView plants', () => {
       const { container } = renderWith([kind]);
       expect(glyph(container)).toBeNull();
       expect(screen.getByTestId('plant').getAttribute('data-fill')).toBe(fill);
-      expect(container.querySelector(`.plan-view__plant-circle--${fill}`)).toBeTruthy();
+      expect(container.querySelector(`.plan-view__plant-symbol--${fill}`)).toBeTruthy();
       expect(screen.getByTestId(`effect-${effect}`).getAttribute('aria-label')).toBe(alt);
     });
 
     it('draws the eyes glyph beside the plant together with the single fill and a mark', () => {
       const { container } = renderWith(['possum', 'scorch', 'sulk', 'pet_unlisted']);
       expect(screen.getByTestId('effect-eyes')).toBeTruthy();
-      expect(container.querySelectorAll('.plan-view__plant-circle')).toHaveLength(1);
+      expect(container.querySelectorAll('.plan-view__plant-symbol')).toHaveLength(1);
       expect(screen.getByTestId('plant').getAttribute('data-fill')).toBe('brown');
       expect(glyph(container)!.textContent).toBe('!');
       expect(screen.queryByTestId('effect-ghost')).toBeNull();
@@ -261,10 +274,13 @@ describe('PlanView plants', () => {
       groups.forEach((g, i) => {
         const p = placements[i];
         const [sx, sy] = t.toScreen(p.position);
-        const circle = g.querySelector('.plan-view__plant-circle')!;
-        expect(Number(circle.getAttribute('r'))).toBeCloseTo((p.spread / 2) * t.scale, 9);
-        expect(Number(circle.getAttribute('cx'))).toBeCloseTo(sx, 9);
-        expect(Number(circle.getAttribute('cy'))).toBeCloseTo(sy, 9);
+        const root = g.querySelector('.plan-view__plant-symbol')!;
+        expect(root.querySelector('circle')).toBeNull();
+        expect(root.querySelector('path.plan-view__plant-symbol-body')).toBeTruthy();
+        const m = /translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([-\d.e]+)\)/.exec(root.getAttribute('transform')!)!;
+        expect(Number(m[3])).toBeCloseTo(t.scale, 9);
+        expect(Number(m[1])).toBeCloseTo(sx, 9);
+        expect(Number(m[2])).toBeCloseTo(sy, 9);
         const mark = g.querySelector('[data-testid="plant-warning"]');
         if (mark) expect(mark.getAttribute('transform')).toBe(`translate(${sx} ${sy})`);
       });
@@ -288,7 +304,7 @@ describe('PlanView plants', () => {
           container.querySelector('svg.skull-mark')!.getAttribute(a),
         ),
         badge: container.querySelector('.plan-view__plant-warning-badge')!.getAttribute('r'),
-        circle: Number(container.querySelector('.plan-view__plant-circle')!.getAttribute('r')),
+        circle: Number(/scale\(([-\d.e]+)\)/.exec(container.querySelector('.plan-view__plant-symbol')!.getAttribute('transform')!)![1]),
       });
       const small = render(<PlanView design={makeDesign(placements)} checkResult={check} />);
       const a = sizes(small.container);

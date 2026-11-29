@@ -102,7 +102,7 @@ describe('PlanView effects and Legend', () => {
       );
       expect(screen.getByTestId('effect-eyes')).toBeTruthy();
       expect(screen.getByTestId('effect-ghost')).toBeTruthy();
-      expect(container.querySelectorAll('.plan-view__plant-circle')).toHaveLength(1);
+      expect(container.querySelectorAll('.plan-view__plant-symbol')).toHaveLength(1);
       expect(container.querySelector('.plan-view__plant-warning-glyph')).toBeTruthy();
     });
 
@@ -133,7 +133,7 @@ describe('PlanView effects and Legend', () => {
       expect(screen.getByTestId('plant').getAttribute('data-fill')).toBe('normal');
       expect(container.querySelector('[data-testid^="effect-"]')).toBeNull();
       expect(screen.queryByTestId('plant-warning')).toBeNull();
-      expect(container.querySelector('.plan-view__plant-circle--brown, .plan-view__plant-circle--ghost')).toBeNull();
+      expect(container.querySelector('.plan-view__plant-symbol--brown, .plan-view__plant-symbol--ghost')).toBeNull();
     }
 
     it('draws nothing when there is no Check_Result', () => {

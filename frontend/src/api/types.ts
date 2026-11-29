@@ -1,11 +1,20 @@
 // Mirrors the Backend wire types. Keep in sync by hand with:
 //   - src/types.ts (repo root): Design (incl. hasPets), DesignSummary, Bed, Structure, PlantPlacement
 //   - backend/src/agent/types.ts: ToolCallRecord
-//   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck (incl. open-sky fields: openSkySummerHours, openSkyWinterHours, enclosureType, transmission), Warning (incl. detail), WarningKind (incl. pet_unlisted)
+//   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck (incl. open-sky fields: openSkySummerHours, openSkyWinterHours, enclosureType, transmission), Warning (incl. detail), WarningKind (incl. pet_unlisted), plants entry (incl. category: Category from src/plants/types.ts)
 //   - src/sun/location.ts: Location
 // Do not import from those files.
 
 export type Point = [number, number]; // metres
+export type Category =
+  | 'herb'
+  | 'vegetable'
+  | 'fruit'
+  | 'flowering'
+  | 'native'
+  | 'shrub'
+  | 'groundcover'
+  | 'shade';
 export type Surface = 'mulch' | 'gravel'; // areas of the lot without a bed are lawn
 export type StructureType =
   | 'house'
@@ -125,7 +134,8 @@ export interface CheckResult {
   beds: BedCheck[];
   warnings: Warning[];
   unknownPlantIds: string[];
-  plants: Record<string, { commonName: string; botanicalName: string }>;
+  /** category is optional so an older backend build or a cached response is still valid. */
+  plants: Record<string, { commonName: string; botanicalName: string; category?: Category }>;
   location: Location;
   /** Optional so an older backend build or a cached response is still valid. */
   winterShadows?: StructureShadow[];

@@ -111,6 +111,7 @@ describe('declared outputSchema matches real tool output', () => {
     await call('list_designs', {});
     await call('remove_item', { design_id: id, item_id: toxic.plantPlacements[0].id });
     await call('clear_plants', { design_id: id });
+    await call('arrange_bed', { design_id: id, bed_id: bedId });
 
     const missing = [...schemas.keys()].filter((name) => !covered.has(name));
     expect(missing, `tools with an outputSchema but no conformance case: ${missing.join(', ')}`).toEqual([]);

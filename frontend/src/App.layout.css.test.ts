@@ -62,3 +62,129 @@ describe('App layout CSS', () => {
     expect(/overflow\s*:/.test(decl)).toBe(true);
   });
 });
+
+// Collapsed Chat_Panel (CSS text checks; jsdom does no layout, so widths are worked out from the rules).
+// Validates: Requirements 12.16, 13.4, 16.1, 16.2, 16.3, 16.4
+
+/** Top-level @media blocks as { query, body }, found by matching braces. */
+function mediaBlocks(css: string): Array<{ query: string; body: string }> {
+  const out: Array<{ query: string; body: string }> = [];
+  const re = /@media([^{]*)\{/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(css)) !== null) {
+    let depth = 1;
+    let i = re.lastIndex;
+    while (i < css.length && depth > 0) {
+      if (css[i] === '{') depth++;
+      else if (css[i] === '}') depth--;
+      i++;
+    }
+    out.push({ query: m[1].trim(), body: css.slice(re.lastIndex, i - 1) });
+  }
+  return out;
+}
+
+/** CSS with every @media block removed: the stacked (default) rules. */
+function withoutMedia(css: string): string {
+  let out = '';
+  let i = 0;
+  while (i < css.length) {
+    const at = css.indexOf('@media', i);
+    if (at < 0) break;
+    out += css.slice(i, at);
+    let j = css.indexOf('{', at) + 1;
+    let depth = 1;
+    while (j < css.length && depth > 0) {
+      if (css[j] === '{') depth++;
+      else if (css[j] === '}') depth--;
+      j++;
+    }
+    i = j;
+  }
+  return out + css.slice(i);
+}
+
+const WIDE = mediaBlocks(appCss)
+  .filter((b) => /^\(min-width:\s*800px\)$/.test(b.query))
+  .map((b) => b.body)
+  .join('\n');
+
+const COLLAPSED = '.app-layout--chat-collapsed';
+
+describe('App layout CSS with the Chat_Panel collapsed', () => {
+  it('collapsed rule narrows the chat column with var(--chat-collapsed-width), only at min-width: 800px', () => {
+    const wide = declarationsFor(WIDE, COLLAPSED);
+    expect(/grid-template-columns\s*:\s*1fr\s+var\(--chat-collapsed-width\)/.test(wide)).toBe(true);
+    // No width literal in the collapsed rules, and none outside the 800px block.
+    const everyCollapsedDecl = [
+      declarationsFor(WIDE, COLLAPSED),
+      declarationsFor(WIDE, `${COLLAPSED} .app-layout__chat`),
+      declarationsFor(appCss, COLLAPSED),
+      declarationsFor(appCss, `${COLLAPSED} .app-layout__chat`),
+    ].join(';');
+    expect(/\bwidth\s*:\s*[^;]*\d/.test(everyCollapsedDecl)).toBe(false);
+    expect(/grid-template-columns\s*:[^;]*\d+(px|rem|em)/.test(everyCollapsedDecl)).toBe(false);
+    expect(/grid-template-columns/.test(declarationsFor(withoutMedia(appCss), COLLAPSED))).toBe(false);
+  });
+
+  it('keeps the expanded 2fr 1fr split unchanged', () => {
+    expect(/grid-template-columns\s*:\s*2fr\s+1fr/.test(declarationsFor(WIDE, '.app-layout'))).toBe(true);
+  });
+
+  it('makes the collapsed aside narrower and the plan wider than in the expanded state', () => {
+    const rem = /--chat-collapsed-width\s*:\s*([\d.]+)rem\s*;/.exec(themeCss);
+    const px = /--chat-collapsed-width\s*:\s*([\d.]+)px\s*;/.exec(themeCss);
+    expect(rem ?? px).not.toBeNull();
+    const collapsedPx = rem ? parseFloat(rem[1]) * 16 : parseFloat((px as RegExpExecArray)[1]);
+    expect(collapsedPx).toBeGreaterThan(0);
+    for (const total of [801, 1000, 1280, 1920]) {
+      const expandedChat = total / 3; // 2fr 1fr
+      const expandedPlan = (total * 2) / 3;
+      const collapsedPlan = total - collapsedPx; // 1fr var(--chat-collapsed-width)
+      expect(collapsedPx).toBeLessThan(expandedChat);
+      expect(collapsedPlan).toBeGreaterThan(expandedPlan);
+      expect(collapsedPlan + collapsedPx).toBeCloseTo(total, 5); // the two columns fill the row, no overlap
+    }
+  });
+
+  it('adds no placement that could make regions overlap, and keeps rows and spans', () => {
+    const rules = [
+      declarationsFor(appCss, COLLAPSED),
+      declarationsFor(appCss, `${COLLAPSED} .app-layout__chat`),
+      declarationsFor(WIDE, COLLAPSED),
+      declarationsFor(WIDE, `${COLLAPSED} .app-layout__chat`),
+    ].join(';');
+    expect(/position\s*:\s*(absolute|fixed)/.test(rules)).toBe(false);
+    expect(/grid-(column|row|area)\s*:/.test(rules)).toBe(false);
+    expect(/grid-template-rows/.test(rules)).toBe(false);
+    expect(/\b(margin|top|left|right|bottom|transform)\s*:/.test(rules)).toBe(false);
+    // Header and plants rows still span both columns, so they cannot overlap the narrower chat column.
+    expect(/grid-column\s*:\s*1\s*\/\s*-1/.test(declarationsFor(WIDE, '.app-layout__header'))).toBe(true);
+    expect(/grid-column\s*:\s*1\s*\/\s*-1/.test(declarationsFor(WIDE, '.app-layout__plants'))).toBe(true);
+  });
+
+  it('keeps the 800 px stacking in both states: stacked is a flex column, the collapsed aside is auto height', () => {
+    const stacked = withoutMedia(appCss);
+    const root = declarationsFor(stacked, '.app-layout');
+    expect(/display\s*:\s*flex/.test(root)).toBe(true);
+    expect(/flex-direction\s*:\s*column/.test(root)).toBe(true);
+    expect(/height\s*:\s*auto/.test(declarationsFor(stacked, `${COLLAPSED} .app-layout__chat`))).toBe(true);
+    expect(/display\s*:\s*grid/.test(declarationsFor(stacked, COLLAPSED))).toBe(false);
+  });
+
+  it('uses 800px as the only literal in the media queries of App.css', () => {
+    for (const { query } of mediaBlocks(appCss)) {
+      expect(/\d/.test(query.replace(/\(min-width:\s*800px\)/g, ''))).toBe(false);
+    }
+  });
+
+  it('defines the collapsed-chat and panel tokens only in theme.css', () => {
+    const files = ['App.css', 'chat/ChatPanel.css', 'plan/PlanView.css', 'plants/WarningsPanel.css',
+      'plants/ShoppingListPanel.css', 'components/PanelHeader.css'];
+    const tokens = ['--chat-collapsed-width', '--panel-transition-duration', '--panel-toggle-size'];
+    for (const t of tokens) {
+      expect(new RegExp(`${t}\\s*:`).test(themeCss)).toBe(true);
+      for (const f of files) expect(new RegExp(`${t}\\s*:`).test(read(f))).toBe(false);
+    }
+  });
+});

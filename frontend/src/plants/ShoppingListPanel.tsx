@@ -1,5 +1,6 @@
 // Shopping list panel: plants to buy and a nursery search link.
 import type { PlantNames } from './shoppingList';
+import { PanelHeader } from '../components/PanelHeader';
 import { buildShoppingList } from './shoppingList';
 import { buildNurseryLinkUrl } from './nurseryLink';
 import './ShoppingListPanel.css';
@@ -9,13 +10,26 @@ export interface ShoppingListPanelProps {
   /** The `plants` map of the latest Check_Result; empty when none has loaded. */
   plants: PlantNames;
   postcode: string;
+  /** True while the body is shown. Defaults to open. */
+  open?: boolean;
+  onToggle?: () => void;
 }
 
-export function ShoppingListPanel({ placements, plants, postcode }: ShoppingListPanelProps) {
+const NOOP = () => {};
+
+export function ShoppingListPanel({ placements, plants, postcode, open = true, onToggle = NOOP }: ShoppingListPanelProps) {
   const rows = buildShoppingList(placements, plants);
   return (
     <section className="shopping-panel" aria-label="Shopping list">
-      <h2 className="shopping-panel__heading">Shopping list</h2>
+      <PanelHeader
+        title="Shopping list"
+        bodyId="shopping-panel-body"
+        open={open}
+        onToggle={onToggle}
+        count={rows.length}
+        headingClassName="shopping-panel__heading"
+      />
+      <div id="shopping-panel-body" className="shopping-panel__body" hidden={!open} inert={!open}>
       {rows.length === 0 ? (
         <p className="shopping-panel__muted">No plants are placed yet.</p>
       ) : (
@@ -39,6 +53,7 @@ export function ShoppingListPanel({ placements, plants, postcode }: ShoppingList
       >
         {`Find nurseries near ${postcode}`}
       </a>
+      </div>
     </section>
   );
 }

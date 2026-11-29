@@ -65,11 +65,51 @@
   --color-protected-marker: #d9c27a;
   --color-protected-marker-outline: #1b2130;
 
+  /* Textures (plan view): dark, muted marks drawn over the base fills */
+  --texture-lawn-color: #3f6b49;
+  --texture-bed-color: #4a3622;
+  --texture-paving-color: #4a4132;
+  --texture-roof-color: #3a2e35;
+  --texture-lawn-stroke-width: 1;
+  --texture-paving-stroke-width: 1;
+  --texture-roof-stroke-width: 1.5;
+
+  /* Rulers and grid (plan view) */
+  --color-ruler: #c3cad8;
+  --color-grid: #9aa89a;
+  --grid-opacity: 0.35;
+  --grid-stroke-width: 1;
+  --ruler-stroke-width: 1;
+
+  /* Collapsible panels: Panel_Toggle, Item_Count and the collapsed chat bar.
+     The transition is at most 200ms (Requirements 13.10, 16.1). */
+  --color-panel-toggle-bg: var(--color-panel);
+  --color-panel-toggle-text: var(--color-text);
+  --color-panel-toggle-border: var(--color-border);
+  --color-panel-toggle-hover-bg: var(--color-bg);
+  --color-panel-toggle-focus: var(--color-focus);
+  --color-panel-count-bg: var(--color-bg);
+  --color-panel-count-text: var(--color-text);
+  --panel-toggle-size: 2rem;
+  --panel-toggle-padding: var(--space-1);
+  --panel-toggle-focus-width: 2px;
+  --panel-toggle-focus-offset: 2px;
+  --panel-header-gap: var(--space-2);
+  --panel-count-padding: var(--space-1);
+  --font-panel-count-size: var(--font-size-xs);
+  --chat-collapsed-width: 3rem;
+  --panel-transition-duration: 200ms;
+
   /* Plant circles (plan view) */
   --color-plant-fill: #4f7a45;
   --color-plant-stroke: #a8d49a;
   --plant-opacity: 0.7;
   --plant-stroke-width: 1.5;
+  --color-plant-centre: #2f5230;
+  --color-plant-detail: #a8d49a;
+  --color-plant-flower: #f2b8d0;
+  --color-plant-shadow: #000000;
+  --plant-shadow-opacity: 0.35;
   --color-plant-label: #ffffff;
 
   /* Warning mark (plant circles with warnings) */
@@ -113,6 +153,18 @@
   --selection-stroke-width: 3;
   --selection-dasharray: 8 3;
 
+  /* Hover card and Highlight (plan view). Card text is at least 4.5:1 on the card background. */
+  --color-hover-card-bg: #1b2130;
+  --color-hover-card-text: #e6e9ef;
+  --color-hover-card-muted: #a9b0c0;
+  --color-hover-card-border: #3a4358;
+  --color-hover-card-warning: #ffb4a8;
+  --hover-card-max-width: 16rem;
+  --hover-card-padding: var(--space-2);
+  --hover-card-transition-duration: 120ms;
+  --color-highlight: #f2d36b;
+  --highlight-stroke-width: 2.5;
+  --highlight-transition-duration: 120ms;
   /* Effect glyph and name on Warnings panel rows */
   --color-warnings-effect: #ffb4a8;
   --warnings-effect-gap: var(--space-1);
@@ -227,6 +279,8 @@
 
   --color-lot-outline: #4d5a4d;
   --color-scale-bar: #1d2230;
+  --color-ruler: #3a4252;
+  --color-grid: #4d5a4d;
   --color-compass: #a8281c;
 
   --color-fog: #7d8aa3;

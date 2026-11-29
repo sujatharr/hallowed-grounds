@@ -1,6 +1,7 @@
 // Chat panel: conversation list, thinking indicator, tool steps, error, and input.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { Design } from '../api/types';
+import { PanelHeader } from '../components/PanelHeader';
 import { EMPTY_REPLY_FALLBACK, isBlank } from './conversation';
 import { ToolStepsSummary } from './ToolStepsSummary';
 import { useChat } from './useChat';
@@ -11,9 +12,14 @@ export interface ChatPanelProps {
   onDesignUpdated: (d: Design) => void;
   /** Called with the Conversation_Counter on mount and whenever it changes (design switch or new design). */
   onCounterChange?: (counter: number) => void;
+  /** True while the body is shown. Defaults to open. When false the panel is the Collapsed_Bar. */
+  open?: boolean;
+  onToggle?: () => void;
 }
 
-export function ChatPanel({ designId, onDesignUpdated, onCounterChange }: ChatPanelProps) {
+const NOOP = () => {};
+
+export function ChatPanel({ designId, onDesignUpdated, onCounterChange, open = true, onToggle = NOOP }: ChatPanelProps) {
   const { state, pending, error, send } = useChat(designId, onDesignUpdated);
   const counter = state.counter;
   useEffect(() => {
@@ -51,7 +57,9 @@ export function ChatPanel({ designId, onDesignUpdated, onCounterChange }: ChatPa
   };
 
   return (
-    <section className="chat-panel" aria-label="Chat">
+    <section className={open ? 'chat-panel' : 'chat-panel chat-panel--collapsed'} aria-label="Chat">
+      <PanelHeader title="Chat" bodyId="chat-panel-body" open={open} onToggle={onToggle} headingClassName="chat-panel__heading" />
+      <div id="chat-panel-body" className="chat-panel__body" hidden={!open} inert={!open}>
       <div className="chat-panel__messages" ref={listRef} role="log" aria-live="polite">
         {state.messages.map((m, i) => (
           <div
@@ -93,6 +101,7 @@ export function ChatPanel({ designId, onDesignUpdated, onCounterChange }: ChatPa
           Send
         </button>
       </form>
+      </div>
     </section>
   );
 }

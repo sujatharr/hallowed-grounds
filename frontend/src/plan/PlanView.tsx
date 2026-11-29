@@ -17,9 +17,11 @@ import { boundingBox, planTransformForLot, withViewport, type PanelSize } from '
 import { useViewport } from './useViewport';
 import { zoomToBox } from './zoomMaths';
 import { pickScaleBarLength } from './scaleBar';
+import { rulerTicks } from './rulerTicks';
 import { placementMark } from '../plants/warningMarks';
 import { SkullMark } from '../plants/SkullMark';
 import { plantFillFor } from '../plants/plantFill';
+import { styleFor, symbolFor } from '../plants/symbolFor';
 import { hasEyes, warningTooltipText } from '../plants/warningTooltip';
 import { EFFECT_ALT_TEXT, EFFECT_GLYPH, EFFECT_NAME } from '../plants/effectInfo';
 import { warningToEffect, type Effect } from '../plants/warningToEffect';
@@ -33,6 +35,7 @@ import { hitTest, selectionStillValid, type SelectionTarget } from './selection'
 import { plantSizeText, sizeText } from './selectionSizeText';
 import { SelectionPanel } from './SelectionPanel';
 import { ConfirmDialog } from './ConfirmDialog';
+import { HoverCard } from '../plants/HoverCard';
 import { bedsProtectedBy, plantsInBed } from './counts';
 import './PlanView.css';
 
@@ -41,6 +44,8 @@ export interface PlanViewProps {
   checkResult?: CheckResult | null;
   /** Removes an item. The caller sends the request and replaces the design. */
   onRemoveItem?: (itemId: string) => void;
+  /** Tidies the plants of a bed into rows. The caller sends the request and replaces the design. */
+  onArrangeBed?: (bedId: string) => void;
   /** Clears every plant placement. */
   onClearPlants?: () => void;
   /** True while a removal or clear request is in flight. */
@@ -55,7 +60,7 @@ const FALLBACK_MARGIN_PX = 24;
 const COMPASS_LENGTH_PX = 28;
 const FENCE_MIN_PX = 3;
 const MARKER_RADIUS_PX = 7;
-const PLANT_LABEL_MAX = 12;
+const HOVER_CARD_ID = 'plan-hover-card';
 const NORTH_LABEL_OFFSET_PX = 12;
 /** Wheel zoom: factor = exp(-deltaY * rate). */
 const WHEEL_ZOOM_RATE = 0.0015;
@@ -68,6 +73,15 @@ const SIDE_GLYPH_STEP_PX = 14;
 /** A pointer that moves further than this between down and click counts as a pan drag. */
 const DRAG_THRESHOLD_PX = 4;
 const SELECTION_GAP_PX = 3;
+/** Drop shadow of canopy symbols: screen-pixel offset and blur. Colour and opacity come from the theme. */
+const PLANT_SHADOW_OFFSET_PX = 2;
+const PLANT_SHADOW_BLUR_PX = 2;
+/** Rulers and grid: minimum screen spacing of ruler ticks and of grid lines, and ruler mark sizes. */
+const RULER_MIN_SPACING_PX = 12;
+const GRID_MIN_SPACING_PX = 8;
+const RULER_MAJOR_TICK_PX = 6;
+const RULER_MINOR_TICK_PX = 3;
+const RULER_LABEL_GAP_PX = 2;
 
 /** Props that make an SVG group selectable with the mouse (via the svg click) and the keyboard. */
 function selectableProps(label: string, selected: boolean, onSelect: () => void) {
@@ -93,6 +107,13 @@ const KNOWN_TYPES = new Set([
   'house', 'path', 'fence', 'water_tank', 'compost_bin', 'shed', 'patio', 'seating',
   'netted_enclosure', 'shade_house', 'glasshouse',
 ]);
+
+/** The texture fill for a structure type, or undefined when the type has none. */
+function textureFor(type: string): string | undefined {
+  if (type === 'patio' || type === 'path') return 'url(#texture-paving)';
+  if (type === 'house') return 'url(#texture-roof)';
+  return undefined;
+}
 
 function typeSuffix(type: string): string {
   return KNOWN_TYPES.has(type) ? type : 'fallback';
@@ -202,15 +223,12 @@ function renderFittedLabel(
 function renderStructure(
   s: Structure,
   toScreen: (p: Point) => [number, number],
-  fitted: FittedLabel,
   selected: boolean,
   onSelect: () => void,
 ) {
   const group = styleGroupFor(s.type);
   const suffix = typeSuffix(s.type);
   const points = toPointsAttr(s.polygon, toScreen);
-  const box = boundingBox(s.polygon)!;
-  const [lx, ly] = toScreen([box.minX + box.width / 2, box.minY + box.height / 2]);
   const className = `plan-view__structure plan-view__structure--${suffix}`;
   let polygon: ReactNode;
   if (group === 'fence') {
@@ -224,7 +242,22 @@ function renderStructure(
   } else if (group === 'enclosure') {
     polygon = <polygon className={className} points={points} fill="url(#enclosure-mesh)" />;
   } else {
-    polygon = <polygon className={className} points={points} />;
+    const texture = textureFor(s.type);
+    polygon = texture ? (
+      <>
+        <polygon className={className} points={points} />
+        <polygon
+          className="plan-view__texture"
+          data-testid="structure-texture"
+          points={points}
+          fill={texture}
+          aria-hidden="true"
+          pointerEvents="none"
+        />
+      </>
+    ) : (
+      <polygon className={className} points={points} />
+    );
   }
   return (
     <g
@@ -236,7 +269,6 @@ function renderStructure(
     >
       <title>{structureTooltip(s)}</title>
       {polygon}
-      {group !== 'fence' && renderFittedLabel('plan-view__structure-name', lx, ly, s.name, fitted)}
     </g>
   );
 }
@@ -244,6 +276,7 @@ export function PlanView({
   design,
   checkResult = null,
   onRemoveItem,
+  onArrangeBed,
   onClearPlants,
   editBusy = false,
   editError = null,
@@ -323,6 +356,14 @@ export function PlanView({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [selection, dialog]);
+  // Hover and focus: one Hover_Card at a time, from the focused plant first and the hovered plant second.
+  const [gridOn, setGridOn] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [focusedId, setFocusedId] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    setHoveredId(null);
+    setFocusedId(null);
+  }, [designId]);
   const select = (target: SelectionTarget) =>
     setSelection((prev) => (prev && prev.kind === target.kind && prev.id === target.id ? prev : target));
   const isSelected = (kind: SelectionTarget['kind'], id: string) =>
@@ -384,6 +425,18 @@ export function PlanView({
   // Drag pans; two pointers pinch-zoom around their midpoint.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const [panning, setPanning] = useState(false);
+  const shownPlantId = panning ? null : (focusedId ?? hoveredId);
+  useEffect(() => {
+    if (shownPlantId === null || selection) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setHoveredId(null);
+        setFocusedId(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [shownPlantId, selection]);
   // A drag that pans must not change the Selection: remember whether the pointer moved since it went down.
   const dragStart = useRef<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
@@ -577,6 +630,7 @@ export function PlanView({
   const label = design ? `Plan view of design ${design.name}` : NO_DESIGN_LABEL;
 
   let content: ReactNode = null;
+  let hoverCard: ReactNode = null;
   if (design && composed) {
     const { toScreen, scale } = composed;
     const barMetres = pickScaleBarLength(size.width, scale);
@@ -592,7 +646,7 @@ export function PlanView({
 
     const northLabel = northLabelPlacement(design.northAngle, COMPASS_LENGTH_PX, NORTH_LABEL_OFFSET_PX);
 
-    // Fit every bed, structure and plant label together so overlaps are resolved across all of them.
+    // Fit every bed and structure label together. Plant labels are not fitted; plants show a Hover_Card instead.
     const drawableBeds = design.beds.filter((bed) => bed.polygon.length >= 3);
     const labelRequests: LabelRequest[] = [];
     const itemSize = (polygon: Point[]) => {
@@ -619,18 +673,38 @@ export function PlanView({
         charWidthPx: CHAR_WIDTH_XS_PX,
       });
     }
-    for (const p of design.plantPlacements) {
-      const info = checkResult?.plants[p.plantId];
-      const diameter = p.spread * scale;
-      labelRequests.push({
-        id: `plant:${p.id}`,
-        fullLabel: info ? Array.from(info.commonName).slice(0, PLANT_LABEL_MAX).join('') : p.plantId,
-        centre: toScreen(p.position),
-        itemSizePx: { width: diameter, height: diameter },
-        charWidthPx: CHAR_WIDTH_XS_PX,
-      });
-    }
     const fittedLabels = fitAllLabels(labelRequests);
+
+    // Rulers and grid come from the plan transform only. They are not label requests, hit-test targets or card anchors.
+    const lotBox = boundingBox(design.lotBoundary);
+    const rulerXTicks = lotBox ? rulerTicks(lotBox.width, scale, RULER_MIN_SPACING_PX) : [];
+    const rulerYTicks = lotBox ? rulerTicks(lotBox.height, scale, RULER_MIN_SPACING_PX) : [];
+    const gridXTicks = lotBox ? rulerTicks(lotBox.width, scale, GRID_MIN_SPACING_PX) : [];
+    const gridYTicks = lotBox ? rulerTicks(lotBox.height, scale, GRID_MIN_SPACING_PX) : [];
+    const [lotLeft, lotBottom] = lotBox ? toScreen([lotBox.minX, lotBox.minY]) : [0, 0];
+    const [lotRight, lotTop] = lotBox ? toScreen([lotBox.minX + lotBox.width, lotBox.minY + lotBox.height]) : [0, 0];
+
+    const shownPlacement = shownPlantId ? design.plantPlacements.find((x) => x.id === shownPlantId) : undefined;
+    if (shownPlacement) {
+      const info = checkResult?.plants[shownPlacement.plantId];
+      const [ax, ay] = toScreen(shownPlacement.position);
+      hoverCard = (
+        <HoverCard
+          id={HOVER_CARD_ID}
+          name={info ? info.commonName : shownPlacement.plantId}
+          botanicalName={info?.botanicalName}
+          spread={shownPlacement.spread}
+          warnings={(checkResult?.warnings ?? [])
+            .filter((w) => w.placementId === shownPlacement.id)
+            .map((w) => {
+              const effect = warningToEffect(w.kind);
+              return { effect, glyph: EFFECT_GLYPH[effect], name: EFFECT_NAME[effect], message: w.message };
+            })}
+          anchor={{ x: ax, y: ay }}
+          panelBounds={size}
+        />
+      );
+    }
 
     content = (
       <>
@@ -639,8 +713,38 @@ export function PlanView({
           <pattern id="enclosure-mesh" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
             <line x1="0" y1="0" x2="0" y2="8" className="plan-view__mesh-line" />
           </pattern>
+          <filter id="plant-shadow-blur" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation={PLANT_SHADOW_BLUR_PX} />
+          </filter>
+          {/* Textures are in screen pixels (userSpaceOnUse), so the cell size does not change with zoom. */}
+          <pattern id="texture-lawn" width="8" height="8" patternUnits="userSpaceOnUse">
+            <path className="plan-view__texture-lawn-line" d="M1 7 L3 3 M5 8 L7 4" />
+          </pattern>
+          <pattern id="texture-bed" width="10" height="10" patternUnits="userSpaceOnUse">
+            <circle className="plan-view__texture-bed-dot" cx="2" cy="3" r="0.9" />
+            <circle className="plan-view__texture-bed-dot" cx="7" cy="2" r="0.7" />
+            <circle className="plan-view__texture-bed-dot" cx="5" cy="7" r="1" />
+            <circle className="plan-view__texture-bed-dot" cx="9" cy="8" r="0.7" />
+          </pattern>
+          <pattern id="texture-paving" width="12" height="12" patternUnits="userSpaceOnUse">
+            <path className="plan-view__texture-paving-line" d="M0 0 H12 M0 0 V12" />
+          </pattern>
+          <pattern id="texture-roof" width="8" height="8" patternUnits="userSpaceOnUse">
+            <path className="plan-view__texture-roof-line" d="M0 8 L8 0" />
+          </pattern>
+          <clipPath id="grid-clip">
+            <polygon points={toPointsAttr(design.lotBoundary, toScreen)} />
+          </clipPath>
         </defs>
         <polygon className="plan-view__lot" points={toPointsAttr(design.lotBoundary, toScreen)} />
+        <polygon
+          className="plan-view__texture"
+          data-testid="texture-lawn"
+          points={toPointsAttr(design.lotBoundary, toScreen)}
+          fill="url(#texture-lawn)"
+          aria-hidden="true"
+          pointerEvents="none"
+        />
         {drawableBeds.map((bed) => (
           <g
             key={bed.id}
@@ -653,6 +757,16 @@ export function PlanView({
               className={`plan-view__bed plan-view__bed--${bed.surface}`}
               points={toPointsAttr(bed.polygon, toScreen)}
             />
+            {bed.surface === 'mulch' && (
+              <polygon
+                className="plan-view__texture"
+                data-testid="texture-bed"
+                points={toPointsAttr(bed.polygon, toScreen)}
+                fill="url(#texture-bed)"
+                aria-hidden="true"
+                pointerEvents="none"
+              />
+            )}
           </g>
         ))}
         {season === 'winter' && winterShadows && (
@@ -669,21 +783,10 @@ export function PlanView({
             )}
           </g>
         )}
-        <g data-testid="bed-labels">
-          {drawableBeds.map((bed) => {
-            const [lx, ly] = bedLabelPosition(bed, toScreen);
-            return (
-              <g key={bed.id}>
-                {renderFittedLabel('plan-view__bed-name', lx, ly, bed.name, fittedLabels.get(`bed:${bed.id}`)!)}
-              </g>
-            );
-          })}
-        </g>
         {[...obstacles, ...enclosures].map((s) =>
           renderStructure(
             s,
             toScreen,
-            fittedLabels.get(`structure:${s.id}`) ?? FULL_FIT,
             isSelected('structure', s.id),
             () => select({ kind: 'structure', id: s.id }),
           ),
@@ -698,6 +801,36 @@ export function PlanView({
             </g>
           );
         })}
+        {gridOn && lotBox && (
+          <g
+            className="plan-view__grid"
+            data-testid="grid"
+            aria-hidden="true"
+            pointerEvents="none"
+            clipPath="url(#grid-clip)"
+          >
+            {gridXTicks.map((t) => (
+              <line
+                key={`gx-${t.value}`}
+                className="plan-view__grid-line"
+                x1={lotLeft + t.position}
+                y1={lotTop}
+                x2={lotLeft + t.position}
+                y2={lotBottom}
+              />
+            ))}
+            {gridYTicks.map((t) => (
+              <line
+                key={`gy-${t.value}`}
+                className="plan-view__grid-line"
+                x1={lotLeft}
+                y1={lotBottom - t.position}
+                x2={lotRight}
+                y2={lotBottom - t.position}
+              />
+            ))}
+          </g>
+        )}
         {design.plantPlacements.map((p) => {
           const [cx, cy] = toScreen(p.position);
           const radius = (p.spread * scale) / 2;
@@ -710,6 +843,7 @@ export function PlanView({
           const fill = plantFillFor(placementWarnings.map((w) => w.kind));
           const eyes = hasEyes(placementWarnings);
           const warned = warningCount > 0;
+          const cardShown = shownPlantId === p.id;
           const warningText = `${warningCount} ${warningCount === 1 ? 'warning' : 'warnings'}`;
           const tooltip = info
             ? `${info.commonName} (${info.botanicalName}), spread ${p.spread} m`
@@ -719,7 +853,10 @@ export function PlanView({
           if (fill === 'brown') sideEffects.push('wilt');
           if (fill === 'ghost') sideEffects.push('ghost');
           if (eyes) sideEffects.push('eyes');
-          const fillClass = fill === 'normal' ? '' : ` plan-view__plant-circle--${fill}`;
+          const fillClass = fill === 'normal' ? '' : ` plan-view__plant-symbol--${fill}`;
+          const symbolStyle = styleFor(info?.category ?? 'canopy');
+          const symbol = symbolFor(info?.category ?? 'canopy', p.spread, p.id);
+          const hasShadow = symbolStyle === 'canopy' || symbolStyle === 'flowering_canopy';
           return (
             <g
               key={p.id}
@@ -730,22 +867,42 @@ export function PlanView({
               {...selectableProps(info ? info.commonName : p.plantId, isSelected('plant', p.id), () =>
                 select({ kind: 'plant', id: p.id }),
               )}
+              aria-describedby={cardShown ? HOVER_CARD_ID : undefined}
+              onPointerEnter={() => setHoveredId(p.id)}
+              onPointerLeave={() => setHoveredId((cur) => (cur === p.id ? null : cur))}
+              onFocus={() => setFocusedId(p.id)}
+              onBlur={() => setFocusedId((cur) => (cur === p.id ? null : cur))}
             >
               <title>
                 {warned
                   ? `${tooltip}. ${warningText}\n${warningTooltipText(placementWarnings)}`
                   : tooltip}
               </title>
-              <circle
-                className={`plan-view__plant-circle${fillClass}${
+              {hasShadow && symbol.body !== '' && (
+                <g
+                  className="plan-view__plant-shadow"
+                  transform={`translate(${cx + PLANT_SHADOW_OFFSET_PX} ${cy + PLANT_SHADOW_OFFSET_PX})`}
+                  filter="url(#plant-shadow-blur)"
+                  aria-hidden="true"
+                  pointerEvents="none"
+                >
+                  <g transform={`scale(${scale})`}>
+                    <path d={symbol.body} />
+                  </g>
+                </g>
+              )}
+              <g
+                className={`plan-view__plant-symbol plan-view__plant-symbol--${symbolStyle}${fillClass}${
                   (fill === 'brown' && revealed(p.id, 'wilt')) || (fill === 'ghost' && revealed(p.id, 'ghost'))
                     ? ' plan-view__effect--reveal'
                     : ''
                 }`}
-                cx={cx}
-                cy={cy}
-                r={radius}
-              />
+                transform={`translate(${cx} ${cy}) scale(${scale})`}
+              >
+                {symbol.body !== '' && <path className="plan-view__plant-symbol-body" d={symbol.body} />}
+                {symbol.centre !== '' && <path className="plan-view__plant-symbol-centre" d={symbol.centre} />}
+                {symbol.detail !== '' && <path className="plan-view__plant-symbol-detail" d={symbol.detail} />}
+              </g>
               {sideEffects.map((effect, i) => (
                 <g
                   key={effect}
@@ -765,12 +922,16 @@ export function PlanView({
                   </text>
                 </g>
               ))}
-              {renderFittedLabel(
-                'plan-view__plant-label',
-                cx,
-                cy,
-                info ? info.commonName : p.plantId,
-                fittedLabels.get(`plant:${p.id}`)!,
+              {cardShown && (
+                <circle
+                  className="plan-view__highlight"
+                  data-testid="plant-highlight"
+                  cx={cx}
+                  cy={cy}
+                  r={radius + SELECTION_GAP_PX}
+                  aria-hidden="true"
+                  pointerEvents="none"
+                />
               )}
               {warned && (
                 // The mark is centred on toScreen(position) and sized in screen pixels only.
@@ -800,6 +961,73 @@ export function PlanView({
             </g>
           );
         })}
+        <g className="plan-view__label-layer" data-testid="label-layer" pointerEvents="none">
+          <g data-testid="bed-labels">
+            {drawableBeds.map((bed) => {
+              const [lx, ly] = bedLabelPosition(bed, toScreen);
+              return (
+                <g key={bed.id}>
+                  {renderFittedLabel('plan-view__bed-name', lx, ly, bed.name, fittedLabels.get(`bed:${bed.id}`)!)}
+                </g>
+              );
+            })}
+          </g>
+          <g data-testid="structure-labels">
+            {[...obstacles, ...enclosures].map((s) => {
+              if (styleGroupFor(s.type) === 'fence') return null;
+              const box = boundingBox(s.polygon)!;
+              const [lx, ly] = toScreen([box.minX + box.width / 2, box.minY + box.height / 2]);
+              return (
+                <g key={s.id}>
+                  {renderFittedLabel('plan-view__structure-name', lx, ly, s.name, fittedLabels.get(`structure:${s.id}`) ?? FULL_FIT)}
+                </g>
+              );
+            })}
+          </g>
+        {lotBox && (
+          <g className="plan-view__ruler" data-testid="rulers" aria-hidden="true" pointerEvents="none">
+            <g data-testid="ruler-top">
+              {rulerXTicks.map((t) => {
+                const x = lotLeft + t.position;
+                const len = t.major ? RULER_MAJOR_TICK_PX : RULER_MINOR_TICK_PX;
+                return (
+                  <g key={`rt-${t.value}`} data-value={t.value} data-major={t.major ? 'true' : 'false'}>
+                    <line className="plan-view__ruler-tick" x1={x} y1={lotTop - len} x2={x} y2={lotTop} />
+                    {t.major && (
+                      <text
+                        className="plan-view__ruler-label"
+                        x={x}
+                        y={lotTop - len - RULER_LABEL_GAP_PX}
+                        textAnchor="middle"
+                      >{`${t.value} m`}</text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+            <g data-testid="ruler-left">
+              {rulerYTicks.map((t) => {
+                const y = lotBottom - t.position;
+                const len = t.major ? RULER_MAJOR_TICK_PX : RULER_MINOR_TICK_PX;
+                return (
+                  <g key={`rl-${t.value}`} data-value={t.value} data-major={t.major ? 'true' : 'false'}>
+                    <line className="plan-view__ruler-tick" x1={lotLeft - len} y1={y} x2={lotLeft} y2={y} />
+                    {t.major && (
+                      <text
+                        className="plan-view__ruler-label"
+                        x={lotLeft - len - RULER_LABEL_GAP_PX}
+                        y={y}
+                        textAnchor="end"
+                        dominantBaseline="middle"
+                      >{`${t.value} m`}</text>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          </g>
+        )}
+        </g>
         {selectedItem && (
           <g data-testid="selection-outline" aria-hidden="true" pointerEvents="none">
             {selectedItem.kind === 'plant' ? (
@@ -867,12 +1095,15 @@ export function PlanView({
       >
         {content}
       </svg>
+      {hoverCard}
       {content && selectedItem && (
         <SelectionPanel
           name={selectedItem.name}
           size={selectedItem.size}
           onRemove={onRemoveItem ? requestRemove : undefined}
           removeDisabled={editBusy}
+          onTidy={onArrangeBed && design && selection?.kind === 'bed' ? () => { if (!editBusy) onArrangeBed(selection.id); } : undefined}
+          tidyDisabled={editBusy || !design || selection?.kind !== 'bed' || plantsInBed(design, selection.id) === 0}
           panelRef={selectionPanelRef}
         />
       )}
@@ -939,6 +1170,15 @@ export function PlanView({
               Winter
             </button>
           </div>
+          <button
+            type="button"
+            className="plan-view__grid-toggle"
+            data-testid="grid-toggle"
+            aria-pressed={gridOn}
+            onClick={() => setGridOn((on) => !on)}
+          >
+            Grid
+          </button>
           {season === 'winter' && winterShadows === undefined && (
             <p className="plan-view__season-note" role="status">
               Winter shadows are unavailable.
@@ -957,14 +1197,26 @@ export function PlanView({
                 {key === 'fence' ? (
                   <line className={`plan-view__structure plan-view__structure--${key}`} x1="1" y1="6" x2="15" y2="6" />
                 ) : (
-                  <rect
-                    className={`plan-view__structure plan-view__structure--${key}`}
-                    x="1"
-                    y="1"
-                    width="14"
-                    height="10"
-                    fill={styleGroupFor(key) === 'enclosure' ? 'url(#enclosure-mesh)' : undefined}
-                  />
+                  <>
+                    <rect
+                      className={`plan-view__structure plan-view__structure--${key}`}
+                      x="1"
+                      y="1"
+                      width="14"
+                      height="10"
+                      fill={styleGroupFor(key) === 'enclosure' ? 'url(#enclosure-mesh)' : undefined}
+                    />
+                    {textureFor(key) && (
+                      <rect
+                        className="plan-view__texture"
+                        x="1"
+                        y="1"
+                        width="14"
+                        height="10"
+                        fill={textureFor(key)}
+                      />
+                    )}
+                  </>
                 )}
               </svg>
               <span>{key.replace(/_/g, ' ')}</span>

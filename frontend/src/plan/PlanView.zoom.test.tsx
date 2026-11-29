@@ -58,8 +58,10 @@ function svgOf(container: HTMLElement): SVGSVGElement {
 }
 
 function circleOf(container: HTMLElement) {
-  const c = container.querySelector('[data-testid="plant"] circle.plan-view__plant-circle')!;
-  return { cx: Number(c.getAttribute('cx')), cy: Number(c.getAttribute('cy')), r: Number(c.getAttribute('r')) };
+  // The symbol root is translate(cx cy) scale(s); the test plant has spread 1 m, so r = s / 2.
+  const g = container.querySelector('[data-testid="plant"] .plan-view__plant-symbol')!;
+  const m = /translate\(([-\d.e]+) ([-\d.e]+)\) scale\(([-\d.e]+)\)/.exec(g.getAttribute('transform')!)!;
+  return { cx: Number(m[1]), cy: Number(m[2]), r: Number(m[3]) / 2 };
 }
 
 /** Screen scale (px per metre), from the plant circle: diameter = spread (1 m) * scale. */

@@ -325,7 +325,11 @@ describe('checkDesign properties', () => {
         expect(Object.keys(r.plants).sort()).toEqual(expectedIds);
         for (const id of expectedIds) {
           const pl = catalogue.getPlant(id)!;
-          expect(r.plants[id]).toEqual({ commonName: pl.commonName, botanicalName: pl.botanicalName });
+          expect(r.plants[id]).toEqual({
+            commonName: pl.commonName,
+            botanicalName: pl.botanicalName,
+            category: pl.category,
+          });
         }
       }),
       { numRuns: 100 },

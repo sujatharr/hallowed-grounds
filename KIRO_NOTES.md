@@ -77,6 +77,9 @@ Structures and enclosures are added
 - 463 tests passed but the built server failed with SunCalc.getPosition is not a function. Vitest loads CommonJS packages differently from plain Node, so import * as SunCalc only worked in tests. Fixed with a default import and added a smoke test that runs the built code from dist.
 - Turned off the test-on-save hook: running the full suite on every save during Kiro's tasks caused parallel runs and timeouts.
 
+## 29 Nov: Good lesson
+Use buttons for actions that are clear and repeatable, and AI for the open-ended ones. Buttons are faster, cheaper, predictable and easy to test. AI earns its place where there are too many possible requests to build a button for each. Good AI products have both.
+
 ## Debugging stories (28 Nov)
 - Windows test cascade: one disk-heavy property test timed out after 5 s, kept running in the background, and broke clean-up in a dozen other tests.
   Lesson: read the first failure; the rest were knock-on effects. Fixed with fewer runs, a longer timeout and retrying clean-up.

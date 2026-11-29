@@ -235,6 +235,18 @@ export function validateRemoveItem(
   return { ok: true, value: { designId: a.design_id as string, itemId: a.item_id } };
 }
 
+export function validateArrangeBed(
+  args: unknown,
+): ValidationResult<{ designId: string; bedId: string }> {
+  const a = asRecord(args);
+  const idErr = checkDesignId(a);
+  if (idErr) return { ok: false, error: idErr };
+  if (typeof a.bed_id !== 'string') {
+    return fail('bed_id', 'Invalid bed_id: must be a string');
+  }
+  return { ok: true, value: { designId: a.design_id as string, bedId: a.bed_id } };
+}
+
 function checkNonEmptyString(field: string, value: unknown): ValidationError | undefined {
   if (typeof value !== 'string' || value.length === 0) {
     return { field, message: `Invalid ${field}: must be a non-empty string` };

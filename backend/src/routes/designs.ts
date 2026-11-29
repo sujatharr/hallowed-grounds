@@ -205,6 +205,55 @@ export async function handleRemoveItem(c: Context, deps: { mcp: McpClientPort })
   }
 }
 
+/**
+ * POST /api/designs/:id/beds/:bedId/arrange. Calls arrange_bed directly (no model) and returns the updated Design.
+ * Statuses are decided from the error code only, never from message text.
+ */
+export async function handleArrangeBed(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  const bedId = c.req.param('bedId') ?? '';
+  if (bedId.trim().length === 0) {
+    return c.json(toErrorBody('The bed id is not valid'), 400);
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(
+      deps.mcp.callTool('arrange_bed', { design_id: id, bed_id: bedId }),
+      MCP_CALL_TIMEOUT_MS,
+    );
+    const code = errorCode(result);
+    if (code === 'design_not_found') {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (code === 'bed_not_found') {
+      return c.json(toErrorBody(`Bed not found: ${bedId}`), 404);
+    }
+    if (code === 'does_not_fit') {
+      const block = result.content.find((b) => b.type === 'text' && typeof b.text === 'string');
+      const message =
+        block && typeof block.text === 'string' && block.text.length > 0
+          ? block.text
+          : 'The plants do not fit in rows. Nothing was moved.';
+      return c.json(toErrorBody(message), 409);
+    }
+    if (result.isError === true) {
+      log('arrange_bed returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('arrange_bed result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`arrange_bed failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
 /** POST /api/designs/:id/clear-plants. Calls clear_plants directly (no model) and returns the updated Design. */
 export async function handleClearPlants(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
   const id = c.req.param('id') ?? '';

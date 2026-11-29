@@ -1,0 +1,54 @@
+.hover-card {
+  position: absolute;
+  z-index: 3;
+  max-width: var(--hover-card-max-width);
+  box-sizing: border-box;
+  padding: var(--hover-card-padding);
+  background: var(--color-hover-card-bg);
+  color: var(--color-hover-card-text);
+  border: var(--border-width) solid var(--color-hover-card-border);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hover-card--animated {
+    animation: hover-card-in var(--hover-card-transition-duration) ease-out;
+  }
+}
+@keyframes hover-card-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.hover-card__name {
+  font-weight: var(--font-weight-bold);
+}
+.hover-card__botanical {
+  font-style: italic;
+  color: var(--color-hover-card-muted);
+}
+.hover-card__spread {
+  color: var(--color-hover-card-muted);
+}
+.hover-card__warnings {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.hover-card__warning {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--color-hover-card-warning);
+}
+.hover-card__effect-name {
+  font-weight: var(--font-weight-bold);
+}

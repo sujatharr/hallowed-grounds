@@ -103,7 +103,10 @@ describe('PlanView selection', () => {
     const outline = screen.getByTestId('selection-outline');
     expect(outline.querySelector('circle')).not.toBeNull();
     // The outline is slightly larger than the plant circle.
-    const plantR = Number(container.querySelector('[data-testid="plant"] circle')!.getAttribute('r'));
+    const symbolTransform = container
+      .querySelector('[data-testid="plant"] .plan-view__plant-symbol')!
+      .getAttribute('transform')!;
+    const plantR = Number(/scale\(([-\d.e]+)\)/.exec(symbolTransform)![1]) * 0.75; // spread 1.5 m
     expect(Number(outline.querySelector('circle')!.getAttribute('r'))).toBeGreaterThan(plantR);
     expect(screen.getByTestId('plant').getAttribute('aria-pressed')).toBe('true');
   });

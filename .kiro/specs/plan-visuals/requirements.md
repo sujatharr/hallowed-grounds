@@ -325,7 +325,7 @@ Assumptions made in this document (reviewable):
 7. THE Plan_View SHALL label each major Tick in metres with the unit "m".
 8. WHILE the whole-metre Grid lines are at least 8 screen pixels apart, THE Plan_View SHALL draw the Grid as lines at every whole metre inside the lot.
 9. IF the Grid lines would be less than 8 screen pixels apart, THEN THE Plan_View SHALL draw the Grid at the larger step that rulerTicks returns, so that the Grid stays readable.
-10. THE Plan_View SHALL draw the Grid above the lawn Texture and the Bed and Structure fills and below the plants, the labels, the selection outlines, the warning glyphs and the Hover_Card, so that the Grid hides none of them.
+10. THE Plan_View SHALL draw the Grid above the lawn Texture and the Bed and Structure fills and below the plants, the selection outlines, the warning glyphs and the Hover_Card, and SHALL draw the bed labels, Structure labels and Ruler labels above the Grid, so that the Grid hides none of them.
 11. THE Plan_View SHALL draw Grid lines and Ruler marks in a thin line with Theme_File colours only, and with `pointer-events` off for the Grid, so that the Grid takes no clicks, hover or focus from plants, beds and structures.
 12. THE Plan_View SHALL draw the Rulers outside the lot polygon and inside the Plan_View SVG, and SHALL keep the plan scale and the plan transform independent of the Rulers, so that the pan and zoom behaviour does not change.
 13. WHEN the user pans or zooms the Plan_View, THE Plan_View SHALL redraw the Ruler and the Grid from the new transform, so that the ticks stay on the same lot positions.

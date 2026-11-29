@@ -29,6 +29,7 @@ export const DEFAULT_TOOL_ALLOWLIST: readonly string[] = [
   'place_plant',
   'check_design',
   'set_pets',
+  'arrange_bed',
 ];
 
 /** The `backend/` directory (parent of `src/` or `dist/`). */

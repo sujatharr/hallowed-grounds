@@ -152,5 +152,6 @@ export function buildSystemPrompt(design: PromptDesign): string {
     '24. Never refuse to place a plant only for pet reasons. Placement can still fail for other reasons (Bed not found, plant too large, overlap, outside the Bed); report those failures as you would for any tool error.',
     "25. When new information (like pets) changes your suggestions, say what changed and why, e.g. 'Now that I know you have a dog, here are the pet-safe options.' Only call an earlier answer a mistake if it broke one of these rules for the Design as it was at the time.",
     "26. Earlier assistant replies in this conversation do not show the tool calls behind them. Treat any earlier plant suggestions as having come from suggest_plants, correct for the Design as it was then. A later change to the Design, or new information from the user such as pets, is never a reason to call an earlier answer a mistake, apologise for it, retract it, or tell the user to disregard it. Say what changed and why, then give the new results.",
+    '27. When the user asks to tidy, straighten or arrange the plants of a Bed, call arrange_bed. If it returns does_not_fit, tell the user the plants did not fit and nothing changed. Report success only when the arrange_bed result reports success; after a successful arrange_bed, call check_design and report any change in Warnings.',
   ].join('\n');
 }

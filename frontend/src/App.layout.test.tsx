@@ -162,3 +162,73 @@ describe('App layout structure (bug condition exploration)', () => {
     expect(chat.contains(warning)).toBe(false);
   });
 });
+
+// Collapsed Chat_Panel. Validates: Requirements 12.16, 13.4, 16.2, 16.3, 16.4
+describe('App layout structure with the Chat_Panel collapsed', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 800, height: 600, x: 0, y: 0, top: 0, left: 0, right: 800, bottom: 600, toJSON: () => ({}),
+    });
+    vi.mocked(getDesigns).mockResolvedValue(summaries);
+    vi.mocked(getDesign).mockImplementation(async () => makeDesign());
+    vi.mocked(getCheckResult).mockResolvedValue(makeCheck());
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
+  });
+
+  const layout = () => document.querySelector('.app-layout') as HTMLElement;
+  const toggleChat = () => fireEvent.click(screen.getByRole('button', { name: 'Toggle Chat' }));
+
+  it('marks the layout collapsed and expanded as the toggle is used', async () => {
+    await renderApp();
+    expect(layout().classList.contains('app-layout--chat-collapsed')).toBe(false);
+    toggleChat();
+    expect(layout().classList.contains('app-layout--chat-collapsed')).toBe(true);
+    toggleChat();
+    expect(layout().classList.contains('app-layout--chat-collapsed')).toBe(false);
+  });
+
+  it('keeps the four regions as separate siblings, with the aside still after the plan, in both states', async () => {
+    await renderApp();
+    for (const collapsed of [false, true]) {
+      if (collapsed) toggleChat();
+      const root = layout();
+      const header = root.querySelector('.app-layout__header') as HTMLElement;
+      const plan = root.querySelector('.app-layout__plan') as HTMLElement;
+      const chat = root.querySelector('.app-layout__chat') as HTMLElement;
+      const plants = root.querySelector('.app-layout__plants') as HTMLElement;
+      const regions = [header, plan, chat, plants];
+      for (const r of regions) expect(r.parentElement).toBe(root);
+      for (const a of regions) for (const b of regions) if (a !== b) expect(a.contains(b)).toBe(false);
+      expect(Array.from(root.children).indexOf(plan)).toBeLessThan(Array.from(root.children).indexOf(chat));
+      expect(plan.contains(screen.getByText('Warning 0 (scorch)'))).toBe(false);
+      expect(chat.contains(screen.getByText('Warning 0 (scorch)'))).toBe(false);
+    }
+  });
+
+  it('keeps the Panel_Toggle inside the aside and reachable while collapsed', async () => {
+    await renderApp();
+    toggleChat();
+    const chat = document.querySelector('.app-layout__chat') as HTMLElement;
+    const toggle = screen.getByRole('button', { name: 'Toggle Chat' });
+    expect(chat.contains(toggle)).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.hidden).toBe(false);
+    expect((toggle as HTMLButtonElement).disabled).toBe(false);
+    expect(document.getElementById('chat-panel-body')?.hasAttribute('hidden')).toBe(true);
+  });
+
+  it('keeps the plan and its Legend in place while the Chat_Panel is collapsed', async () => {
+    await renderApp();
+    toggleChat();
+    const plan = document.querySelector('.app-layout__plan') as HTMLElement;
+    expect(plan.contains(document.querySelector('.plan-view__legend'))).toBe(true);
+    expect(screen.getByText('Bed one')).toBeTruthy();
+  });
+});

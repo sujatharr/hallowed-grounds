@@ -62,6 +62,29 @@ body {
   }
 }
 
+/* Chat_Panel collapsed: stacked, the aside shrinks to its header row. */
+.app-layout--chat-collapsed .app-layout__chat {
+  height: auto;
+}
+
+@media (min-width: 800px) {
+  /* Chat_Panel collapsed: the Chat_Column shrinks and the plan takes the freed width. */
+  .app-layout--chat-collapsed {
+    grid-template-columns: 1fr var(--chat-collapsed-width);
+  }
+
+  .app-layout--chat-collapsed .app-layout__chat {
+    height: auto;
+  }
+}
+
+/* Transitions run only when the user has no reduced-motion preference. */
+@media (min-width: 800px) and (prefers-reduced-motion: no-preference) {
+  .app-layout {
+    transition: grid-template-columns var(--panel-transition-duration);
+  }
+}
+
 .app-layout__plants {
   min-width: 0;
   display: flex;
@@ -80,4 +103,13 @@ body {
     flex: 1 1 0;
     min-width: 0;
   }
+}
+
+.app-layout__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

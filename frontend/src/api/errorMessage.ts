@@ -3,6 +3,8 @@ import { DEFAULT_MESSAGES, defaultHttpMessage } from './errors';
 export const ITEM_NOT_FOUND_MESSAGE =
   'That item could not be found. The plan may be out of date, so try reloading the design.';
 
+export const DOES_NOT_FIT_MESSAGE = 'The plants do not fit in rows. Nothing was moved.';
+
 function isItemNotFound(backendText: string | null): boolean {
   if (backendText === null) return false;
   return /\bitem\b/i.test(backendText) && !/\bdesign\b/i.test(backendText);
@@ -25,6 +27,9 @@ export function mapErrorMessage(status: number, backendText: string | null): str
     }
     case 404:
       return isItemNotFound(text) ? ITEM_NOT_FOUND_MESSAGE : DEFAULT_MESSAGES.not_found;
+    case 409:
+      // does_not_fit from the arrange route: the plants do not fit in rows and nothing changed.
+      return DOES_NOT_FIT_MESSAGE;
     case 502:
       return DEFAULT_MESSAGES.bad_gateway;
     case 503:

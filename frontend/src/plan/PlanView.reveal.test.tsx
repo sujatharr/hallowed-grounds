@@ -100,7 +100,7 @@ describe('PlanView reveal of new warnings', () => {
 
     expect(screen.getByTestId('effect-ghost').classList.contains(REVEAL)).toBe(true);
     expect(screen.getByTestId('effect-eyes').classList.contains(REVEAL)).toBe(false);
-    expect(container.querySelector('.plan-view__plant-circle--ghost')!.classList.contains(REVEAL)).toBe(true);
+    expect(container.querySelector('.plan-view__plant-symbol--ghost')!.classList.contains(REVEAL)).toBe(true);
   });
 
   it('reveals a new "!" mark on a plant', () => {

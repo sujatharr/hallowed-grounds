@@ -3,7 +3,7 @@
 // Layout sizes (width, height, grid tracks) and the 800px breakpoint are not checked here.
 // **Validates: Requirements 3.7**
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const SRC = __dirname;
@@ -13,6 +13,7 @@ const FILES = [
   'plan/PlanView.css',
   'plants/WarningsPanel.css',
   'plants/ShoppingListPanel.css',
+  'components/PanelHeader.css',
 ];
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -80,6 +81,41 @@ describe('CSS files touched by the panel layout fix use theme variables', () => 
       expect(offenders).toEqual([]);
     });
   }
+
+  // Collapsed Chat_Panel and panel controls. Validates: Requirements 12.1, 12.16, 16.1
+  it('collapsed chat rules use var(--chat-collapsed-width) and no literal length', () => {
+    const css = strip(readFileSync(resolve(SRC, 'App.css'), 'utf8'));
+    expect(css).toMatch(/\.app-layout--chat-collapsed\s*\{[^}]*grid-template-columns\s*:\s*1fr\s+var\(--chat-collapsed-width\)/);
+    const rules = /(\.app-layout--chat-collapsed[^{]*)\{([^{}]*)\}/g;
+    let m: RegExpExecArray | null;
+    let count = 0;
+    while ((m = rules.exec(css)) !== null) {
+      count++;
+      expect(NON_ZERO_LENGTH.test(withoutVars(m[2]))).toBe(false);
+    }
+    expect(count).toBeGreaterThan(0);
+  });
+
+  it('the new panel, ruler and grid tokens are defined in theme.css and in no other stylesheet', () => {
+    const tokens = [
+      '--chat-collapsed-width', '--panel-transition-duration', '--panel-toggle-size',
+      '--color-panel-toggle-bg', '--color-panel-toggle-focus', '--panel-header-gap',
+      '--color-ruler', '--color-grid', '--grid-opacity', '--grid-stroke-width', '--ruler-stroke-width',
+    ];
+    const theme = strip(readFileSync(resolve(SRC, 'styles/theme.css'), 'utf8'));
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        e.isDirectory() ? walk(resolve(dir, e.name)) : e.name.endsWith('.css') ? [resolve(dir, e.name)] : [],
+      );
+    const others = walk(SRC).filter((f) => !f.endsWith('theme.css'));
+    expect(others.length).toBeGreaterThan(0);
+    for (const t of tokens) {
+      expect(new RegExp(`${t}\\s*:`).test(theme)).toBe(true);
+      for (const f of others) {
+        expect(new RegExp(`${t}\\s*:`).test(strip(readFileSync(f, 'utf8'))), `${t} in ${f}`).toBe(false);
+      }
+    }
+  });
 
   it('the detectors flag literals (sanity check)', () => {
     expect(COLOUR_LITERAL.test('#fff')).toBe(true);
