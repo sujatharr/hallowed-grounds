@@ -613,6 +613,7 @@
   font-size: var(--font-size-sm);
 }
 .plan-view__selection-name { font-weight: var(--font-weight-bold); }
+.plan-view__selection-kept { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .plan-view__selection-size { color: var(--color-text-muted); font-size: var(--font-size-xs); }
 .plan-view__svg--pannable {
   cursor: grab;
@@ -641,6 +642,7 @@
 }
 .plan-view__selection-tidy,
 .plan-view__selection-remove,
+.plan-view__selection-stop-keeping,
 .plan-view__clear-plants {
   margin-top: var(--space-2);
   padding: var(--space-1) var(--space-3);
@@ -654,6 +656,7 @@
 }
 .plan-view__selection-tidy:disabled,
 .plan-view__selection-remove:disabled,
+.plan-view__selection-stop-keeping:disabled,
 .plan-view__clear-plants:disabled {
   opacity: 0.5;
   cursor: not-allowed;

@@ -13,6 +13,7 @@ import {
   handleGetSunMap,
   handleListDesigns,
   handleRemoveItem,
+  handleSetKeep,
   handleSetLouvres,
   handleSetPets,
 } from './routes/designs.js';
@@ -51,6 +52,7 @@ export function buildApp(deps: AppDeps): Hono {
   app.put('/api/designs/:id/pets', (c) => handleSetPets(c, deps));
   app.put('/api/designs/:id/structures/:sid/louvres', (c) => handleSetLouvres(c, deps));
   app.delete('/api/designs/:id/items/:itemId', (c) => handleRemoveItem(c, deps));
+  app.put('/api/designs/:id/items/:itemId/keep', (c) => handleSetKeep(c, deps));
   app.post('/api/designs/:id/clear-plants', (c) => handleClearPlants(c, deps));
   app.post('/api/designs/:id/beds/:bedId/arrange', (c) => handleArrangeBed(c, deps));
 

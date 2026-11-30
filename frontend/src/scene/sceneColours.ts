@@ -4,6 +4,10 @@
 import type { ColourMap } from './sceneTypes';
 
 const FORMS = ['canopy', 'flowering', 'herb', 'strappy', 'groundcover', 'fern'] as const;
+/** Structure types that have a `color-scene-structure-<type>` token in the Theme_File. */
+const STRUCTURE_TYPES_3D = [
+  'house', 'garage', 'shed', 'patio', 'path', 'deck', 'gazebo', 'louvred-roof', 'seating', 'fence', 'water-tank', 'compost-bin',
+] as const;
 
 /** Every token the Scene_Builder looks up, plus the material tokens the Three_Layer textures use. */
 export const SCENE_COLOUR_KEYS: readonly string[] = [
@@ -53,6 +57,15 @@ export const SCENE_COLOUR_KEYS: readonly string[] = [
   'color-skull-fill',
   'color-effect-glyph',
   'color-effect-eyes',
+  'color-plant-flower',
+  // 3D-only materials; the Scene_Builder prefers these and falls back to the 2D tokens above
+  'color-scene-ground',
+  'color-scene-ground-bare',
+  'color-scene-lawn',
+  'color-scene-pool-water',
+  'color-scene-surface-mulch',
+  'color-scene-surface-gravel',
+  ...STRUCTURE_TYPES_3D.map((t) => `color-scene-structure-${t}`),
 ];
 
 /** Renderer-level values: background, fog, ambient and sun light. */
@@ -64,6 +77,9 @@ export interface RendererPalette {
   fogFarFactor: number;
   ambientColour: string;
   sunColour: string;
+  /** Intensity of the ambient and hemisphere lights, from the Theme_File. Day is brighter than Night. */
+  ambientIntensity?: number;
+  hemisphereIntensity?: number;
 }
 
 function readStyle(): CSSStyleDeclaration {
@@ -97,5 +113,7 @@ export function readRendererPalette(): RendererPalette {
     fogFarFactor: numberToken(style, 'fog-far-factor', 8),
     ambientColour: token(style, 'color-scene-ambient'),
     sunColour: token(style, 'color-scene-sun'),
+    ambientIntensity: numberToken(style, 'color-scene-ambient-intensity', 0.6),
+    hemisphereIntensity: numberToken(style, 'color-scene-hemisphere-intensity', 0.25),
   };
 }

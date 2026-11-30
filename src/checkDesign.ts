@@ -5,9 +5,10 @@ import {
   structureInClimbableZone,
   treeInClimbableZone,
 } from './geometry.js';
+import { formatSunHours } from './format/sunHours.js';
 import { MAX_MESSAGE_LENGTH } from './messages.js';
 import { overlapFraction } from './plants/overlap.js';
-import { SUN_BANDS } from './plants/sunBand.js';
+import { sunVerdicts } from './plants/sunVerdict.js';
 import type { Category, Form, PlantCatalogue } from './plants/types.js';
 import type { Location } from './sun/location.js';
 import { locationForPostcode } from './sun/location.js';
@@ -137,7 +138,6 @@ const KIND_ORDER: Record<WarningKind, number> = {
 
 const PET_UNLISTED_MESSAGE = 'No ASPCA data \u2014 check with your vet';
 const CROWDING_LIMIT = 0.2;
-const HOURS_TOLERANCE = 1;
 
 function truncate(text: string, max: number): string {
   if (max <= 0) return '';
@@ -152,9 +152,7 @@ function withName(prefix: string, name: string, suffix: string): string {
   return truncate(prefix + truncate(name, room) + suffix, MAX_MESSAGE_LENGTH);
 }
 
-function round1(n: number): string {
-  return n.toFixed(1);
-}
+const round1 = formatSunHours;
 
 /** Pure function of the design, catalogue and year (Requirements 9.5-9.13, 9.15, 9.16, 9.18-9.20). */
 export function checkDesign(design: Design, catalogue: PlantCatalogue, year: number): CheckResult {
@@ -214,29 +212,28 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
     if (!entry) continue;
     const { check, bed } = entry;
     const base = { plantId: plant.id, placementId: placement.id, bedId: placement.bedId };
-    const band = SUN_BANDS[plant.sun];
-
-    if (check.summerHours > band.max + HOURS_TOLERANCE) {
-      warnings.push({
-        ...base,
-        kind: 'scorch',
-        message: withName(
-          '',
-          plant.commonName,
-          ` will scorch: ${round1(check.summerHours)} h of summer sun in ${bed.name} exceeds its ${band.max} h limit.`,
-        ),
-      });
-    }
-    if (Math.min(check.summerHours, check.winterHours) < band.min - HOURS_TOLERANCE) {
-      warnings.push({
-        ...base,
-        kind: 'sulk',
-        message: withName(
-          '',
-          plant.commonName,
-          ` will sulk: only ${round1(Math.min(check.summerHours, check.winterHours))} h of sun in ${bed.name}, it needs ${band.min} h.`,
-        ),
-      });
+    for (const verdict of sunVerdicts(plant.sun, check.summerHours, check.winterHours)) {
+      if (verdict.kind === 'scorch') {
+        warnings.push({
+          ...base,
+          kind: 'scorch',
+          message: withName(
+            '',
+            plant.commonName,
+            ` will scorch: ${round1(verdict.hours)} h of summer sun in ${bed.name} exceeds its ${verdict.limit} h limit.`,
+          ),
+        });
+      } else {
+        warnings.push({
+          ...base,
+          kind: 'sulk',
+          message: withName(
+            '',
+            plant.commonName,
+            ` will sulk: only ${round1(verdict.hours)} h of sun in ${bed.name}, it needs ${verdict.need} h.`,
+          ),
+        });
+      }
     }
     if (plant.toxicToPets.status === 'toxic') {
       warnings.push({

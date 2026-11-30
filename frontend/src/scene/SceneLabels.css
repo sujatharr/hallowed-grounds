@@ -1,0 +1,25 @@
+/* Names that float above beds, structures and Areas in the 3D view. They belong to the scene, not to the
+   controls: the overlay takes no pointer events, so hover and selection still reach the drawing.
+   Colours are the opaque label tokens of the Theme_File (at least 4.5:1 in Day and Night). */
+.scene-labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.scene-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius);
+  background: var(--color-scene-label-bg);
+  color: var(--color-scene-label-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  will-change: transform;
+}

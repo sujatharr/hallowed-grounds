@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setLouvres, setPets } from './api/client';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setKeep, setLouvres, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import { isFreshResponse } from './api/requestGuard';
 import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
@@ -12,6 +12,7 @@ import { SceneViewLazy } from './scene/SceneViewLazy';
 import type { ViewMode } from './plan/ViewToggle';
 import { newWarnings } from './plants/newWarnings';
 import { panelReducer } from './plants/panelState';
+import { petFilteredResult } from './plants/petFilter';
 import { loadPanelState, savePanelState, type PanelStorage } from './plants/panelStorage';
 import { ShoppingListPanel } from './plants/ShoppingListPanel';
 import { useCheckResult } from './plants/useCheckResult';
@@ -53,6 +54,9 @@ export function App() {
   // Conversation_Counter, reported by ChatPanel; tags Check_Result requests.
   const [counter, setCounter] = useState(0);
   const check = useCheckResult(currentDesign, counter);
+  // pet_toxic warnings, and so the skulls, are shown only while Pets is on. The server result is unchanged.
+  const hasPets = currentDesign?.hasPets;
+  const shownResult = useMemo(() => petFilteredResult(check.result, hasPets), [check.result, hasPets]);
   // Warnings reopen rule: compare (placementId, kind) pairs with the last successful result for the same design.
   // `previousWarnings.designId` is null until a baseline exists; a different design id means the next result is a baseline.
   const previousWarnings = useRef<{ designId: string | null; pairs: Pick<Warning, 'placementId' | 'kind'>[] }>({
@@ -63,7 +67,7 @@ export function App() {
   const [reopenMessage, setReopenMessage] = useState('');
   useEffect(() => {
     if (check.loading || check.error) return;
-    const result = check.result;
+    const result = shownResult;
     const designId = currentDesign?.id ?? null;
     if (!result || designId === null || result === lastSeenResult.current) return;
     lastSeenResult.current = result;
@@ -79,7 +83,7 @@ export function App() {
       const n = result.warnings.length;
       setReopenMessage(`Warnings panel reopened: ${n} ${n === 1 ? 'warning' : 'warnings'}`);
     }
-  }, [check.result, check.loading, check.error, currentDesign, panels.warnings]);
+  }, [shownResult, check.loading, check.error, currentDesign, panels.warnings]);
 
   // Incremented by every header request or creation; a settled request only applies if it is still the latest.
   const requestSeq = useRef(0);
@@ -230,6 +234,11 @@ export function App() {
     },
     [runEdit],
   );
+  // Stop keeping: same guard and error path as a removal. A failure leaves the design, so the item stays kept.
+  const handleSetKeep = useCallback(
+    (itemId: string, keep: boolean) => runEdit((id) => setKeep(id, itemId, keep)),
+    [runEdit],
+  );
   const handleClearPlants = useCallback(() => runEdit((id) => clearPlants(id)), [runEdit]);
 
   // Louvre toggles. Each request is tagged with the conversation counter and the design id at send time.
@@ -288,22 +297,26 @@ export function App() {
         {viewMode === '3d' ? (
           <SceneViewLazy
             design={currentDesign}
-            checkResult={check.result}
+            checkResult={shownResult}
             season={season}
             onSeasonChange={dispatchSeason}
             reducedMotion={reducedMotion}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
+            onSetLouvres={handleSetLouvres}
+            louvreBusy={louvreBusy}
+            louvreError={louvreError}
           />
         ) : (
         <PlanView
           design={currentDesign}
-          checkResult={check.result}
+          checkResult={shownResult}
           onRemoveItem={handleRemoveItem}
           onArrangeBed={handleArrangeBed}
           onClearPlants={handleClearPlants}
           editBusy={editBusy}
           editError={editError}
+          onSetKeep={handleSetKeep}
           onSetLouvres={handleSetLouvres}
           louvreBusy={louvreBusy}
           louvreError={louvreError}
@@ -321,7 +334,7 @@ export function App() {
         />
       </aside>
       <section className="app-layout__plants" aria-label="Plants">
-        <WarningsPanel result={check.result} loading={check.loading} error={check.error?.message ?? null} onRetry={check.retry}
+        <WarningsPanel result={shownResult} loading={check.loading} error={check.error?.message ?? null} onRetry={check.retry}
           open={panels.warnings} onToggle={toggleWarnings} />
         <ShoppingListPanel
           placements={currentDesign?.plantPlacements ?? []}

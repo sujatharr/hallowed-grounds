@@ -35,6 +35,7 @@ import type { PlantCatalogue } from './plants/types.js';
 import { bedSunHours } from './sun/sunHours.js';
 import { locationForPostcode } from './sun/location.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
+import { findSpot, parseFindSpotArgs } from './findSpot.js';
 import { suggestPlants, suggestPlantsForFootprint } from './suggestPlants.js';
 import { getSunMap } from './sunMap.js';
 import { errorResult, okResult } from './response.js';
@@ -46,6 +47,7 @@ import {
   getSunMapOutput,
   designListOutput,
   designOutput,
+  findSpotOutput,
   listStylesOutput,
   placePlantOutput,
   setBriefOutput,
@@ -215,7 +217,7 @@ const setKeepInput = {
 };
 const locationNote =
   'The Location is approximate: it is the state capital for the postcode range, and Brisbane for postcodes 4000 to 4179.';
-const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points). Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match). When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
+const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points). Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match, edible), recommendedCount (how many of that plant fit the footprint at a natural fullness; plant a bed to it unless the user asks for another number) and brisbaneNotes (the catalogue's growing notes, as data). When the Brief's uses include vegetables or herbs, edible plants are raised in the ranking; pass edible true to see only edible plants. When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
 const suggestPlantsInput = {
   design_id: z.unknown().describe('ID of the design.'),
   bed_id: z.unknown().optional().describe('ID of the bed to suggest plants for. Give exactly one of bed_id or polygon.'),
@@ -254,6 +256,17 @@ const getSunMapInput = {
   design_id: z.unknown().describe('ID of the design.'),
   season: z.unknown().describe('"winter" or "summer".'),
   cell: z.unknown().optional().describe('Cell size in metres, 0.5 to 2. Default 1.'),
+};
+const findSpotDescription = `Find where a rectangle of the given width and depth (metres) fits in the yard. Returns up to limit (default 3) candidates { x, y, width, depth, rotation (0 or 90), meanWinterHours, meanSummerHours, distanceToNear }, where x and y are the lower-left corner in plan coordinates. A candidate lies inside the lot (and the area, if given), overlaps no structure, bed or kept item, stays out of the pool clear zone (900 mm outside and 300 mm inside a pool fence), and is never smaller than the requested size. They are ranked: those that meet min_winter_hours and min_summer_hours first, then nearest to near_id (a structure, window or area id), then most winter sun. Use it for every new patio, deck, gazebo, lawn and bed before apply_layout. An empty list comes with a reason. ${locationNote} Does not change the design.`;
+const findSpotInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  width: z.unknown().describe('Width in metres, greater than 0.'),
+  depth: z.unknown().describe('Depth in metres, greater than 0. A candidate may be turned 90 degrees (rotation 90).'),
+  area: z.unknown().optional().describe('Optional area name or id: only candidates wholly inside it.'),
+  min_winter_hours: z.unknown().optional().describe('Optional minimum mean winter sun hours.'),
+  min_summer_hours: z.unknown().optional().describe('Optional minimum mean summer sun hours.'),
+  near_id: z.unknown().optional().describe('Optional id of a structure, window or area to be near.'),
+  limit: z.unknown().optional().describe('Optional maximum number of candidates, a whole number of 1 or more. Default 3.'),
 };
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 const clearPlantsDescription =
@@ -403,7 +416,7 @@ export function createServer(
     'apply_layout',
     {
       description:
-        'Apply a whole layout to a Draft in one step, all or nothing. Only a Draft (made with create_draft) is accepted; any other design returns the code not_a_draft. layout is an object with optional lists: structures (as add_structure, without design_id), lawns ([{ polygon }]), trees (as add_tree), beds ({ name, polygon or rect { width, depth, along, position }, surface, edging, plants [{ plantId, count }] }) and remove (item ids). Kept items cannot be removed, moved or covered. Bed plants are laid out in rows, tallest to the south. If anything is wrong, nothing is saved and one message names every failing item; if a bed\'s plants do not fit, the message gives how many of each fit. Returns the complete updated design plus check, the check_design result.',
+        'Apply a whole layout to a Draft in one step, all or nothing. Only a Draft (made with create_draft) is accepted; any other design returns the code not_a_draft. layout is an object with optional lists: structures (as add_structure, without design_id), lawns ([{ polygon }]), trees (as add_tree), beds ({ name, polygon or rect { width, depth, along, position }, surface, edging, plants [{ plantId, count, userRequested? }] }) and remove (item ids). Kept items cannot be removed, moved or covered. Bed plants are laid out in rows, tallest to the south. A plant that would scorch or sulk in its bed (the same rule as check_design, using the bed\'s sun hours once the whole layout is applied) is rejected with code plant_sun_mismatch, naming the plant, the bed and the sun hours; choose plants for that bed with suggest_plants. Set userRequested true on a plant only when the user asked for that plant by name; it is then accepted and check_design still warns. If anything is wrong, nothing is saved and one message names every failing item; if a bed\'s plants do not fit, the message gives how many of each fit. Returns the complete updated design plus check, the check_design result.',
       inputSchema: {
         design_id: z.unknown().describe('ID of the Draft.'),
         layout: z.unknown().describe('The layout object.'),
@@ -417,7 +430,7 @@ export function createServer(
       const year = new Date().getFullYear();
       const { result, saved } = await mutate(
         v.value.designId,
-        (design) => applyLayout(design, layout as LayoutInput, catalogue, newDesignId),
+        (design) => applyLayout(design, layout as LayoutInput, catalogue, newDesignId, year),
         (savedDesign) => ({ check: checkDesign(savedDesign, catalogue, year) }),
       );
       if (saved) notifyListChanged();
@@ -722,8 +735,10 @@ export function createServer(
           location,
         });
       }
+      const southRad = (compassToPage(180, design.northAngle) * Math.PI) / 180;
       const suggestions = suggestPlantsForFootprint({ polygon: footprint, summerHours, winterHours }, catalogue, {
         ...filters,
+        southVector: [Math.sin(southRad), Math.cos(southRad)] as Point,
         ...(design.brief ? { brief: design.brief } : {}),
         ...(style ? { style } : {}),
         hasPets: design.hasPets,
@@ -800,6 +815,27 @@ export function createServer(
       const loaded = await store.load(v.value.designId);
       if (loaded.status !== 'ok') return loadFailure(loaded);
       return okResult(getSunMap(loaded.design, v.value.season, v.value.cell, new Date().getFullYear()));
+    }),
+  );
+
+  server.registerTool(
+    'find_spot',
+    {
+      description: findSpotDescription,
+      inputSchema: findSpotInput,
+      outputSchema: findSpotOutput,
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    guard(async (args: unknown) => {
+      const v = validateGetDesign(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const parsed = parseFindSpotArgs(args);
+      if (!parsed.ok) return errorResult(parsed.message, 'invalid_input');
+      const loaded = await store.load(v.value.designId);
+      if (loaded.status !== 'ok') return loadFailure(loaded);
+      const found = findSpot(loaded.design, parsed.input, new Date().getFullYear());
+      if (!found.ok) return errorResult(found.message, found.kind);
+      return okResult({ candidates: found.candidates, ...(found.reason !== undefined ? { reason: found.reason } : {}) });
     }),
   );
 

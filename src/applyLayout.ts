@@ -1,10 +1,14 @@
 import { alongBedRect } from './alongBed.js';
 import { arrangeBed } from './arrangeBed.js';
 import { assertIsDraft } from './drafts.js';
-import { MAX_MESSAGE_LENGTH } from './messages.js';
+import { MAX_MESSAGE_LENGTH, plantSunMismatchMessage } from './messages.js';
+import type { SunMismatch } from './messages.js';
 import { addBed, addStructure, addTree, removeItem } from './operations.js';
+import { sunVerdicts } from './plants/sunVerdict.js';
 import type { PlantCatalogue } from './plants/types.js';
+import { bedSunDetail } from './sun/sunHours.js';
 import { compassToPage } from './sun/pageDirection.js';
+import { defaultAnalysisDates } from './sun/sunPosition.js';
 import type { BedEdging, Design, Facing, PlantPlacement, Point, TreeKind, StructureType } from './types.js';
 import { validateAddBed, validateAddStructure, validateAddTree } from './validator.js';
 
@@ -20,7 +24,8 @@ export interface LayoutBedInput {
   rect?: { width: number; depth: number; along: Facing | 'north' | 'south' | 'east' | 'west'; position?: 'centre' | 'start' | 'end' };
   surface?: 'mulch' | 'gravel';
   edging?: BedEdging;
-  plants?: { plantId: string; count: number }[];
+  /** `userRequested: true` lets a plant through the sun guard when the user asked for it by name. */
+  plants?: { plantId: string; count: number; userRequested?: boolean }[];
 }
 
 export interface LayoutInput {
@@ -63,6 +68,52 @@ function failureMessage(failures: Failure[]): string {
   return cap(`Layout not applied: ${parts.join('; ')}`);
 }
 
+interface PlantedEntry {
+  bedId: string;
+  bedName: string;
+  plantId: string;
+  userRequested: boolean;
+}
+
+/**
+ * Plants of this layout that would scorch or sulk in their bed. Uses the bed's sun hours on the
+ * finished design (the same bedSunDetail call as check_design) and the shared sunVerdicts rule.
+ * A plant the user asked for by name (userRequested true) is not listed. One entry per plant and bed.
+ */
+function sunMismatches(
+  design: Design,
+  planted: PlantedEntry[],
+  catalogue: PlantCatalogue,
+  year: number,
+): SunMismatch[] {
+  if (planted.length === 0) return [];
+  const [summerDate, , winterDate] = defaultAnalysisDates(year);
+  const hours = new Map<string, { summer: number; winter: number }>();
+  const out: SunMismatch[] = [];
+  const seen = new Set<string>();
+  for (const entry of planted) {
+    if (entry.userRequested) continue;
+    const key = `${entry.bedId}|${entry.plantId}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const plant = catalogue.getPlant(entry.plantId);
+    const bed = design.beds.find((b) => b.id === entry.bedId);
+    if (!plant || !bed) continue;
+    let h = hours.get(bed.id);
+    if (!h) {
+      h = {
+        summer: bedSunDetail(bed.polygon, bed.enclosureId, design, summerDate!).hours,
+        winter: bedSunDetail(bed.polygon, bed.enclosureId, design, winterDate!).hours,
+      };
+      hours.set(bed.id, h);
+    }
+    for (const verdict of sunVerdicts(plant.sun, h.summer, h.winter)) {
+      out.push({ plantName: plant.commonName, bedName: entry.bedName, verdict });
+    }
+  }
+  return out;
+}
+
 function itemName(design: Design, id: string): string {
   return (
     design.structures.find((s) => s.id === id)?.name ??
@@ -86,9 +137,11 @@ export function applyLayout(
   layout: LayoutInput,
   catalogue: PlantCatalogue,
   idFactory: () => string,
+  year: number = new Date().getFullYear(),
 ): ApplyLayoutResult {
   const draft = assertIsDraft(design);
   if (!draft.ok) return draft;
+  const planted: PlantedEntry[] = [];
 
   if (!isObject(layout)) {
     return { ok: false, kind: 'invalid_layout', message: 'Invalid layout: must be an object.' };
@@ -202,7 +255,7 @@ export function applyLayout(
       return fail(label, 'invalid_layout', `Invalid edging: must be one of ${BED_EDGINGS.join(', ')}.`);
     }
 
-    const wanted: { plantId: string; count: number }[] = [];
+    const wanted: { plantId: string; count: number; userRequested: boolean }[] = [];
     if (item.plants !== undefined) {
       if (!Array.isArray(item.plants)) return fail(label, 'invalid_layout', 'plants must be a list.');
       for (const p of item.plants as unknown[]) {
@@ -216,10 +269,13 @@ export function applyLayout(
         ) {
           return fail(label, 'invalid_layout', `Each plant needs a plantId and a whole count from 1 to ${MAX_PLANT_COUNT}.`);
         }
+        if (p.userRequested !== undefined && typeof p.userRequested !== 'boolean') {
+          return fail(label, 'invalid_layout', 'userRequested must be true or false.');
+        }
         if (!catalogue.getPlant(p.plantId)) {
           return fail(label, 'plant_not_found', `Plant "${p.plantId}" is not in the catalogue.`);
         }
-        wanted.push({ plantId: p.plantId, count: p.count });
+        wanted.push({ plantId: p.plantId, count: p.count, userRequested: p.userRequested === true });
       }
     }
 
@@ -248,12 +304,21 @@ export function applyLayout(
     }
     const withPlants: Design = { ...work, plantPlacements: [...work.plantPlacements, ...placements] };
     const arranged = arrangeBed(withPlants, bedId, heights, southVector);
-    if (arranged.ok) work = arranged.design;
-    else fail(label, arranged.kind, arranged.message);
+    if (arranged.ok) {
+      work = arranged.design;
+      for (const w of wanted) planted.push({ bedId, bedName: v.value.name, plantId: w.plantId, userRequested: w.userRequested });
+    } else fail(label, arranged.kind, arranged.message);
   });
 
   if (failures.length > 0) {
     return { ok: false, kind: 'invalid_layout', message: failureMessage(failures) };
+  }
+
+  // 6. The sun guard. It runs after every item is applied, because a later structure can shade an
+  // earlier bed. It uses the same rule and the same bed sun hours as check_design.
+  const mismatches = sunMismatches(work, planted, catalogue, year);
+  if (mismatches.length > 0) {
+    return { ok: false, kind: 'plant_sun_mismatch', message: plantSunMismatchMessage(mismatches) };
   }
   return { ok: true, design: work };
 }

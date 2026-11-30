@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import type { Design } from '../api/types';
 import { PanelHeader } from '../components/PanelHeader';
 import { EMPTY_REPLY_FALLBACK, isBlank } from './conversation';
+import { MessageText } from './MessageText';
 import { ToolStepsSummary } from './ToolStepsSummary';
 import { useChat } from './useChat';
 import './ChatPanel.css';
@@ -72,7 +73,13 @@ export function ChatPanel({ designId, onDesignUpdated, onCounterChange, open = t
             data-testid={`message-${m.role}`}
           >
             <span className="chat-panel__role">{m.role === 'user' ? 'You' : 'Groundskeeper'}</span>
-            <p className="chat-panel__text">{m.role === 'assistant' && isBlank(m.content) ? EMPTY_REPLY_FALLBACK : m.content}</p>
+            <div className="chat-panel__text">
+              {m.role === 'assistant' ? (
+                <MessageText text={isBlank(m.content) ? EMPTY_REPLY_FALLBACK : m.content} />
+              ) : (
+                m.content
+              )}
+            </div>
             {m.toolCalls && m.toolCalls.length > 0 && <ToolStepsSummary steps={m.toolCalls} />}
           </div>
         ))}

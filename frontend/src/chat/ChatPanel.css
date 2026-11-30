@@ -86,6 +86,29 @@
   overflow-wrap: anywhere;
 }
 
+/* Formatted assistant messages (MessageText). Blocks sit one under the other, so the preserved
+   line breaks of the plain text style must not add extra space between them. */
+.chat-panel__text .message-text__paragraph,
+.chat-panel__text .message-text__list {
+  margin: 0;
+  white-space: normal;
+}
+
+.chat-panel__text .message-text__paragraph + .message-text__paragraph,
+.chat-panel__text .message-text__paragraph + .message-text__list,
+.chat-panel__text .message-text__list + .message-text__paragraph,
+.chat-panel__text .message-text__list + .message-text__list {
+  margin-top: var(--space-2);
+}
+
+.chat-panel__text .message-text__list {
+  padding-left: var(--space-4);
+}
+
+.chat-panel__text strong {
+  font-weight: var(--font-weight-bold);
+}
+
 .chat-steps {
   margin-top: var(--space-2);
 }

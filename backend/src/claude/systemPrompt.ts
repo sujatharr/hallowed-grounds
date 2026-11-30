@@ -107,6 +107,44 @@ function buildCompassSection(design: PromptDesign): string[] {
   }
   return lines;
 }
+/** True when the design has a structure of type "house". A missing or malformed list means no house. */
+export function hasHouse(design: PromptDesign): boolean {
+  const structures = design['structures'];
+  if (!Array.isArray(structures)) return false;
+  return structures.some(
+    (s: unknown) => typeof s === 'object' && s !== null && (s as { type?: unknown }).type === 'house',
+  );
+}
+
+/** The reply to use as a pattern when the design has no house (rule 68). Shown only in that case. */
+export const SITE_QUESTIONS_EXAMPLE: readonly string[] = [
+  "Before I can design, I need to know what's already on your block. In plain words, tell me:",
+  '',
+  '- **House:** roughly how wide and deep, and how far from the street and each side fence?',
+  '- **Garage or carport:** where is it, and how big?',
+  '- **Pool:** is there one? Where and roughly what size?',
+  '- **Trees to keep:** what kind, how tall, and where?',
+  '- **Which way is north,** or which side faces the street?',
+  '',
+  "For example: 'A 10 by 14 m house, 6 m back from the street and 3 m from the left fence. Double garage on the right, 6 by 6 m. A 9 by 4 m pool behind the house, in the middle. Two 4 m palms in the back left corner. The street is on the east.'",
+  '',
+  "I'll add these to your plan and show you before we start designing.",
+];
+
+function petsRule(design: PromptDesign): string {
+  return design.hasPets === true
+    ? '67. This design has pets, so keep following rules 17 and 22 and report the pet warnings from check_design.'
+    : '67. This design has no pets, so do not list plant pet toxicity, do not mention pet_toxic or pet_unlisted warnings, and do not talk about pet safety.';
+}
+
+function siteRule(design: PromptDesign): string {
+  if (hasHouse(design)) return '68. This design already has a house, so this rule does not apply.';
+  return [
+    '68. This design has no house, so do not design yet. First ask the user to describe their site in plain words: the house (size, and how far it is from the street and from each side), a garage or carport, a pool, a patio or deck that already exists, existing trees to keep (kind, height, spread), and where north or the street is. Then add what they describe with add_structure and add_tree, show it back to them, and only then start the design flow (rule 8 still applies). Use this reply as the pattern:',
+    ...SITE_QUESTIONS_EXAMPLE,
+  ].join('\n');
+}
+
 /** Builds the Groundskeeper System_Prompt for the given Design (pure). */
 export function buildSystemPrompt(design: PromptDesign): string {
   const snapshot = JSON.stringify({ ...design, hasPets: design.hasPets === true }, null, 2);
@@ -183,5 +221,16 @@ export function buildSystemPrompt(design: PromptDesign): string {
     '55. When check_design fails or returns an error, say that the layout is unchecked and offer to run the check again.',
     '56. When a tool call is rejected, read the error, fix the cause and retry once. If it fails again, tell the user in plain words and ask how to proceed.',
     '57. Follow the designer voice: start with one opening line ("Here is a layout for your brief:"), then short bullets, one decision each with its reason. Use plain words, metres and compass directions from the compass table, with no internal tool names in replies.',
+    '58. When you state sun hours, give them to one decimal place (for example "4.2 h"), taken from tool results only. This is the one rounding that rule 48 allows. Do not add more decimals.',
+    "59. Before apply_layout, call find_spot for every new patio, deck, gazebo, lawn and bed, and place it at a spot that find_spot returned. Quote the chosen spot's sun hours (mean winter and mean summer) in your reply.",
+    '60. Seating (a patio, deck or gazebo) goes beside the room the user names, on the find_spot candidate with the most winter sun there: pass that room as near_id and the winter sun you want as min_winter_hours. The structure called "Bedroom" is the bedroom. Seating must be at least 3 m by 3 m, so ask find_spot for at least 3 by 3.',
+    '61. Place fragrant plants within 3 m of seating and within 3 m of bedroom windows. Rule 46 still applies: keep strong_scent plants away from bedroom windows.',
+    '62. Take every new tree from the plant catalogue through suggest_plants, for example a canopy plant such as dwarf citrus or lemon myrtle. Use Tree objects only for trees that already exist in the yard. Plant each bed to the recommendedCount that suggest_plants gives for it, unless the user asks for another number. When the brief\'s uses include vegetables or herbs, call suggest_plants with edible true. Set userRequested true on a plant only when the user asked for that plant by name, never otherwise.',
+    '63. Cover every Area: give each Area at least one new or changed element, or say in one sentence why it stays as it is.',
+    "64. When the brief has no styles, offer 2 or 3 Styles for each Area first, one line each, taken from list_styles and tied to that Area's sun, and wait for the user's answer before you propose a layout.",
+    '65. When the brief says maintenance is low, prefer plants with the low_maintenance tag, and avoid plants whose brisbaneNotes say they struggle in humidity or are weedy. This adds to rule 45.',
+    '66. Open a reply with "Here is a layout for your brief:" only when the reply presents a finished layout. Never use it for a reply that still asks the user a question. This narrows rule 57.',
+    petsRule(design),
+    siteRule(design),
   ].join('\n');
 }

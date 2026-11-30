@@ -158,6 +158,12 @@ describe('declared outputSchema matches real tool output', () => {
     });
     expect(laid.check.beds.length).toBeGreaterThan(0);
 
+    // Designer-polish: find_spot returns candidates (and a reason when there is none).
+    const spots = await call('find_spot', { design_id: id, width: 2, depth: 2, limit: 2 });
+    expect(spots.candidates.length).toBeGreaterThan(0);
+    const noSpot = await call('find_spot', { design_id: id, width: 50, depth: 50 });
+    expect(noSpot.candidates).toEqual([]);
+
     const missing = [...schemas.keys()].filter((name) => !covered.has(name));
     expect(missing, `tools with an outputSchema but no conformance case: ${missing.join(', ')}`).toEqual([]);
   });

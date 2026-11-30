@@ -256,8 +256,24 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
     expect(r.res!.structuredContent!.check).toBeDefined();
   });
 
+  it('find_spot success result conforms to its output schema', async () => {
+    expect(schemas.has('find_spot'), 'find_spot has no output schema').toBe(true);
+    const created = await call('create_design', { name: 'Spot', postcode: '4000', lot_boundary: square(0, 0, 20) });
+    const id: string = created.res!.structuredContent!.id;
+    const r = await call('find_spot', { design_id: id, width: 3, depth: 3 });
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+    expect(r.res!.structuredContent!.candidates.length).toBe(3);
+    // The empty-list shape with a reason also conforms.
+    const none = await call('find_spot', { design_id: id, width: 40, depth: 40 });
+    expect(none.errors, JSON.stringify(none.errors)).toBeUndefined();
+    expect(none.res!.structuredContent!.candidates).toEqual([]);
+  });
+
   it('every registered tool with an output schema has a case in this suite', async () => {
     const covered = new Set([
+      'find_spot',
       'apply_layout',
       'create_draft',
       'get_sun_map',

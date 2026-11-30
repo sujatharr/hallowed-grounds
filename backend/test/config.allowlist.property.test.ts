@@ -64,6 +64,7 @@ describe('Property 21: Allowlist parsing', () => {
       'list_styles',
       'create_draft',
       'apply_layout',
+      'find_spot',
     ];
     expect(parseToolAllowlist(undefined)).toEqual(defaults);
     expect(parseToolAllowlist('')).toEqual(defaults);

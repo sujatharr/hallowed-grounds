@@ -13,7 +13,9 @@ import { warningToEffect } from '../plants/warningToEffect';
 import type { Effect } from '../plants/warningToEffect';
 import { boundingBoxCentre, heightToSceneY, pageAngleToSceneDirection, planToScene } from './sceneMapping';
 import type { SceneMappingOrigin } from './sceneMapping';
-import type { ColourMap, SceneObject, SceneShape, SceneSpec } from './sceneTypes';
+import { areaDisplayName } from '../plan/areaDisplayName';
+import { hashSeed, plantParts } from './plantParts';
+import type { ColourMap, SceneLabel, SceneObject, SceneShape, SceneSpec } from './sceneTypes';
 import { SURFACE_LIFTS } from './surfaceLifts';
 
 /** Raised height of a bed, metres (Requirement 6.2). */
@@ -48,10 +50,11 @@ function resolvedHeightFor(structure: Structure, checkResult: CheckResult | null
   return fromServer !== undefined ? fromServer : resolveHeight(structure);
 }
 
+/** The first key that has a colour. An empty value (a token the theme does not define) counts as missing. */
 function colourFor(colours: ColourMap, ...keys: string[]): string {
   for (const k of keys) {
     const c = colours[k];
-    if (c !== undefined) return c;
+    if (c !== undefined && c !== '') return c;
   }
   return '';
 }
@@ -82,11 +85,16 @@ function structureColour(colours: ColourMap, type: string): string {
     case 'glasshouse':
       return colourFor(colours, 'color-enclosure-mesh', 'color-structure-fallback');
     case 'pool':
-      return colourFor(colours, 'color-pool-water', 'color-structure-fallback');
+      return colourFor(colours, 'color-scene-pool-water', 'color-pool-water', 'color-structure-fallback');
     case 'pool_fence':
       return colourFor(colours, 'color-pool-railing', 'color-structure-fallback');
-    default:
-      return colourFor(colours, `color-structure-${type.replace(/_/g, '-')}`, 'color-structure-fallback');
+    case 'lawn':
+      return colourFor(colours, 'color-scene-lawn', 'color-structure-lawn', 'color-structure-fallback');
+    default: {
+      const name = type.replace(/_/g, '-');
+      // The 3D-only token comes first, so Day and Night can tune the 3D look without touching the 2D plan.
+      return colourFor(colours, `color-scene-structure-${name}`, `color-structure-${name}`, 'color-structure-fallback');
+    }
   }
 }
 
@@ -101,7 +109,9 @@ function buildGround(design: Design, origin: SceneMappingOrigin, colours: Colour
     position: { x: box.cx, y: heightToSceneY(SURFACE_LIFTS.ground), z: box.cz },
     footprint,
     dimensions: { width: box.width, depth: box.depth, height: 0 },
-    colour: hasLawn ? colourFor(colours, 'color-bg') : colourFor(colours, 'color-lawn'),
+    colour: hasLawn
+      ? colourFor(colours, 'color-scene-ground-bare', 'color-bg')
+      : colourFor(colours, 'color-scene-ground', 'color-lawn'),
     material: hasLawn ? 'none' : 'grass',
     castsShadow: false,
     receivesShadow: true,
@@ -122,7 +132,7 @@ function buildBed(bed: Bed, origin: SceneMappingOrigin, colours: ColourMap): Sce
     position: { x: box.cx, y: 0, z: box.cz },
     footprint,
     dimensions: { width: box.width, depth: box.depth, height: BED_HEIGHT_M },
-    colour: colourFor(colours, `surface-${bed.surface}`),
+    colour: colourFor(colours, `color-scene-surface-${bed.surface}`, `surface-${bed.surface}`),
     material: 'mulch',
     edging: edgingKey ? { colour: colourFor(colours, edgingKey), riseM: EDGING_RISE_M } : undefined,
     castsShadow: false,
@@ -270,6 +280,12 @@ function buildPlantObjects(
   plant.warningNotes = warnings.flatMap((w) =>
     w.kind === 'pet_unlisted' && w.detail ? [w.message, w.detail] : [w.message],
   );
+  // The parts come from the placement's own spread (the value the 2D plan draws) and the mature height.
+  // Flower dots are coloured with the flower token only in the normal fill; a wilt or ghost fill colours them all alike.
+  const dotColour = fill === 'normal' ? colourFor(colours, 'color-plant-flower') : '';
+  plant.parts = plantParts(form, p.spread, height, hashSeed(p.id)).map((part) =>
+    part.kind === 'dot' && dotColour !== '' ? { ...part, colour: dotColour } : part,
+  );
   if (fill === 'brown') plant.drooping = true;
   if (fill === 'ghost') plant.opacity = GHOST_OPACITY;
   if (p.keep) plant.keep = true;
@@ -369,6 +385,65 @@ function buildSun(checkResult: CheckResult | null, season: Season): SceneSpec['s
   };
 }
 
+/** How far a label floats above the top of its object, metres. */
+const LABEL_LIFT_M = 0.4;
+/** How far inside the top edge of an Area its label sits, metres. */
+const AREA_LABEL_INSET_M = 0.3;
+
+/** One label per bed, structure and Area, as plain data (no Three.js). Areas make labels but no Scene_Object. */
+function buildLabels(design: Design, objects: SceneObject[], origin: SceneMappingOrigin): SceneLabel[] {
+  const labels: SceneLabel[] = [];
+  const byId = new Map(objects.filter((o) => o.kind === 'bed' || o.kind === 'structure').map((o) => [`${o.kind}:${o.sourceId}`, o]));
+
+  for (const bed of design.beds) {
+    const o = byId.get(`bed:${bed.id}`);
+    if (!o) continue;
+    const top = o.position.y + (o.dimensions.height ?? 0) + (o.edging ? o.edging.riseM : 0);
+    labels.push({
+      id: `bed:${bed.id}`,
+      kind: 'bed',
+      text: bed.name,
+      anchor: { x: o.position.x, y: top + LABEL_LIFT_M, z: o.position.z },
+      footprint: o.footprint ?? [],
+    });
+  }
+
+  for (const s of design.structures) {
+    const o = byId.get(`structure:${s.id}`);
+    if (!o) continue;
+    const top = o.position.y + (o.dimensions.height ?? 0);
+    const footprint = o.footprint ?? [];
+    // A pool fence is a ring around the pool, so its label sits at the page-top of the ring and not over the pool's own label.
+    const zTop = footprint.length > 0 ? Math.min(...footprint.map((p) => p.z)) : o.position.z;
+    labels.push({
+      id: `structure:${s.id}`,
+      kind: 'structure',
+      text: s.name,
+      anchor: { x: o.position.x, y: top + LABEL_LIFT_M, z: s.type === 'pool_fence' ? zTop : o.position.z },
+      footprint,
+    });
+  }
+
+  for (const a of design.areas ?? []) {
+    if (!(a.width > 0 && a.depth > 0)) continue;
+    const corners: Array<[number, number]> = [
+      [a.x, a.y],
+      [a.x + a.width, a.y],
+      [a.x + a.width, a.y + a.depth],
+      [a.x, a.y + a.depth],
+    ];
+    const top = planToScene([a.x + a.width / 2, a.y + a.depth - Math.min(AREA_LABEL_INSET_M, a.depth / 2)], origin);
+    labels.push({
+      id: `area:${a.id}`,
+      kind: 'area',
+      text: areaDisplayName(a.name),
+      anchor: { x: top.x, y: LABEL_LIFT_M, z: top.z },
+      footprint: corners.map((c) => planToScene(c, origin)),
+    });
+  }
+  return labels;
+}
+
 export function buildScene(
   design: Design,
   checkResult: CheckResult | null,
@@ -400,6 +475,7 @@ export function buildScene(
 
   return {
     objects,
+    labels: buildLabels(design, objects, origin),
     sun: buildSun(checkResult, season),
     fog: { near: Math.max(diagonal, 1) * FOG_NEAR_FACTOR, far: Math.max(diagonal, 1) * FOG_FAR_FACTOR },
     lotBoundingBox: { minX, minY, maxX, maxY },

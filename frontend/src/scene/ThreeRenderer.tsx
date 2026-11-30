@@ -7,8 +7,11 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PRESET_VERTICAL_FOV_DEG } from './cameraPresets';
 import type { CameraPose } from './cameraPresets';
 import type { RendererPalette } from './sceneColours';
-import { pageAngleToSceneDirection } from './sceneMapping';
-import type { LotBoundingBox, SceneObject, SceneSpec } from './sceneTypes';
+import { estimateLabelWidth, labelVisible } from './labelLayout';
+import type { PlantPart } from './plantParts';
+import type { LotBoundingBox, SceneLabel, SceneObject, SceneSpec } from './sceneTypes';
+import './SceneLabels.css';
+import { sceneToShapePoint, sunLightPosition, windowRotationY } from './threeMath';
 
 export interface ThreeRendererProps {
   scene: SceneSpec;
@@ -78,6 +81,8 @@ interface Part {
   dark?: boolean;
   /** Overrides the default wireframe flag of the object. */
   wireframe?: boolean;
+  /** Overrides the object's colour for this part (flower dots). */
+  colour?: string;
 }
 
 const DEFAULT_RAILING_HEIGHT_M = 1.2;
@@ -100,7 +105,10 @@ function box(w: number, h: number, d: number): THREE.BufferGeometry {
 function footprintShape(object: SceneObject): THREE.Shape | null {
   const fp = object.footprint;
   if (!fp || fp.length < 3) return null;
-  const pts = fp.map((p) => new THREE.Vector2(p.x - object.position.x, -(p.z - object.position.z)));
+  const pts = fp.map((p) => {
+    const s = sceneToShapePoint(p, object.position);
+    return new THREE.Vector2(s.u, s.v);
+  });
   return new THREE.Shape(pts);
 }
 
@@ -248,9 +256,81 @@ function effectParts(object: SceneObject): Part[] {
   }
 }
 
+const FROND_WIDTH_FRACTION = 0.15;
+const FROND_MIN_WIDTH_M = 0.02;
+const FROND_THICKNESS_M = 0.02;
+const FROND_TIP_DROP = 0.7;
+const BLADE_THICKNESS_M = 0.01;
+const MAT_MIN_THICKNESS_M = 0.01;
+
+/** Turns the parts of a plant (see plantParts.ts) into geometry. The parts are in scene x/z offsets. */
+function partsGeometry(parts: readonly PlantPart[]): Part[] {
+  const out: Part[] = [];
+  for (const p of parts) {
+    const yaw = (p.yawDeg * Math.PI) / 180;
+    switch (p.kind) {
+      case 'ellipsoid': {
+        const g = new THREE.SphereGeometry(1, 14, 10);
+        g.scale(p.rx, p.ry, p.rx);
+        out.push({ geometry: g, x: p.x, y: p.y, z: p.z });
+        break;
+      }
+      case 'dot': {
+        const part: Part = { geometry: new THREE.SphereGeometry(p.rx, 6, 5), x: p.x, y: p.y, z: p.z };
+        if (p.colour !== undefined) part.colour = p.colour;
+        out.push(part);
+        break;
+      }
+      case 'blade': {
+        // The blade stands on its base and leans towards (cos yaw, sin yaw): lean about z, then turn about y.
+        const g = box(p.ry, p.rx, BLADE_THICKNESS_M);
+        g.translate(0, p.rx / 2, 0);
+        out.push({ geometry: g, x: p.x, y: p.y, z: p.z, rotY: Math.PI - yaw, rotZ: (p.tiltDeg * Math.PI) / 180 });
+        break;
+      }
+      case 'frond': {
+        // Two segments make an arch: up and out to the rise, then down towards the tip.
+        const half = p.rx / 2;
+        const width = Math.max(FROND_MIN_WIDTH_M, p.rx * FROND_WIDTH_FRACTION);
+        const up = Math.hypot(half, p.ry);
+        const a = box(up, FROND_THICKNESS_M, width);
+        a.translate(up / 2, 0, 0);
+        out.push({ geometry: a, x: p.x, y: p.y, z: p.z, rotY: -yaw, rotZ: Math.atan2(p.ry, half) });
+        const drop = p.ry * FROND_TIP_DROP;
+        const down = Math.hypot(half, drop);
+        const b = box(down, FROND_THICKNESS_M, width);
+        b.translate(down / 2, 0, 0);
+        out.push({
+          geometry: b,
+          x: p.x + Math.cos(yaw) * half,
+          y: p.y + p.ry,
+          z: p.z + Math.sin(yaw) * half,
+          rotY: -yaw,
+          rotZ: -Math.atan2(drop, half),
+        });
+        break;
+      }
+      case 'mat': {
+        const outline = p.outline ?? [];
+        if (outline.length < 3) break;
+        const shape = new THREE.Shape(outline.map((o) => new THREE.Vector2(o.x, -o.z)));
+        const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(p.ry, MAT_MIN_THICKNESS_M), bevelEnabled: false });
+        g.rotateX(-Math.PI / 2);
+        out.push({ geometry: g, x: p.x, y: p.y, z: p.z });
+        break;
+      }
+    }
+  }
+  return out;
+}
+
 /** The one place a SceneShape becomes geometry. Every member of the union is handled. */
 function geometryFor(object: SceneObject): Part[] {
   const shape = object.shape;
+  // A plant that carries parts is drawn from them; one without (and every tree) keeps the shape geometry below.
+  if (object.kind === 'plant' && object.parts !== undefined && object.parts.length > 0) {
+    return partsGeometry(object.parts);
+  }
   switch (shape) {
     case 'polygon_flat': {
       const g = extrudeFootprint(object, FLAT_THICKNESS_M);
@@ -288,7 +368,7 @@ function geometryFor(object: SceneObject): Part[] {
 }
 
 function materialFor(object: SceneObject, part: Part): THREE.MeshStandardMaterial {
-  const colour = new THREE.Color(object.colour);
+  const colour = new THREE.Color(part.colour ?? object.colour);
   if (part.dark) colour.multiplyScalar(DARK_TONE);
   const opacity = object.opacity ?? 1;
   const isWater = object.material === 'water';
@@ -311,8 +391,7 @@ function buildObjectGroup(object: SceneObject): THREE.Group {
   group.userData = { sceneObject: object };
   if (object.drooping) group.scale.y = 0.7;
   if (object.kind === 'window' && object.facingPageAngleDeg !== undefined) {
-    const dir = pageAngleToSceneDirection(object.facingPageAngleDeg);
-    group.rotation.y = Math.atan2(dir.x, dir.z);
+    group.rotation.y = windowRotationY(object.facingPageAngleDeg);
   }
   const flat = object.kind === 'ground' || object.kind === 'bed' || object.receivesShadow;
   for (const part of geometryFor(object)) {
@@ -345,17 +424,30 @@ function lotDiagonal(box: LotBoundingBox): number {
 
 const NIGHT_LIGHT_INTENSITY = 0.25;
 const SUN_INTENSITY = 1.6;
-const AMBIENT_INTENSITY = 0.6;
+// Used only when the palette carries no intensity (the Theme_File values are the real ones).
+const DEFAULT_AMBIENT_INTENSITY = 0.6;
+const DEFAULT_HEMISPHERE_INTENSITY = 0.25;
 
 function buildLights(spec: SceneSpec, palette: RendererPalette): THREE.Group {
   const lights = new THREE.Group();
   const diag = lotDiagonal(spec.lotBoundingBox);
-  lights.add(new THREE.AmbientLight(new THREE.Color(palette.ambientColour), AMBIENT_INTENSITY));
+  lights.add(
+    new THREE.AmbientLight(new THREE.Color(palette.ambientColour), palette.ambientIntensity ?? DEFAULT_AMBIENT_INTENSITY),
+  );
+  // Sky above, ground bounce below: the sky takes the ambient colour and the ground takes the fog colour.
+  lights.add(
+    new THREE.HemisphereLight(
+      new THREE.Color(palette.ambientColour),
+      new THREE.Color(palette.fogColour),
+      palette.hemisphereIntensity ?? DEFAULT_HEMISPHERE_INTENSITY,
+    ),
+  );
   const dir = spec.sun.direction;
   if (spec.sun.available && dir) {
     const sunUp = spec.sun.sunUp;
     const sun = new THREE.DirectionalLight(new THREE.Color(palette.sunColour), sunUp ? SUN_INTENSITY : NIGHT_LIGHT_INTENSITY);
-    sun.position.set(dir.x * diag, Math.max(dir.y, 0.2) * diag, dir.z * diag);
+    const at = sunLightPosition(dir, diag);
+    sun.position.set(at.x, at.y, at.z);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = sunUp;
     if (sunUp) {
@@ -380,6 +472,14 @@ function buildLights(spec: SceneSpec, palette: RendererPalette): THREE.Group {
 // Component
 // ---------------------------------------------------------------------------------------------
 
+/** One floating label: its DOM element, its anchor above the object and the object's footprint, in scene space. */
+interface LabelNode {
+  el: HTMLDivElement;
+  text: string;
+  anchor: THREE.Vector3;
+  footprint: THREE.Vector3[];
+}
+
 interface Runtime {
   renderer: THREE.WebGLRenderer;
   camera: THREE.PerspectiveCamera;
@@ -391,7 +491,55 @@ interface Runtime {
   lightGroup: THREE.Object3D | null;
   frame: number | null;
   animated: THREE.Object3D[];
+  labels: LabelNode[];
   render: () => void;
+}
+
+/**
+ * Places each label over its anchor and shows it only when its text fits the object's width on screen
+ * and the anchor is in front of the camera. Labels are DOM elements in an overlay, so they always face
+ * the camera and the browser draws their text. The overlay takes no pointer events.
+ */
+function updateLabelPositions(rt: Runtime, width: number, height: number): void {
+  if (rt.labels.length === 0) return;
+  rt.camera.updateMatrixWorld();
+  rt.camera.matrixWorldInverse.copy(rt.camera.matrixWorld).invert();
+  const toScreen = (p: THREE.Vector3): { x: number; y: number; inFront: boolean } => {
+    const inFront = p.clone().applyMatrix4(rt.camera.matrixWorldInverse).z < 0;
+    const ndc = p.clone().project(rt.camera);
+    return { x: (ndc.x * 0.5 + 0.5) * width, y: (-ndc.y * 0.5 + 0.5) * height, inFront };
+  };
+  for (const node of rt.labels) {
+    const a = toScreen(node.anchor);
+    const points = node.footprint.map(toScreen).filter((p) => p.inFront);
+    const footprintWidth =
+      points.length === 0 ? 0 : Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x));
+    const show = width > 0 && height > 0 && labelVisible(estimateLabelWidth(node.text), footprintWidth, a.inFront);
+    node.el.style.display = show ? '' : 'none';
+    if (show) node.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`;
+  }
+}
+
+/** Replaces the label elements in the overlay with those of the new scene. */
+function rebuildLabels(rt: Runtime, overlay: HTMLDivElement | null, labels: readonly SceneLabel[]): void {
+  for (const node of rt.labels) node.el.remove();
+  rt.labels = [];
+  if (!overlay) return;
+  for (const l of labels) {
+    const el = document.createElement('div');
+    el.className = 'scene-label';
+    el.textContent = l.text;
+    el.dataset.labelId = l.id;
+    el.dataset.labelKind = l.kind;
+    el.style.display = 'none';
+    overlay.appendChild(el);
+    rt.labels.push({
+      el,
+      text: l.text,
+      anchor: new THREE.Vector3(l.anchor.x, l.anchor.y, l.anchor.z),
+      footprint: l.footprint.map((p) => new THREE.Vector3(p.x, 0, p.z)),
+    });
+  }
 }
 
 function poseOf(camera: THREE.Camera, controls: OrbitControls): CameraPose {
@@ -407,6 +555,7 @@ const BOB_SPEED = 0.002;
 export function ThreeRenderer(props: ThreeRendererProps) {
   const { scene, palette, cameraPose, designId, reducedMotion } = props;
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const overlayRef = useRef<HTMLDivElement | null>(null);
   const runtimeRef = useRef<Runtime | null>(null);
   const callbacks = useRef(props);
   callbacks.current = props;
@@ -452,7 +601,11 @@ export function ThreeRenderer(props: ThreeRendererProps) {
       lightGroup: null,
       frame: null,
       animated: [],
-      render: () => renderer.render(threeScene, camera),
+      labels: [],
+      render: () => {
+        renderer.render(threeScene, camera);
+        updateLabelPositions(rt, container.clientWidth, container.clientHeight);
+      },
     };
     runtimeRef.current = rt;
 
@@ -511,6 +664,8 @@ export function ThreeRenderer(props: ThreeRendererProps) {
       if (rt.lightGroup) disposeObject3D(rt.lightGroup);
       rt.sceneGroup = null;
       rt.lightGroup = null;
+      for (const node of rt.labels) node.el.remove();
+      rt.labels = [];
       threeScene.clear();
       renderer.dispose();
       canvas.remove();
@@ -529,6 +684,7 @@ export function ThreeRenderer(props: ThreeRendererProps) {
     const nextLights = buildLights(scene, palette);
     swapSceneGroup(rt.scene, rt.lightGroup, nextLights);
     rt.lightGroup = nextLights;
+    rebuildLabels(rt, overlayRef.current, scene.labels ?? []);
 
     rt.scene.background = new THREE.Color(palette.background);
     rt.scene.fog = new THREE.Fog(
@@ -578,7 +734,11 @@ export function ThreeRenderer(props: ThreeRendererProps) {
     rt.render();
   }, [poseKey, designId]);
 
-  return <div ref={containerRef} style={{ width: '100%', height: '100%' }} data-testid="three-renderer" />;
+  return (
+    <div ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative' }} data-testid="three-renderer">
+      <div ref={overlayRef} className="scene-labels" aria-hidden="true" />
+    </div>
+  );
 }
 
 export default ThreeRenderer;

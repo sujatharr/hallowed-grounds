@@ -55,11 +55,11 @@ function build(): Design {
 
   d = ok(addStructure(d, { name: 'House', type: 'house', polygon: box(6.9, 17, 5.3, 22.9), keep: true }, nextId()));
   d = ok(addStructure(d, { name: 'Garage', type: 'garage', polygon: box(0, 6.9, 2.3, 10.6), keep: true }, nextId()));
-  d = ok(addStructure(d, { name: 'New room', type: 'house', polygon: box(6.9, 11.5, 22.9, 24.3) }, nextId()));
-  const room = d.structures.find((s) => s.name === 'New room')!;
+  d = ok(addStructure(d, { name: 'Bedroom', type: 'house', polygon: box(6.9, 11.5, 22.9, 24.3) }, nextId()));
+  const room = d.structures.find((s) => s.name === 'Bedroom')!;
 
-  d = ok(addWindow(d, { name: 'Room west window', structureId: room.id, position: [9.2, 24.3], facing: 'west' }, nextId()));
-  d = ok(addWindow(d, { name: 'Room south window', structureId: room.id, position: [6.9, 23.6], facing: 'south' }, nextId()));
+  d = ok(addWindow(d, { name: 'Bedroom west window', structureId: room.id, position: [9.2, 24.3], facing: 'west' }, nextId()));
+  d = ok(addWindow(d, { name: 'Bedroom south window', structureId: room.id, position: [6.9, 23.6], facing: 'south' }, nextId()));
 
   d = ok(addStructure(d, { name: 'Pool', type: 'pool', polygon: box(7.3, 16.8, 25.4, 29.4), keep: true }, nextId()));
   d = ok(addStructure(d, { name: 'Pool fence', type: 'pool_fence', polygon: box(7, 17, 25.3, 29.5), keep: true }, nextId()));

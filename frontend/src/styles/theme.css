@@ -311,6 +311,34 @@
   --color-scene-ambient: #5a6a8c;
   --color-scene-sun: #ffe2a8;
 
+  /* 3D scene materials, Night. Used by the 3D view only, so the 2D plan keeps its own fills.
+     They are brighter than the plan fills so every object keeps at least 2:1 against --color-scene-ground
+     (checked by sceneTheme.test.ts). The ground itself keeps the dark, haunted green. Light
+     intensities are plain numbers: ambient fills the shadows, hemisphere adds sky and ground bounce. */
+  --color-scene-ground: #1f3a26;
+  --color-scene-ground-bare: #0e121a;
+  --color-scene-lawn: #2f5a3a;
+  --color-scene-pool-water: #3f8fc4;
+  --color-scene-surface-mulch: #8a6444;
+  --color-scene-surface-gravel: #8a867c;
+  --color-scene-structure-house: #8a7480;
+  --color-scene-structure-garage: #7f7078;
+  --color-scene-structure-shed: #8a6a4a;
+  --color-scene-structure-patio: #9a8a68;
+  --color-scene-structure-path: #8c8676;
+  --color-scene-structure-deck: #9a7448;
+  --color-scene-structure-gazebo: #8f7d66;
+  --color-scene-structure-louvred-roof: #8a7a8c;
+  --color-scene-structure-seating: #9a6a58;
+  --color-scene-structure-fence: #b8a888;
+  --color-scene-structure-water-tank: #5f8aa3;
+  --color-scene-structure-compost-bin: #7a6240;
+  --color-scene-ambient-intensity: 0.6;
+  --color-scene-hemisphere-intensity: 0.25;
+  /* 3D labels: opaque, so the text keeps at least 4.5:1 over any object (checked by sceneTheme.test.ts). */
+  --color-scene-label-text: #f4f1e8;
+  --color-scene-label-bg: #151a26;
+
   /* Font families. No web font is loaded, so both stacks use fonts already on the
      device and end in a generic family (Requirement 1.7). */
   --font-heading: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
@@ -391,6 +419,30 @@
   --fog-far-factor: 12;
   --color-scene-ambient: #e8eef6;
   --color-scene-sun: #fff3d6;
+
+  /* 3D materials in Day: lighter roofs and walls, a lighter grass ground, brighter ambient and hemisphere light. */
+  --color-scene-ground: #9ccf8a;
+  --color-scene-ground-bare: #e9e4d6;
+  --color-scene-lawn: #8cc47a;
+  --color-scene-pool-water: #5fb4e6;
+  --color-scene-surface-mulch: #b58c64;
+  --color-scene-surface-gravel: #cbc7bc;
+  --color-scene-structure-house: #e6ddd0;
+  --color-scene-structure-garage: #ddd3c4;
+  --color-scene-structure-shed: #d6c3a2;
+  --color-scene-structure-patio: #e0d2b4;
+  --color-scene-structure-path: #d6cfbf;
+  --color-scene-structure-deck: #d8b27c;
+  --color-scene-structure-gazebo: #e0d0b4;
+  --color-scene-structure-louvred-roof: #d6c8d8;
+  --color-scene-structure-seating: #e0ad96;
+  --color-scene-structure-fence: #ece0c6;
+  --color-scene-structure-water-tank: #aacbdd;
+  --color-scene-structure-compost-bin: #c2a87f;
+  --color-scene-ambient-intensity: 1;
+  --color-scene-hemisphere-intensity: 0.9;
+  --color-scene-label-text: #1d2230;
+  --color-scene-label-bg: #fbf9f4;
 
   --color-legend-glyph: #1d2230;
   --color-legend-glyph-eyes: #6b4e00;

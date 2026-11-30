@@ -25,6 +25,8 @@ import type {
   Tree,
   Window as DesignWindow,
 } from '../api/types';
+import { areaDisplayName } from './areaDisplayName';
+import { fitAreaLabel } from './areaLabelFit';
 import { treeSymbol } from './treeSymbol';
 import { styleGroupFor, structureTooltip } from './structureStyle';
 import { boundingBox, planTransformForLot, withViewport, type PanelSize } from './transform';
@@ -49,6 +51,8 @@ import { fitLabel, resolveLabelOverlaps, type LabelFit, type PlacedLabel } from 
 import { FogLayer } from './FogLayer';
 import { hitTest, selectionStillValid, type SelectionTarget } from './selection';
 import { plantSizeText, sizeText } from './selectionSizeText';
+import { keepUi, keptRemoveMessage } from './keepUi';
+import { LouvrePills } from './LouvrePills';
 import { SelectionPanel } from './SelectionPanel';
 import { ConfirmDialog } from './ConfirmDialog';
 import { HoverCard } from '../plants/HoverCard';
@@ -68,6 +72,8 @@ export interface PlanViewProps {
   editBusy?: boolean;
   /** Plain error message from the last failed removal or clear. */
   editError?: string | null;
+  /** Turns keep off for an item. The caller sends the request and replaces the design. */
+  onSetKeep?: (itemId: string, keep: boolean) => void;
   /** Opens or closes a louvred roof. The caller sends the request and replaces the design. */
   onSetLouvres?: (structureId: string, state: 'open' | 'closed') => void;
   /** Ids of louvred roofs whose request is in flight. */
@@ -645,6 +651,7 @@ export function PlanView({
   onClearPlants,
   editBusy = false,
   editError = null,
+  onSetKeep,
   onSetLouvres,
   louvreBusy,
   louvreError = null,
@@ -916,8 +923,8 @@ export function PlanView({
 
   // The selected item's geometry, name and size text, or null when nothing valid is selected.
   type SelectedItem =
-    | { kind: 'plant'; position: Point; spread: number; name: string; size: string }
-    | { kind: 'bed' | 'structure'; polygon: Point[]; name: string; size: string };
+    | { kind: 'plant'; position: Point; spread: number; name: string; size: string; keep?: boolean }
+    | { kind: 'bed' | 'structure'; polygon: Point[]; name: string; size: string; keep?: boolean };
   let selectedItem: SelectedItem | null = null;
   if (design && selection) {
     if (selection.kind === 'plant') {
@@ -930,6 +937,7 @@ export function PlanView({
           spread: p.spread,
           name: info ? info.commonName : p.plantId,
           size: plantSizeText(p.spread),
+          keep: p.keep,
         };
       }
     } else {
@@ -938,10 +946,23 @@ export function PlanView({
           ? design.beds.find((x) => x.id === selection.id)
           : design.structures.find((x) => x.id === selection.id);
       if (item) {
-        selectedItem = { kind: selection.kind, polygon: item.polygon, name: item.name, size: sizeText(item.polygon) };
+        selectedItem = {
+          kind: selection.kind,
+          polygon: item.polygon,
+          name: item.name,
+          size: sizeText(item.polygon),
+          keep: item.keep,
+        };
       }
     }
   }
+
+  // The id of the kept item whose Remove was pressed, so the panel can explain. Cleared when the selection moves.
+  const [keptNotice, setKeptNotice] = useState<string | null>(null);
+  const selectedId = selection?.id ?? null;
+  useEffect(() => {
+    setKeptNotice(null);
+  }, [selectedId, designId]);
 
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -949,6 +970,11 @@ export function PlanView({
   const requestRemove = () => {
     if (!design || !selection || !selectedItem || !onRemoveItem || editBusy || dialog) return;
     const itemId = selection.id;
+    if (keepUi(selectedItem).removeBlocked) {
+      // A kept item is never sent to the remove route. The panel says why and offers Stop keeping.
+      setKeptNotice(itemId);
+      return;
+    }
     if (selection.kind === 'plant') {
       onRemoveItem(itemId);
       return;
@@ -1192,7 +1218,7 @@ export function PlanView({
         )}
         {lawns.map(drawStructure)}
         {drawableAreas.map((a) => (
-          <g key={a.id} data-testid="area" role="img" aria-label={a.name} pointerEvents="none">
+          <g key={a.id} data-testid="area" role="img" aria-label={areaDisplayName(a.name)} pointerEvents="none">
             <polygon className="plan-view__area" points={toPointsAttr(areaPolygon(a), toScreen)} />
           </g>
         ))}
@@ -1469,15 +1495,32 @@ export function PlanView({
           <g data-testid="area-labels">
             {drawableAreas.map((a) => {
               const [ax, ay] = toScreen([a.x, a.y]);
+              const name = areaDisplayName(a.name);
+              // The label is moved or wrapped so that all of it stays inside the lot, never cut off.
+              const fit = fitAreaLabel(
+                name,
+                ax + BED_LABEL_INSET_PX,
+                lotBox ? lotLeft : 0,
+                lotBox ? lotRight : size.width,
+                CHAR_WIDTH_SM_PX,
+              );
+              const lineHeight = CHAR_WIDTH_SM_PX * LABEL_LINE_CHARS;
+              const firstY = ay - BED_LABEL_INSET_PX - (fit.lines.length - 1) * lineHeight;
               return (
                 <text
                   key={a.id}
                   className="plan-view__area-name"
                   data-testid="area-label"
-                  x={ax + BED_LABEL_INSET_PX}
-                  y={ay - BED_LABEL_INSET_PX}
+                  aria-label={name}
+                  x={fit.x}
+                  y={firstY}
                 >
-                  {a.name}
+                  {fit.lines.map((line, i) => (
+                    <tspan key={i} x={fit.x} dy={i === 0 ? 0 : lineHeight}>
+                      {line}
+                      {i < fit.lines.length - 1 ? ' ' : ''}
+                    </tspan>
+                  ))}
                 </text>
               );
             })}
@@ -1603,6 +1646,10 @@ export function PlanView({
           onTidy={onArrangeBed && design && selection?.kind === 'bed' ? () => { if (!editBusy) onArrangeBed(selection.id); } : undefined}
           tidyDisabled={editBusy || !design || selection?.kind !== 'bed' || plantsInBed(design, selection.id) === 0}
           panelRef={selectionPanelRef}
+          kept={keepUi(selectedItem).kept}
+          onStopKeeping={onSetKeep && selection ? () => { if (!editBusy) onSetKeep(selection.id, false); } : undefined}
+          stopKeepingDisabled={editBusy}
+          removeMessage={selection && keptNotice === selection.id ? keptRemoveMessage(selectedItem.name) : null}
         />
       )}
       {content && (onClearPlants || editError) && (
@@ -1692,34 +1739,7 @@ export function PlanView({
           >
             Sun map
           </button>
-          {((design?.structures.some((s) => s.type === 'louvred_roof') ?? false) || louvreError) && (
-            <div className="plan-view__louvres" data-testid="louvre-pills">
-              {design?.structures
-                .filter((s) => s.type === 'louvred_roof')
-                .map((s) => {
-                  const closed = s.louvreState === 'closed';
-                  const next = closed ? 'open' : 'closed';
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className="plan-view__louvre-pill"
-                      data-testid="louvre-pill"
-                      aria-label={`${s.name} is ${closed ? 'closed' : 'open'}. ${closed ? 'Open' : 'Close'} it`}
-                      disabled={louvreBusy?.has(s.id) ?? false}
-                      onClick={() => onSetLouvres?.(s.id, next)}
-                    >
-                      {s.name}: {closed ? 'Open' : 'Close'}
-                    </button>
-                  );
-                })}
-              {louvreError && (
-                <p className="plan-view__edit-error" role="alert">
-                  {louvreError}
-                </p>
-              )}
-            </div>
-          )}
+          <LouvrePills design={design} onSetLouvres={onSetLouvres} louvreBusy={louvreBusy} louvreError={louvreError} />
           {season === 'winter' && winterShadows === undefined && (
             <p className="plan-view__season-note" role="status">
               Winter shadows are unavailable.

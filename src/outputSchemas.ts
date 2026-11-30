@@ -97,6 +97,8 @@ const PlantSuggestionSchema = z.object({
   score: z.number(),
   fit: z.object({ sunFit: z.enum(SUN_FITS), sizeFit: z.literal('fits') }),
   reasons: z.array(z.enum(REASON_CODES)).optional(),
+  recommendedCount: z.number().int().min(1).optional(),
+  brisbaneNotes: z.string().optional(),
 });
 
 // Compile-time drift guards: each schema must produce exactly the real type.
@@ -144,6 +146,23 @@ export const suggestPlantsOutput = {
 export const checkDesignOutput = CheckResultSchema.shape;
 /** apply_layout returns the complete stored design plus the check_design result under `check`. */
 export const applyLayoutOutput = { ...DesignSchema.shape, check: CheckResultSchema };
+
+/** find_spot returns up to `limit` candidate rectangles and, when there is something to say, a reason. */
+export const findSpotOutput = {
+  candidates: z.array(
+    z.object({
+      x: z.number(),
+      y: z.number(),
+      width: z.number(),
+      depth: z.number(),
+      rotation: z.union([z.literal(0), z.literal(90)]),
+      meanWinterHours: z.number(),
+      meanSummerHours: z.number(),
+      distanceToNear: z.number().nullable(),
+    }),
+  ),
+  reason: z.string().optional(),
+};
 
 const SunMapCellSchema = z.object({ x: z.number(), y: z.number(), hours: z.number() });
 export const getSunMapOutput = {

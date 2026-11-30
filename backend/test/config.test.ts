@@ -56,6 +56,7 @@ describe('config defaults (Req 2.2, 2.5)', () => {
       'list_styles',
       'create_draft',
       'apply_layout',
+      'find_spot',
     ]);
     expect(r.config.mcpServerPath).toBe(resolve(backendDir, DEFAULT_MCP_SERVER_PATH));
   });

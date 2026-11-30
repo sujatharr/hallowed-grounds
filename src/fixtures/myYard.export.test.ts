@@ -48,8 +48,8 @@ describe('My yard fixture', () => {
     expect(myYard.hasPets).toBe(false);
   });
 
-  it('has the house, garage and new room at the specified coordinates', () => {
-    const house = myYard.structures.find((s) => s.type === 'house' && s.name !== 'New room');
+  it('has the house, garage and bedroom at the specified coordinates', () => {
+    const house = myYard.structures.find((s) => s.type === 'house' && s.name !== 'Bedroom');
     expect(house).toBeDefined();
     expectBox(house!.polygon, 6.9, 17, 5.3, 22.9);
 
@@ -57,13 +57,13 @@ describe('My yard fixture', () => {
     expect(garage).toBeDefined();
     expectBox(garage!.polygon, 0, 6.9, 2.3, 10.6);
 
-    const room = myYard.structures.find((s) => s.type === 'house' && s.name === 'New room');
+    const room = myYard.structures.find((s) => s.type === 'house' && s.name === 'Bedroom');
     expect(room).toBeDefined();
     expectBox(room!.polygon, 6.9, 11.5, 22.9, 24.3);
   });
 
-  it('has windows on the new room facing west and south', () => {
-    const room = myYard.structures.find((s) => s.type === 'house' && s.name === 'New room')!;
+  it('has windows on the bedroom facing west and south', () => {
+    const room = myYard.structures.find((s) => s.type === 'house' && s.name === 'Bedroom')!;
     const onRoom = (myYard.windows ?? []).filter((w) => w.structureId === room.id);
     expect(onRoom.map((w) => w.facing).sort()).toEqual(['south', 'west']);
   });

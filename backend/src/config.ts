@@ -41,6 +41,7 @@ export const DEFAULT_TOOL_ALLOWLIST: readonly string[] = [
   'list_styles',
   'create_draft',
   'apply_layout',
+  'find_spot',
 ];
 
 /** The `backend/` directory (parent of `src/` or `dist/`). */

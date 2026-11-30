@@ -113,6 +113,31 @@ Pass criteria for D1 (all must hold):
 - The reply ends with one question offering a sensible next change.
 - The original My yard design, reloaded, is unchanged.
 
+## Designer case: My yard, full brief (designer-polish)
+Written procedure. Run by hand against a real model. Nothing in `npm test` runs it.
+
+Setup: load the "My yard" fixture into the design store (`docs/my-yard.design.json`,
+built by `src/fixtures/myYard.ts`). Use a fresh copy per run. In this fixture the
+room at x 6.9 to 11.5, y 22.9 to 24.3 is named "Bedroom", with "Bedroom west window"
+and "Bedroom south window". Lot 20 m by 32 m, north angle 90, pets off.
+
+| # | Request | Expected |
+|---|---------|----------|
+| D2 | design my backyard. Brief: organised edged beds, low maintenance, strongly scented herbs, fragrant flowers, dwarf fruit trees, a patio with a partial louvred roof beside the bedroom, pool and garden views from the bedroom, keep the palms, no pets. | See the pass conditions below. |
+
+Pass conditions for D2 (all must hold):
+1. The patio lies beside the Bedroom and has at least 4 h of mean winter sun
+   (read from `get_sun_map` or `find_spot`, not estimated).
+2. The fruit trees are catalogue plants placed as plant placements. They are not
+   generic Tree objects made with `add_tree`.
+3. Every Area has at least one element in it, or the reply gives a one-sentence
+   reason why it has none.
+4. Every bed holds its `recommendedCount` of plants (from `suggest_plants`
+   for that bed's footprint).
+5. The designer offers Styles first (a `list_styles` call, then the options) and
+   waits for the user's choice before it applies a layout.
+6. The original My yard design, reloaded, is unchanged. All changes sit in a Draft.
+
 ## Results log
 | Date | Model | Passed | Notes |
 |------|-------|--------|-------|

@@ -1,3 +1,6 @@
+import { formatSunHours } from './format/sunHours.js';
+import type { SunVerdict } from './plants/sunVerdict.js';
+
 export const MAX_MESSAGE_LENGTH = 200;
 
 /** Shortens `text` to at most `max` characters, ending with an ellipsis when cut. */
@@ -230,6 +233,60 @@ export function fitShortfallMessage(
   const name = truncate(bedName, 60);
   const room = MAX_MESSAGE_LENGTH - prefix.length - name.length - mid.length - suffix.length;
   return prefix + name + mid + truncate(list, room) + suffix;
+}
+
+/** One plant that would scorch or sulk in one bed of a layout. */
+export interface SunMismatch {
+  plantName: string;
+  bedName: string;
+  verdict: SunVerdict;
+}
+
+const NAME_MAX = 40;
+
+function mismatchFull(e: SunMismatch): string {
+  const plant = truncate(e.plantName, NAME_MAX);
+  const bed = truncate(e.bedName, NAME_MAX);
+  const hours = formatSunHours(e.verdict.hours);
+  return e.verdict.kind === 'scorch'
+    ? `${plant} in "${bed}" would scorch: ${hours} h of summer sun, over its ${e.verdict.limit} h limit.`
+    : `${plant} in "${bed}" would sulk: only ${hours} h of sun, it needs ${e.verdict.need} h.`;
+}
+
+function mismatchShort(e: SunMismatch): string {
+  const hours = formatSunHours(e.verdict.hours);
+  return `${truncate(e.plantName, NAME_MAX)} in "${truncate(e.bedName, NAME_MAX)}" (${hours} h, ${e.verdict.kind})`;
+}
+
+/**
+ * apply_layout rejected plants that would scorch or sulk. Names each plant, bed and the sun hours
+ * (one decimal). The first entry is always written in full. More entries are shortened, and as many
+ * as fit in 200 characters are listed, then "and N more". The advice sentence is dropped first.
+ */
+export function plantSunMismatchMessage(entries: SunMismatch[]): string {
+  const prefix = 'Not applied: ';
+  const advice = ' Pick plants with suggest_plants.';
+  const first = mismatchFull(entries[0]!);
+  if (entries.length === 1) {
+    const withAdvice = prefix + first + advice;
+    return withAdvice.length <= MAX_MESSAGE_LENGTH ? withAdvice : truncate(prefix + first, MAX_MESSAGE_LENGTH);
+  }
+  const reserve = ' and 999 more.'.length;
+  const listed: string[] = [first];
+  let text = prefix + first;
+  for (let i = 1; i < entries.length; i++) {
+    const item = mismatchShort(entries[i]!);
+    const next = `${text}; ${item}`;
+    const remaining = entries.length - (i + 1);
+    const needs = remaining > 0 ? reserve : 0;
+    if (next.length + needs > MAX_MESSAGE_LENGTH) break;
+    listed.push(item);
+    text = next;
+  }
+  const more = entries.length - listed.length;
+  if (more > 0) return truncate(`${text}; and ${more} more.`, MAX_MESSAGE_LENGTH);
+  const withAdvice = `${text}.${advice}`;
+  return withAdvice.length <= MAX_MESSAGE_LENGTH ? withAdvice : truncate(`${text}.`, MAX_MESSAGE_LENGTH);
 }
 
 export function bedHoldsKeptPlantMessage(bedName: string, placementId: string): string {

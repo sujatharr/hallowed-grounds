@@ -6,7 +6,8 @@ import { mcpToolsToClaudeTools } from '../src/mcp/toolConversion.js';
 import { FakeClaudeClient, FakeMcpClient, response, textBlock, toolUse } from './helpers/fakes.js';
 
 const NEW_TOOLS = ['add_tree', 'set_bed_edging', 'add_area', 'add_window', 'set_louvres', 'set_keep'] as const;
-const DESIGNER_TOOLS = ['set_brief', 'get_sun_map', 'list_styles', 'create_draft', 'apply_layout'];
+// designer-polish adds find_spot at the end of the default allowlist.
+const DESIGNER_TOOLS = ['set_brief', 'get_sun_map', 'list_styles', 'create_draft', 'apply_layout', 'find_spot'];
 const OLD_TOOLS = [
   'get_design',
   'add_bed',

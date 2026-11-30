@@ -101,6 +101,60 @@ export async function handleSetLouvres(c: Context, deps: { mcp: McpClientPort })
   }
 }
 
+/**
+ * PUT /api/designs/:id/items/:itemId/keep with body { keep: boolean }. Calls set_keep directly (no model) and returns
+ * the updated Design. Statuses are decided from the error code only, never from message text.
+ */
+export async function handleSetKeep(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  const itemId = c.req.param('itemId') ?? '';
+  if (itemId.trim().length === 0) {
+    return c.json(toErrorBody('The item id is not valid'), 400);
+  }
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(toErrorBody('Request body must be valid JSON'), 400);
+  }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return c.json(toErrorBody('Request body must be a JSON object'), 400);
+  }
+  const keep = (body as Record<string, unknown>).keep;
+  if (typeof keep !== 'boolean') {
+    return c.json(toErrorBody('keep must be true or false'), 400);
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(
+      deps.mcp.callTool('set_keep', { design_id: id, item_id: itemId, keep }),
+      MCP_CALL_TIMEOUT_MS,
+    );
+    const code = errorCode(result);
+    if (code === 'design_not_found') {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (code !== undefined && code.endsWith('not_found')) {
+      return c.json(toErrorBody(`Item not found: ${itemId}`), 404);
+    }
+    if (result.isError === true) {
+      log('set_keep returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('set_keep result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`set_keep failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
 export async function handleListDesigns(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
   if (deps.mcp.available === false) {
     return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);

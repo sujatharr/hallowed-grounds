@@ -1,6 +1,7 @@
 // Plain data model for the 3D scene. No functions, classes, React or Three.js types.
 import type { Warning } from '../api/types';
 import type { Effect } from '../plants/warningToEffect';
+import type { PlantPart } from './plantParts';
 
 export type SceneObjectKind = 'ground' | 'bed' | 'structure' | 'plant' | 'tree' | 'window' | 'effect';
 
@@ -64,6 +65,8 @@ export interface SceneObject {
   fill?: 'brown' | 'ghost' | 'normal';
   /** Plant only, set with 'brown' fill. */
   drooping?: boolean;
+  /** Plant only: the simple parts the plant is drawn from. The Three_Layer draws these when present. */
+  parts?: PlantPart[];
   /** placementId / structure id / tree id / window id this object was built from. */
   sourceId: string;
   label: {
@@ -89,8 +92,22 @@ export interface LotBoundingBox {
   maxY: number;
 }
 
+/** A name that floats above a bed, structure or Area. The Three_Layer shows it only when it fits the footprint. */
+export interface SceneLabel {
+  /** `${kind}:${sourceId}`. */
+  id: string;
+  kind: 'bed' | 'structure' | 'area';
+  text: string;
+  /** Scene position above the object. */
+  anchor: { x: number; y: number; z: number };
+  /** The object's footprint in scene x/z. Its width on screen decides whether the label fits. */
+  footprint: Array<{ x: number; z: number }>;
+}
+
 export interface SceneSpec {
   objects: SceneObject[];
+  /** One label per bed, structure and Area. Absent in a spec built by older code. */
+  labels?: SceneLabel[];
   sun: SceneSunDescription;
   /** Derived from the lot size. */
   fog: { near: number; far: number };

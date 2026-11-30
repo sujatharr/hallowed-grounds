@@ -1,0 +1,382 @@
+# Implementation Plan: designer-polish
+
+## Overview
+
+The work follows the order in the design document: the 3D direction bug first, then the shared refactors, then the MCP_Server tools, then the prompt, then the Frontend. Each group ends with a checkpoint.
+
+Source of truth: `requirements.md` (Requirements 1 to 18) and `design.md` (components, Properties 1 to 31).
+
+## Run rules (apply to every task)
+
+- Do one task at a time, never in parallel. Do not start a task before the one before it is finished and its checkpoint, if any, has passed.
+- Run one `npm test`, one `npm run typecheck` or one `npm run build` at a time. Set `cwd` to the package that the task touched: the repository root (MCP_Server), `backend/` or `frontend/`. A command may be followed by `--` and one file path, for example `npm test -- src/findSpot.test.ts`.
+- The terminal is for those three commands only. Read, search and edit files with the built-in file tools. Do not edit files through the shell.
+- Do not use git. Do not run `npm install`. Never read, print or search any `.env` file. If a configuration value is needed, ask the user.
+- Write tests first, including preservation tests (tests that pass before and after the change). The new tests for a behaviour must fail for the right reason before the code is written, except where a task says a test is a regression test that may already pass.
+- Property tests use fast-check with `numRuns: 20`.
+- Never weaken, skip or delete a test. Never regenerate a golden file. If an existing test or golden pins behaviour that this spec changes, stop and ask the user.
+- `check_design` changes are additions only.
+- If a task still fails after 3 honest attempts, stop and write the problem to `KIRO_NOTES.md`.
+- When every check of a checkpoint passes, continue to the next task without waiting.
+- Tasks marked with `*` are optional property tests. Everything else is required, including all preservation tests.
+
+## Tasks
+
+- [x] 1. Bug 1: 3D directions rotated 90 degrees
+  - [x] 1.1 Establish the baseline
+    - Run `npm test` in `frontend/` and in the root, one at a time, and note any test that already fails. Do not change it.
+    - _Requirements: 1.9, 18.3_
+  - [x] 1.2 Write the anchored test for rung 1 in `frontend/src/scene/sceneMapping.anchored.test.ts`
+    - Page angle 0, 90, 180 and 270 give scene (0, -1), (1, 0), (0, 1) and (-1, 0), written as literals with `toBeCloseTo`.
+    - This test may already pass. Keep it as a regression test.
+    - _Requirements: 1.1, 1.2_
+  - [x] 1.3 Write the anchored test for rung 2 in `src/checkDesign.sceneView.anchored.test.ts`
+    - `checkDesign(myYard)`: `windowViews` for the south window is 270 and for the west window is 0, `sceneSun.winter.pageAngleDeg` is 90. Literals only.
+    - Use the window names of the fixture as they are now ("Room south window", "Room west window"). Task 9 renames them.
+    - _Requirements: 1.3, 1.4, 1.5, 1.6_
+  - [x] 1.4 Write the anchored tests for rungs 3 and 4 in `frontend/src/scene/sceneBuilder.anchored.test.ts`
+    - Build the scene from `myYard` and its `checkDesign` result. The sun direction has `x > 0` and `|z| < 1e-9`. The bedroom camera for the south window has `target.x < position.x` and `target.z == position.z`.
+    - _Requirements: 1.3, 1.4, 1.5, 1.6_
+  - [x] 1.5 Extract the Three_Layer maths into `frontend/src/scene/threeMath.ts` and write the rung 5 test
+    - Move, without changing behaviour, the pure parts of the Three_Layer: the light position from `sun.direction`, the polygon-to-mesh placement and the camera `lookAt` from a `CameraPose`. Existing scene tests must still pass.
+    - Rung 5 test (`threeMath.anchored.test.ts`): for the winter sun the light position has `x > 0`, a shadow of a point at the origin falls at `x < 0`, and the Pool object lies at a scene z less than the Bedroom's z.
+    - _Requirements: 1.3, 1.4, 1.5, 1.6_
+  - [x] 1.6 Write the rung 6 test in `src/sun/winterShadows.anchored.test.ts`
+    - `winterShadowsFor(myYard)`: the House's shadow points towards page-left (negative x). Literal expectation.
+    - _Requirements: 1.4, 1.5, 1.6_
+  - [x] 1.7 Write the My_Yard directions property test (Property 2) in `frontend/src/scene/directions.myYard.test.ts`
+    - Combines rungs 2 to 5 into one test per direction claim: the south window view is scene -x, the winter sun is scene +x, shadows fall to -x. Literal expectations, built from the My_Yard fixture.
+    - **Property 2: My_Yard directions**
+    - **Validates: Requirements 1.3, 1.4, 1.5**
+  - [x] 1.8 Run the rung tests and diagnose
+    - Run each new test file with `npm test -- <file>`. The first failing rung is the cause.
+    - If a rung fails, fix the code at that rung, and only there. Leave `pageAngleToSceneDirection` unchanged unless rung 1 fails. Leave the shape of `windowViews` and `sceneSun` unchanged and do not touch goldens.
+    - If every rung passes, write "no code bug found" and each rung's result under Findings in `design.md`, change no production code, and do not invent a fix.
+    - Either way, record the outcome under Findings.
+    - _Requirements: 1.6, 1.7, 1.10, 1.11_
+  - [x] 1.9 Write the hero-view test: `heroView` still puts the camera on the north side
+    - Test in `frontend/src/scene/cameraPresets.north.test.ts` for My_Yard (`northAngle` 90, so the camera is at scene +x) and for `northAngle` 0 (camera at scene -z).
+    - **Property 3: Hero view stays north** (example test, required)
+    - **Validates: Requirement 1.8**
+  - [ ]* 1.10 Property test: hero view is on the north side for any `northAngle` (Property 3, generated)
+    - **Validates: Requirement 1.8**
+
+- [x] 2. Checkpoint: directions
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `frontend/`, then `npm test` and `npm run typecheck` in the root, one at a time. All must pass. Ask the user if something fails after 3 attempts (write to `KIRO_NOTES.md`).
+
+- [x] 3. Shared refactors with preservation: sun-hours formatter and sun verdict
+  - [x] 3.1 Write the preservation test for `checkDesign` in `src/checkDesign.preserve.test.ts`
+    - For My_Yard and a fixed set of generated designs (fixed seed), record `JSON.stringify(checkDesign(design, catalogue, 2025))` into the test as a comparison made inside one test run: call the current function and compare it with a reference implementation copied into the test (the old `round1` and the old inline scorch/sulk conditions). The test must pass before and after the refactor. Existing golden tests must still pass.
+    - _Requirements: 9.4, 9.5, 15.3, 18.1, 18.2_
+  - [x] 3.2 Write `src/format/sunHours.test.ts` (unit tests)
+    - `4.183333` gives `4.2`, `4` gives `4.0`, `0` gives `0.0`, `-0.04` gives `0.0`, and `0.05` gives `0.1`.
+    - _Requirements: 9.1, 9.2_
+  - [ ]* 3.3 Property test: `formatSunHours` (Property 13)
+    - For finite non-negative numbers: exactly one decimal and within 0.05 of the input.
+    - **Property 13: Sun-hours text**
+    - **Validates: Requirements 9.1, 9.2, 9.8**
+  - [x] 3.4 Implement `src/format/sunHours.ts` and switch `checkDesign.ts` from its private `round1` to it
+    - Use `Math.abs(hours).toFixed(1)` with the sign restored. The 3.1 test must still pass.
+    - _Requirements: 9.1, 9.2, 9.3, 9.5_
+  - [x] 3.5 Write `src/plants/sunVerdict.test.ts` (unit tests)
+    - Each sun class at, just under and just over the band edges and the 1 h tolerance, for both scorch and sulk.
+    - _Requirements: 15.3_
+  - [x] 3.6 Implement `src/plants/sunVerdict.ts` and make `checkDesign.ts` call it
+    - Move the two conditions (`summer > max + 1`, `min(summer, winter) < min - 1`) without changing any message. The 3.1 preservation test and the golden tests must still pass.
+    - _Requirements: 15.3, 18.1_
+  - [x] 3.7 Audit the sun-hours messages
+    - Read `src/server.ts`, the tool summaries, `src/messages.ts` and the backend chat summaries for any place that builds sun-hours text. Route each through `formatSunHours`. Write a test per place that passes `4.183333` and expects `4.2`. If an existing test or golden pins a longer number, stop and ask the user.
+    - _Requirements: 9.3, 9.5, 9.6_
+  - [ ]* 3.8 Property test: every sun-hours message builder uses the formatter (Property 14)
+    - **Property 14: Messages use the formatter**
+    - **Validates: Requirements 9.3, 9.6**
+
+- [x] 4. Checkpoint: refactors
+  - Run `npm test`, `npm run typecheck` and `npm run build` in the root, one at a time. Also run `npm test` in `backend/` and `frontend/` if a backend or frontend file was touched in step 3.7.
+
+- [x] 5. `find_spot` tool
+  - [x] 5.1 Write the preservation test for the allowlist and guard in `backend/`
+    - Existing designer tools (`get_sun_map`, `create_draft`, `apply_layout` and so on) are allowed and a call with another `design_id` is rejected. The test passes before the change.
+    - _Requirements: 2.20, 18.1_
+  - [x] 5.2 Write `src/poolClearZone.test.ts` (unit tests)
+    - A rectangle 0.89 m from a fence polygon violates the zone, 0.91 m does not, one that touches the fence interior violates it.
+    - _Requirements: 2.10_
+  - [x] 5.3 Implement `src/poolClearZone.ts`
+    - Reuse a helper from `geometry.ts` if one fits. Otherwise write the edge-distance check.
+    - _Requirements: 2.10_
+  - [x] 5.4 Write `src/findSpot.test.ts` (unit tests, My_Yard)
+    - Cover: the default limit of 3, `limit`, rotation 0 and 90 with swapped sizes, `area` containment, `near_id` for a structure, a window and an Area (by id and by name), the two sun minimums, `distanceToNear` null without `near_id`, an empty list with a reason that names the requested size, and the error cases (unknown design, area, near id, bad width, depth or limit). The Design is equal before and after a call.
+    - _Requirements: 2.1 to 2.6, 2.8, 2.15 to 2.19_
+  - [x] 5.5 Write the My_Yard gap test (Property 8) in `src/findSpot.gap.test.ts`
+    - A 3 m by 3 m request on My_Yard returns no candidate between the Bedroom and the pool fence (the gap is 1.0 m). Also a request wider than the gap.
+    - **Property 8: The 1 m gap**
+    - **Validates: Requirements 14.4, 14.5**
+  - [x] 5.6 Write the legal-candidates property test (Property 4) in `src/findSpot.property.test.ts`
+    - For generated designs and requests, every candidate lies inside the lot (and the Area), overlaps no solid, bed or kept item, and keeps 0.9 m from every pool fence. Check with an independent edge-distance implementation written in the test.
+    - **Property 4: Candidates are legal**
+    - **Validates: Requirements 2.7, 2.8, 2.9, 2.10, 2.21**
+  - [x] 5.7 Write the never-undersized property test (Property 7) in the same file
+    - Every candidate's `width` and `depth` equal the request for its rotation, to 1 mm, and are never smaller than the request.
+    - **Property 7: Candidates are never undersized**
+    - **Validates: Requirements 2.5, 14.1, 14.2, 14.3, 14.7**
+  - [ ]* 5.8 Property test: ranking (Property 5)
+    - **Property 5: Candidates are ordered**
+    - **Validates: Requirements 2.12, 2.13, 2.22**
+  - [ ]* 5.9 Property test: determinism and no write (Properties 6 and 9)
+    - **Property 6: find_spot is deterministic**
+    - **Property 9: find_spot does not write**
+    - **Validates: Requirements 2.14, 2.19**
+  - [x] 5.10 Implement `src/findSpot.ts`
+    - Follow the algorithm in the design: validate, compute the two sun maps once per call with `FIND_SPOT_SUN_CELL` (0.5 m to start), enumerate the 0.5 m lattice for both rotations, filter, rank, then pick up to `limit` candidates that do not overlap each other. `distanceToNear` is rounded to 2 decimals in the output and bucketed to 0.5 m for ranking.
+    - Format any sun-hours text with `formatSunHours`.
+    - _Requirements: 2.1 to 2.22, 14.1 to 14.9_
+  - [x] 5.11 Register `find_spot` in `src/server.ts` with its output schema, and add it to the backend allowlist with the `designId` guard
+    - Inputs `design_id`, `width`, `depth`, `area`, `min_winter_hours`, `min_summer_hours`, `near_id`, `limit`. The 5.1 test must still pass. Add a test that `find_spot` is allowed and that a call with another design id is rejected.
+    - _Requirements: 2.1, 2.19, 2.20_
+  - [x] 5.12 Measure and record the `find_spot` time on My_Yard
+    - Add `src/findSpot.timing.test.ts`. It calls `findSpot` on My_Yard with a 3 m by 3 m request and `near_id` the Bedroom, measures with `performance.now()`, and writes the time with `console.log`. It has no assertion on the time.
+    - Run `npm test -- src/findSpot.timing.test.ts` and read the logged time. If it is 3 s or more, set `FIND_SPOT_SUN_CELL` to 1, run it again, and make sure the findSpot tests still pass. Record the time or times and the final constant under Findings in `design.md`.
+    - _Requirements: 2.23, 2.24_
+
+- [x] 6. Checkpoint: find_spot
+  - Run `npm test`, `npm run typecheck` and `npm run build` in the root, then `npm test` and `npm run typecheck` in `backend/`, one at a time.
+
+- [x] 7. `suggest_plants`: recommended counts, vegetables, notes
+  - [x] 7.1 Write the preservation tests in `src/suggestPlants.preserve.test.ts`
+    - `suggestPlants` for a bed gives the same output as before. `suggestPlantsForFootprint` keeps every existing field, order and score for a set of fixed inputs without `uses`. The test passes before the change.
+    - **Property 11: suggest_plants is backward compatible**
+    - **Validates: Requirements 3.5, 3.6, 3.14**
+  - [x] 7.2 Write `src/plantFit.test.ts` (unit tests)
+    - `recommendedCount` for a small bed is at least 1, never above the bed's area bound, and `arrangeBed` accepts that many placements.
+    - _Requirements: 3.1, 3.2, 3.3_
+  - [ ]* 7.3 Property test: `recommendedCount` fits (Property 10)
+    - **Property 10: recommendedCount fits**
+    - **Validates: Requirements 3.3, 3.4**
+  - [x] 7.4 Implement `src/plantFit.ts` and add `recommendedCount` to `suggestPlantsForFootprint`
+    - Use the real `arrangeBed`, `NATURAL_FILL` 0.7, a cache per `(spread, height)`, and a `southVector` option that the tool handler computes from `northAngle`. Update the tool output schema. Task 7.1 must still pass.
+    - _Requirements: 3.1, 3.2, 3.3, 3.13_
+  - [x] 7.5 Diagnose the missing vegetables
+    - Write a test that asks for edible suggestions for a sunny bed (6 m2, 8 h summer, 6 h winter) and expects at least one result. Check the four causes in the design in order: catalogue data, size filter, edible filter field, sun-fit band. Read `src/plants/catalogue.json` with the built-in read tool, in parts.
+    - If the cause is a code or data-field bug, fix it. If the catalogue holds no vegetable at all, stop and ask the user for plant data (Requirement 3.12). Do not invent plant data.
+    - Record the cause under Findings in `design.md`.
+    - _Requirements: 3.7, 3.8, 3.9, 3.12_
+  - [x] 7.6 Write the edible-boost tests, then implement `BOOST_EDIBLE` and the `edible` reason code
+    - With `uses` containing `vegetables` or `herbs`, each edible plant's score rises by exactly 15 and others are unchanged. Without those uses the scores equal the old ones. Add `edible` to `REASON_CODES` and to the output schema.
+    - _Requirements: 3.10, 3.11, 3.13_
+  - [ ]* 7.7 Property test: the edible boost applies once (Property 12)
+    - **Property 12: Edible boost applies once**
+    - **Validates: Requirements 3.10, 3.11**
+  - [x] 7.8 Add `brisbaneNotes` to each suggestion
+    - Write a test, then add the field as an optional string with no change to scores or order. If the catalogue has no such field on its plants, stop and ask the user which field holds the notes.
+    - _Requirements: 16.7, 16.8_
+
+- [x] 8. Checkpoint: suggest_plants
+  - Run `npm test`, `npm run typecheck` and `npm run build` in the root, one at a time.
+
+- [x] 9. `apply_layout` guard
+  - [x] 9.1 Write the preservation tests in `src/applyLayout.preserve.test.ts`
+    - Layouts that existing tests apply (including `applyLayout.myYard.test.ts`) give the same result when no plant would scorch or sulk. If an existing test applies a layout this rule would reject, stop and ask the user.
+    - _Requirements: 15.12, 15.13, 18.1_
+  - [x] 9.2 Write `src/applyLayout.sunGuard.test.ts`
+    - Cover: a scorch plant rejected, a sulk plant rejected, both accepted with `userRequested: true` (and `checkDesign` still warns), a good plant accepted, a layout with a bad and a good plant rejected as a whole, the input design unchanged after a rejection, a rejection message that names the plant, the bed and the hours to one decimal, several failures listed within 200 characters with `and N more`, `userRequested` that is not a boolean gives `invalid_layout`, and a structural failure wins over a sun mismatch.
+    - **Property 16: A rejection changes nothing** (example tests here, required)
+    - **Validates: Requirements 15.2 to 15.11**
+  - [x] 9.3 Write the agreement property test (Property 15) in `src/applyLayout.agreement.property.test.ts`
+    - Build a layout, apply it with `userRequested: true` on every plant, run `checkDesign` on the result with the same year, and assert that the unflagged call is rejected if and only if one of those placements has a `scorch` or `sulk` warning. Do not call `sunVerdicts` in the test.
+    - **Property 15: apply_layout agrees with check_design**
+    - **Validates: Requirements 15.3, 15.15**
+  - [x] 9.4 Write the rejection-leaves-no-change property test (Property 16)
+    - For generated layouts that are rejected, the input design deep-equals the original and the `idFactory` calls do not matter to the result.
+    - **Property 16: A rejection changes nothing**
+    - **Validates: Requirement 15.8**
+  - [ ]* 9.5 Property test: `userRequested` lets a plant through (Property 17)
+    - **Property 17: userRequested lets a plant through**
+    - **Validates: Requirement 15.7**
+  - [x] 9.6 Implement the guard
+    - Add `userRequested?: boolean` to the layout plant input and its validation, a `year` parameter (default the current year) to `applyLayout`, `plantSunMismatchMessage` in `src/messages.ts`, and the final pass after all items are applied, using `bedSunDetail` and `sunVerdicts`. Return `{ ok: false, kind: 'plant_sun_mismatch', message }` and make no partial change. Add `userRequested` to the tool's input schema and the output schema files.
+    - Update the `apply_layout` tool description to say when `userRequested` may be set.
+    - _Requirements: 15.1 to 15.14_
+
+- [x] 10. Checkpoint: apply_layout
+  - Run `npm test`, `npm run typecheck` and `npm run build` in the root, one at a time.
+
+- [x] 11. System prompt rules 58 to 68
+  - [x] 11.1 Write the preservation test for rules 1 to 57
+    - Build the prompt for My_Yard and a no-pets design and assert that rules 1 to 57 are present, in order, with their exact text (copy each from the current file into the test). The test passes before the change. The existing prompt tests must still pass.
+    - _Requirements: 4.1, 4.12, 16.1, 16.10_
+  - [x] 11.2 Write `backend/src/claude/systemPrompt.designerPolish.test.ts`
+    - Assert rules 58 to 68 in order, each with its required content (quote sun hours to one decimal, `find_spot` before `apply_layout`, seating beside the named room and at least 3 m by 3 m, scented plants within 3 m, catalogue trees and `recommendedCount`, `userRequested` only for a named plant, cover every Area, styles first, low-maintenance and `brisbaneNotes`, the opening line only for a finished layout, pets, site first).
+    - Rule 67: with `hasPets` true and false the text differs, and the no-pet text appears only without pets.
+    - Rule 68: with no house, the rule contains "no house" and every line of the example reply from Requirement 16.14, word for word. With a house, the example lines are absent and the rule says the Design already has a house.
+    - **Property 18: Prompt rules are present and stable**
+    - **Validates: Requirements 4.1 to 4.11, 16.1 to 16.6, 16.12 to 16.16**
+  - [ ]* 11.3 Property test: the prompt depends on pets and on the house (Property 19)
+    - **Property 19: Prompt depends on pets**
+    - **Validates: Requirements 16.3, 16.4, 16.11**
+  - [x] 11.4 Implement rules 58 to 68 in `backend/src/claude/systemPrompt.ts`
+    - Append after rule 57, keep rules 1 to 57 unchanged. Add `hasHouse(design)` and the constant `SITE_QUESTIONS_EXAMPLE`. Rule 66 narrows rule 57. Rule 65 extends rule 45. Rule 68 does not remove rule 8.
+    - _Requirements: 4.1 to 4.11, 9.7, 15.14, 16.1 to 16.6, 16.12 to 16.16_
+
+- [x] 12. Checkpoint: prompt
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `backend/`, one at a time.
+
+- [x] 13. My_Yard fixture naming
+  - [x] 13.1 Write the fixture-name tests
+    - A test that the fixture holds "Bedroom", "Bedroom west window" and "Bedroom south window", that the old names are gone, that ids and coordinates are unchanged from the current fixture (copy the current values into the test), and that `docs/my-yard.design.json` agrees with the fixture on these names. Update the existing fixture tests that mention the old names to the new names. Do not weaken them.
+    - _Requirements: 5.1 to 5.6_
+  - [x] 13.2 Rename in `src/fixtures/myYard.ts` and `docs/my-yard.design.json`
+    - Change the structure name, the lookup `d.structures.find(...)`, and the two window names. Do not edit any file in `data/`. If a golden contains an old name, stop and tell the user.
+    - Update the names used by the rung tests of task 1 if they mention the old names.
+    - _Requirements: 5.1 to 5.8_
+  - [ ]* 13.3 Property test: the fixture names (Property 20)
+    - **Property 20: Fixture names**
+    - **Validates: Requirements 5.1 to 5.6**
+
+- [x] 14. Checkpoint: fixture
+  - Run `npm test`, `npm run typecheck` and `npm run build` in the root, then `npm test` in `backend/` and `frontend/` (their tests may use the fixture), one at a time.
+
+- [x] 15. Chat formatting
+  - [x] 15.1 Write `frontend/src/chat/messageParser.test.ts` (unit tests)
+    - `**bold**`, `*italic*`, bold containing italic, `- ` and `* ` lists, single line breaks, blank-line paragraphs, unbalanced markers shown as text, `* ` at a line start is a list and not italic.
+    - _Requirements: 6.1 to 6.4, 6.7_
+  - [x] 15.2 Write `frontend/src/chat/MessageText.test.tsx`
+    - Renders `<strong>`, `<em>`, `<ul>`, `<li>`, `<br>`. A message with `<script>alert(1)</script>` renders as the text and the container has no `script` element. A test reads the source of `MessageText.tsx` and `messageParser.ts` and fails if `dangerouslySetInnerHTML` appears. User messages stay plain.
+    - **Property 22: No script element** (example tests here, required)
+    - **Validates: Requirements 6.5, 6.6, 6.10**
+  - [x] 15.3 Write the no-script property test (Property 22) in `MessageText.property.test.tsx`
+    - For generated strings (including `<`, `>`, `*` and newlines) the rendered message has no `script` element and its text content equals the input with only the formatting markers removed.
+    - **Property 22: No script element**
+    - **Validates: Requirements 6.5, 6.6, 6.8, 6.11**
+  - [ ]* 15.4 Property test: the parser never throws and keeps text (Property 21)
+    - **Property 21: Parser never throws and keeps text**
+    - **Validates: Requirements 6.7, 6.8**
+  - [x] 15.5 Implement `messageParser.ts` and `MessageText.tsx`, and use them in `ChatPanel.tsx`
+    - Assistant messages only. Change the wrapper from `<p>` to `<div>` with the same class. Add the `strong`, `em`, `ul` and `li` styles with Theme_File variables only. The existing ChatPanel tests must still pass. If one selects `p.chat-panel__text`, stop and ask the user.
+    - _Requirements: 6.1 to 6.13_
+
+- [x] 16. Display names and pets filter (2D)
+  - [x] 16.1 Write `frontend/src/plan/areaDisplayName.test.ts`
+    - `front_yard` gives `Front yard`, `side_south` gives `Side (south)`, `backyard_west` gives `Backyard (west)`, `north` gives `North`, `side_north_east` gives `Side (north east)`, `Rear lawn` gives `Rear lawn`.
+    - _Requirements: 8.2, 8.3, 8.4_
+  - [ ]* 16.2 Property test: display names (Property 25)
+    - **Property 25: Display names**
+    - **Validates: Requirements 8.3, 8.4, 8.5**
+  - [x] 16.3 Implement `areaDisplayName.ts` and `fitLabel`, and use them for the Area labels in `PlanView.tsx`
+    - Test that the three example names with a narrow Area keep their right edge inside the lot. The stored names and the backend calls do not change.
+    - _Requirements: 8.1, 8.6, 8.7_
+  - [x] 16.4 Write `frontend/src/plants/petFilter.test.ts` and the Plan_View and Scene_View tests
+    - `withoutPetToxic` removes only `pet_toxic` warnings. With `hasPets` false there is no skull in the Plan_View, no `pet_toxic` entry in the Warnings_Panel, and no skull object in the 3D scene. With `hasPets` true they are shown as before. Other warning kinds are unchanged. The input Check_Result is not mutated.
+    - _Requirements: 8.8 to 8.12_
+  - [ ]* 16.5 Property test: the pets filter (Property 26)
+    - **Property 26: Pets filter**
+    - **Validates: Requirements 8.8 to 8.12**
+  - [x] 16.6 Implement `petFilter.ts` and derive `displayCheckResult` in `App.tsx`
+    - Pass it to the Plan_View, the Warnings_Panel and the Scene_View. Existing haunted-ui tests must still pass. If the Frontend has a pets toggle separate from `design.hasPets`, use that one and record it under Findings.
+    - _Requirements: 8.8 to 8.13_
+
+- [x] 17. Checkpoint: chat and 2D
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `frontend/`, one at a time.
+
+- [x] 18. 3D cosmetics
+  - [x] 18.1 Write the preservation test for the 3D scene
+    - Existing scene tests pass. Add a test that, with no `scene-*` tokens in the ColourMap, `buildScene` gives the same colours as before (fallback to the `color-*` tokens).
+    - _Requirements: 7.11_
+  - [x] 18.2 Write the theme tests in `frontend/src/scene/sceneTheme.test.ts`
+    - The `scene-*` tokens exist in `:root` and in `[data-theme='day']`. Day roof, wall and ground are lighter (higher luminance) than Night, and the intensities are higher in Day. In both themes each object token has a contrast against the ground token of at least `MIN_OBJECT_CONTRAST` (1.5 to start).
+    - **Property 24: Theme contrast** (object part)
+    - **Validates: Requirements 7.1, 7.2, 7.3**
+  - [x] 18.3 Add the `scene-*` tokens to `theme.css`, read them in `sceneBuilder.ts` through `colourFor(colours, 'scene-...', 'color-...')`, and use the intensity tokens in the Three_Layer
+    - Tune the Night values until the 18.2 test passes. Record the final `MIN_OBJECT_CONTRAST` under Findings. No colour literal in a component.
+    - _Requirements: 7.1, 7.2, 7.3_
+  - [x] 18.4 Write the framing tests in `frontend/src/scene/cameraPresets.framing.test.ts`
+    - `projectedWidthFill` for the hero and reset presets is between 0.75 and 0.85 for several lot sizes and for aspects 16/9 and 4/3, except where the vertical clamp applies, where the vertical NDC span is at most 1.9.
+    - **Property 23: Framing**
+    - **Validates: Requirements 7.4, 7.5**
+  - [x] 18.5 Implement `projectedWidthFill`, the bisection in `heroView` and `resetView`, and the `aspect` parameter
+    - The Three_Layer passes the canvas aspect. The existing preset tests must still pass. If one pins the old distance, stop and ask the user.
+    - _Requirements: 7.4, 7.5, 7.11_
+  - [x] 18.6 Write the layout tests, then fix the Scene_View layout
+    - DOM order: pill row first, canvas container second, the hover label inside the pill row and last. CSS test: `white-space: nowrap` and ellipsis on the label, `flex: 1` and `min-height: 0` on the canvas container, and no absolutely positioned control over the canvas. Then remove the empty band above the canvas. Do not change the 2D layout.
+    - _Requirements: 7.6 to 7.10_
+  - [ ]* 18.7 Property test: framing for generated lots (Property 23)
+    - **Validates: Requirements 7.4, 7.5**
+
+- [x] 19. Checkpoint: 3D cosmetics
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `frontend/`, one at a time.
+
+- [x] 20. 3D plant shapes
+  - [x] 20.1 Write the preservation test
+    - Existing scene tests pass. For My_Yard, the scene has exactly one `plant` object per placement, the same `shape` values as before, the same ids and the same fills. Trees have a trunk shape as before.
+    - **Property 28: One plant object per placement**
+    - **Validates: Requirements 11.8, 11.13, 11.16**
+  - [x] 20.2 Write `frontend/src/scene/plantParts.test.ts`
+    - Per form: canopy has 3 to 5 ellipsoids near the bed surface and no trunk, flowering adds dots, herb has low mounds, strappy has blades, groundcover has one mat, fern has fronds. The same seed gives the same parts, and different seeds give different parts. Parts stay inside the placement's `spread` (not `matureSpread`) and `matureHeight`. A test uses a placement whose `spread` differs from the catalogue `matureSpread`.
+    - **Property 27: Plant parts stay inside**
+    - **Validates: Requirements 11.2 to 11.10, 11.15**
+  - [ ]* 20.3 Property test: plant parts stay inside (Property 27, generated)
+    - Generated forms, spreads, heights and seeds: every part inside radius `spread / 2` and height, part count at most 12, same seed same parts.
+    - **Validates: Requirements 11.9, 11.10, 11.15**
+  - [x] 20.4 Implement `plantParts.ts` (FNV-1a seed, `mulberry32`) and add `parts` to the plant Scene_Object
+    - `buildPlantObjects` calls it with the placement's `spread` and the entry's `matureHeight` (or the neutral height). The `shape` field and the fills, effects and keep flags do not change. Trees get no `parts`.
+    - _Requirements: 11.1 to 11.14_
+  - [x] 20.5 Render `parts` in the Three_Layer
+    - Ellipsoids, dots, blades, fronds and mats, with the fill, ghost opacity and drooping of the plant object. Fall back to the old geometry when `parts` is absent. Keep hover and selection working on every part through the source id. Dispose of the geometry and materials as the layer does now.
+    - _Requirements: 11.11, 11.12, 11.13_
+  - [ ]* 20.6 Property test: one plant object per placement for generated Designs (Property 28)
+    - **Validates: Requirements 11.8, 11.13**
+
+- [x] 21. 3D labels
+  - [x] 21.1 Write `frontend/src/scene/contrast.test.ts` and `labelLayout.test.ts`
+    - `contrastRatio('#000000', '#ffffff')` is 21 and the WCAG reference pairs match. `labelVisible` is false when the text is wider than the footprint minus padding, true otherwise, and false when the anchor is behind the camera.
+    - _Requirements: 10.5, 10.6, 10.12_
+  - [ ]* 21.2 Property test: label visibility (Property 29)
+    - **Property 29: Label visibility**
+    - **Validates: Requirements 10.5, 10.6**
+  - [x] 21.3 Write the label data tests in `sceneBuilder.labels.test.ts`
+    - `buildScene` gives one label per bed, structure and Area, with Area text from `areaDisplayName`, anchors above the object, no label for a Design with none, and no change to the one-to-one Scene_Object counts.
+    - _Requirements: 10.1, 10.2, 10.3, 10.14_
+  - [x] 21.4 Write the label theme test
+    - In both themes `--scene-label-text` against `--scene-label-bg` is at least 4.5:1, read from `theme.css`.
+    - **Property 24: Theme contrast** (label part)
+    - **Validates: Requirements 10.7, 10.8, 10.12**
+  - [x] 21.5 Implement `contrast.ts`, `labelLayout.ts`, the `labels` field, the label tokens and the DOM overlay in the Three_Layer
+    - The overlay has `pointer-events: none`. Labels are projected from their anchors, measured once with a canvas context and cached, and hidden when no context is available. They update only when the camera moves. The Scene_Summary stays accurate.
+    - _Requirements: 10.1 to 10.14_
+
+- [x] 22. Checkpoint: 3D shapes and labels
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `frontend/`, one at a time.
+
+- [x] 23. Louvre pills in 3D and keep controls
+  - [x] 23.1 Find the existing code
+    - Read the 2D Plan_Controls, the Api_Client louvre function, the Selection_Panel, `backend/src/routes/` and the Api_Client keep function. Record the louvre function name and whether a Keep_Route exists under Findings.
+    - _Requirements: 12.3, 13.10_
+  - [x] 23.2 Write the preservation test for the 2D pills
+    - The existing Plan_Controls tests pass. Add a test that records the arguments the 2D pills pass to the Api_Client function.
+    - _Requirements: 12.13_
+  - [x] 23.3 Write the louvre tests
+    - Pills show if and only if a louvred roof exists, call the same Api_Client function with the same arguments as 2D, are disabled during the call, mark the current state with `aria-pressed`, show the 2D error text on failure and leave the roof unchanged, and the 3D roof changes from the returned Design.
+    - **Property 30: Louvre pills**
+    - **Validates: Requirements 12.1 to 12.9**
+  - [x] 23.4 Extract `LouvrePills` and `useLouvres` into `frontend/src/plan/`, use them in the 2D and 3D pill rows
+    - No new route. Theme_File variables only.
+    - _Requirements: 12.1 to 12.12_
+  - [x] 23.5 Write the keep tests
+    - A pure `keepUi(item)` test. Panel tests: "Kept" and "Stop keeping" show if and only if `keep` is true, "Stop keeping" calls the Keep_Route with `keep: false` and replaces the Design, a failed call shows the error and leaves the item kept, Remove on a kept item makes no remove call and shows the message with a "Stop keeping" button, and items without `keep` behave as before. Cover structure, bed, tree and plant placement.
+    - **Property 31: Keep UI**
+    - **Validates: Requirements 13.1 to 13.9, 13.12**
+  - [x] 23.6 Implement the keep controls and, only if no route exists, the backend Keep_Route
+    - If the backend needs a route, add it beside the other item routes, forward the MCP_Server result unchanged, and add a backend test. `set_keep` itself does not change.
+    - _Requirements: 13.1 to 13.13_
+  - [ ]* 23.7 Property tests for Properties 30 and 31 over generated Designs
+    - **Validates: Requirements 12.1, 12.2, 13.1, 13.7**
+
+- [x] 24. Checkpoint: louvres and keep
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `frontend/`, then in `backend/` if a route was added, one at a time.
+
+- [x] 25. Eval case
+  - [x] 25.1 Add the My_Yard case to `evals.md`
+    - Follow the layout of the existing cases. Brief: organised edged beds, low maintenance, scented herbs, fragrant flowers, dwarf fruit trees, a patio with a partial louvred roof beside the Bedroom, pool and garden views, keep the palms, no pets. Pass conditions from Requirement 17.2. Leave the existing cases unchanged. Nothing runs it in `npm test`.
+    - _Requirements: 17.1 to 17.5_
+
+- [x] 26. Final checkpoint
+  - Run `npm test`, `npm run typecheck` and `npm run build` in the root, `backend/` and `frontend/`, one at a time. All must pass, with no golden regenerated and no test weakened, skipped or deleted. Fill in every item under Findings in `design.md`. Ask the user if anything is left open.

@@ -3,6 +3,7 @@ import type { Style } from './styles/schema.js';
 import type { Category, PlantCatalogue, SunClass, Tag, ToxicToPets } from './plants/types.js';
 import { sunFit } from './plants/sunBand.js';
 import { inscribedCircleDiameter } from './plants/overlap.js';
+import { recommendedCount } from './plantFit.js';
 
 export const SUN_FITS = ['good', 'marginal'] as const;
 
@@ -20,6 +21,10 @@ export interface PlantSuggestion {
   fit: { sunFit: (typeof SUN_FITS)[number]; sizeFit: 'fits' };
   /** Present on footprint (polygon) and Brief/Style-aware calls; absent on plain bed-only calls. */
   reasons?: ReasonCode[];
+  /** Present on footprint calls: how many of this plant fit the footprint at a natural fullness. */
+  recommendedCount?: number;
+  /** Present on footprint calls: the catalogue's Brisbane growing notes, as data for the designer to read. */
+  brisbaneNotes?: string;
 }
 
 export interface SuggestFilters {
@@ -83,7 +88,7 @@ function scoreAll(
   return out;
 }
 
-export const REASON_CODES = ['sun_fit', 'fragrant', 'low_maintenance', 'style_match'] as const;
+export const REASON_CODES = ['sun_fit', 'fragrant', 'low_maintenance', 'style_match', 'edible'] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 
 // Flat boosts. Each applies at most once per plant, so a plant with a preferred tag never
@@ -91,6 +96,16 @@ export type ReasonCode = (typeof REASON_CODES)[number];
 const BOOST_STYLE = 20;
 const BOOST_LOW_MAINTENANCE = 10;
 const BOOST_FRAGRANT = 10;
+/** Raises edible plants when the Brief says the yard is for vegetables or herbs. */
+export const BOOST_EDIBLE = 15;
+
+/** True when the Brief's uses mention growing vegetables or herbs. */
+function wantsEdibles(brief: Brief | undefined): boolean {
+  return (brief?.uses ?? []).some((u) => {
+    const use = u.trim().toLowerCase();
+    return use === 'vegetables' || use === 'vegetable' || use === 'herbs' || use === 'herb';
+  });
+}
 
 export interface SuggestPlantsFootprint {
   polygon: Point[];
@@ -103,7 +118,12 @@ export interface DesignerSuggestFilters extends SuggestFilters {
   style?: Pick<Style, 'preferredTags' | 'avoidTags'>;
   hasPets?: boolean;
   limit?: number;
+  /** Unit vector pointing to the south side of the page, for the recommended counts. Default: down the page. */
+  southVector?: Point;
 }
+
+/** Down the page, which is south when northAngle is 0. */
+const DEFAULT_SOUTH: Point = [0, -1];
 
 /**
  * Plant suggestions for any footprint. Wraps the existing scoring (sun fit, size fit) and adds
@@ -114,12 +134,13 @@ export function suggestPlantsForFootprint(
   catalogue: PlantCatalogue,
   filters: DesignerSuggestFilters,
 ): PlantSuggestion[] {
-  const { brief, style, hasPets, limit, ...base } = filters;
+  const { brief, style, hasPets, limit, southVector, ...base } = filters;
   const bed = { id: '', name: '', polygon: footprint.polygon, surface: 'mulch' } as Bed;
   // Score and size-filter with the existing function, with its own cap lifted.
   const all = scoreAll(bed, footprint.summerHours, footprint.winterHours, catalogue, base);
   const preferred = new Set<Tag>(style?.preferredTags ?? []);
   const avoided = new Set<Tag>(style?.avoidTags ?? []);
+  const edibleWanted = wantsEdibles(brief);
   const out: PlantSuggestion[] = [];
   for (const s of all) {
     if (hasPets && s.toxicToPets.status === 'toxic') continue;
@@ -140,9 +161,27 @@ export function suggestPlantsForFootprint(
       score += BOOST_FRAGRANT;
       reasons.push('fragrant');
     }
+    if (edibleWanted && plant?.edible === true) {
+      score += BOOST_EDIBLE;
+      reasons.push('edible');
+    }
     out.push({ ...s, score, reasons });
   }
   out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return out.slice(0, limit ?? MAX_SUGGESTIONS);
+  const top = out.slice(0, limit ?? MAX_SUGGESTIONS);
+  // Recommended counts use the real arrangeBed fit rule. Plants of equal spread share one answer.
+  const south = southVector ?? DEFAULT_SOUTH;
+  const counts = new Map<number, number>();
+  for (const s of top) {
+    let n = counts.get(s.matureSpread);
+    if (n === undefined) {
+      n = recommendedCount(footprint.polygon, s.matureSpread, south);
+      counts.set(s.matureSpread, n);
+    }
+    s.recommendedCount = n;
+    const notes = catalogue.getPlant(s.id)?.brisbaneNotes;
+    if (notes !== undefined) s.brisbaneNotes = notes;
+  }
+  return top;
 }
 
