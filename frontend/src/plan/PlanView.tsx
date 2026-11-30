@@ -11,7 +11,18 @@ import {
   type ReactNode,
 } from 'react';
 import { INITIAL_SEASON, seasonReducer } from './season';
-import type { Bed, CheckResult, Design, Point, Structure } from '../api/types';
+import type {
+  Bed,
+  Area,
+  BedEdging,
+  CheckResult,
+  Design,
+  Point,
+  Structure,
+  Tree,
+  Window as DesignWindow,
+} from '../api/types';
+import { treeSymbol } from './treeSymbol';
 import { styleGroupFor, structureTooltip } from './structureStyle';
 import { boundingBox, planTransformForLot, withViewport, type PanelSize } from './transform';
 import { useViewport } from './useViewport';
@@ -54,6 +65,12 @@ export interface PlanViewProps {
   editBusy?: boolean;
   /** Plain error message from the last failed removal or clear. */
   editError?: string | null;
+  /** Opens or closes a louvred roof. The caller sends the request and replaces the design. */
+  onSetLouvres?: (structureId: string, state: 'open' | 'closed') => void;
+  /** Ids of louvred roofs whose request is in flight. */
+  louvreBusy?: ReadonlySet<string>;
+  /** Plain error message from the last failed louvre request. */
+  louvreError?: string | null;
 }
 
 const NO_DESIGN_LABEL = 'Plan view: no design loaded';
@@ -86,12 +103,14 @@ const RULER_MINOR_TICK_PX = 3;
 const RULER_LABEL_GAP_PX = 2;
 
 /** Props that make an SVG group selectable with the mouse (via the svg click) and the keyboard. */
-function selectableProps(label: string, selected: boolean, onSelect: () => void) {
+function selectableProps(label: string, selected: boolean, onSelect: () => void, asGroup = false) {
   return {
-    role: 'button' as const,
+    // A louvred roof has its own named toggle pill, so the drawing symbol is a focusable group, not a second button
+    // with the same name.
+    role: asGroup ? ('group' as const) : ('button' as const),
     tabIndex: 0,
     'aria-label': label,
-    'aria-pressed': selected,
+    'aria-pressed': asGroup ? undefined : selected,
     'data-selected': selected ? 'true' : undefined,
     onKeyDown: (e: ReactKeyboardEvent<SVGGElement>) => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -108,12 +127,15 @@ const FALLBACK_WARNING_MARK_SIZE_PX = 14;
 const KNOWN_TYPES = new Set([
   'house', 'path', 'fence', 'water_tank', 'compost_bin', 'shed', 'patio', 'seating',
   'netted_enclosure', 'shade_house', 'glasshouse',
+  'pool', 'pool_fence', 'garage', 'deck', 'gazebo', 'louvred_roof', 'lawn',
 ]);
 
 /** The texture fill for a structure type, or undefined when the type has none. */
 function textureFor(type: string): string | undefined {
   if (type === 'patio' || type === 'path') return 'url(#texture-paving)';
-  if (type === 'house') return 'url(#texture-roof)';
+  if (type === 'house' || type === 'garage') return 'url(#texture-roof)';
+  if (type === 'deck') return 'url(#texture-timber)';
+  if (type === 'lawn') return 'url(#texture-lawn)';
   return undefined;
 }
 
@@ -156,6 +178,15 @@ function bedLabelPosition(bed: Bed, toScreen: (p: Point) => [number, number]): [
     return toScreen([box.minX, box.minY + box.height]);
   }
   const [x, y] = toScreen(anchor);
+  return [x + BED_LABEL_INSET_PX, y + BED_LABEL_INSET_PX];
+}
+
+/** Screen position of a structure label's top-left, just inside the top-left corner of the bounding box. */
+function structureLabelPosition(
+  box: { minX: number; minY: number; width: number; height: number },
+  toScreen: (p: Point) => [number, number],
+): [number, number] {
+  const [x, y] = toScreen([box.minX, box.minY + box.height]);
   return [x + BED_LABEL_INSET_PX, y + BED_LABEL_INSET_PX];
 }
 
@@ -235,9 +266,151 @@ function renderFittedLabel(
   );
 }
 
+/** Screen-pixel box of a polygon. */
+function screenBox(polygon: Point[], toScreen: (p: Point) => [number, number]) {
+  const pts = polygon.map((p) => toScreen(p));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+/** Pool ripples, louvre slats and path joints are spaced in screen pixels. */
+const RIPPLE_STEP_PX = 14;
+const LOUVRE_STEP_PX = 7;
+const GAZEBO_POST_RADIUS_PX = 3;
+const GATE_MIN_PX = 8;
+const GATE_WIDTH_M = 0.9;
+const STONE_MIN_COUNT = 2;
+const JOINT_STEP_M = 1.5;
+
+/** The structure's drawing tier: lower tiers are drawn first. */
+function layerOf(type: string): number {
+  if (type === 'lawn') return 0;
+  if (type === 'pool' || type === 'pool_fence') return 1;
+  if (type === 'patio' || type === 'deck' || type === 'path') return 2;
+  if (type === 'louvred_roof') return 3;
+  return 4;
+}
+
+function pathTexture(s: Structure): string | undefined {
+  if (s.material === 'gravel') return 'url(#texture-gravel)';
+  if (s.material === 'stepping_stones' || s.material === 'concrete') return undefined;
+  return 'url(#texture-paving)';
+}
+
+const KEEP_MARKER_HALF_PX = 6;
+const KEEP_MARKER_INSET_PX = 8;
+const WINDOW_LENGTH_M = 1;
+const WINDOW_MIN_LENGTH_PX = 10;
+const WINDOW_THICKNESS_PX = 4;
+const TREE_MIN_RADIUS_PX = 3;
+const TREE_SHADOW_OFFSET_PX = 2;
+const EDGING_MATERIALS: Exclude<BedEdging, 'none'>[] = ['steel', 'brick', 'timber', 'stone'];
+const TREE_KINDS: Tree['kind'][] = ['palm', 'broadleaf', 'conifer'];
+
+/** A small diamond marker with the text alternative "keep", centred on (x, y) in screen pixels. */
+function renderKeepMarker(x: number, y: number): ReactNode {
+  const h = KEEP_MARKER_HALF_PX;
+  return (
+    <g data-testid="keep-marker" role="img" aria-label="keep" transform={`translate(${x} ${y})`} pointerEvents="none">
+      <polygon className="plan-view__keep-marker" points={`0,${-h} ${h},0 0,${h} ${-h},0`} />
+    </g>
+  );
+}
+
+function treeTooltip(t: Tree): string {
+  return `${t.name} (${t.kind}), height ${t.height} m, spread ${t.spread} m`;
+}
+
+/** A tree drawn top-down as a landscape-plan symbol, sized from its canopy diameter. */
+function renderTree(t: Tree, toScreen: (p: Point) => [number, number], scale: number): ReactNode {
+  const [cx, cy] = toScreen(t.position);
+  const r = Math.max((t.spread * scale) / 2, TREE_MIN_RADIUS_PX);
+  const sym = treeSymbol(t.kind, r);
+  return (
+    <g
+      key={t.id}
+      data-testid="tree"
+      className="plan-view__tree"
+      role="img"
+      aria-label={t.name}
+      data-tree-kind={t.kind}
+      data-spread-m={String(t.spread)}
+    >
+      <title>{treeTooltip(t)}</title>
+      <g transform={`translate(${cx} ${cy})`}>
+        <path
+          className="plan-view__tree-shadow"
+          data-testid="tree-shadow"
+          d={sym.shadow}
+          transform={`translate(${TREE_SHADOW_OFFSET_PX} ${TREE_SHADOW_OFFSET_PX})`}
+          filter="url(#plant-shadow-blur)"
+          aria-hidden="true"
+        />
+        <path className="plan-view__tree-outline" data-testid="tree-outline" d={sym.outline} />
+        <path className="plan-view__tree-canopy" data-testid="tree-canopy" d={sym.canopy} />
+        {sym.fronds.map((d, i) => (
+          <path key={`f${i}`} className="plan-view__tree-frond" data-testid="tree-fronds" d={d} />
+        ))}
+        {sym.layers.map((d, i) => (
+          <path key={`l${i}`} className="plan-view__tree-layer" data-testid="tree-layers" d={d} />
+        ))}
+        <path className="plan-view__tree-sunlit" data-testid="tree-sunlit" d={sym.sunlit} />
+        <path className="plan-view__tree-branches" data-testid="tree-branches" d={sym.branches} />
+        <path className="plan-view__tree-highlights" data-testid="tree-highlights" d={sym.highlights} />
+        {t.keep && renderKeepMarker(r * 0.7, -r * 0.7)}
+      </g>
+    </g>
+  );
+}
+
+/** A small blue mark on the house wall nearest the window, lying along that wall. */
+function renderWindow(
+  w: DesignWindow,
+  house: Structure | undefined,
+  toScreen: (p: Point) => [number, number],
+  scale: number,
+): ReactNode {
+  const [x, y] = toScreen(w.position);
+  let angle = 0;
+  if (house && house.polygon.length >= 3) {
+    let bestDist = Infinity;
+    house.polygon.forEach((p, i) => {
+      const [ax, ay] = toScreen(p);
+      const [bx, by] = toScreen(house.polygon[(i + 1) % house.polygon.length]);
+      const dx = bx - ax;
+      const dy = by - ay;
+      const len2 = dx * dx + dy * dy;
+      if (len2 === 0) return;
+      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2));
+      const dist = Math.hypot(x - (ax + t * dx), y - (ay + t * dy));
+      if (dist < bestDist) {
+        bestDist = dist;
+        angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+      }
+    });
+  }
+  const length = Math.max(WINDOW_MIN_LENGTH_PX, WINDOW_LENGTH_M * scale);
+  return (
+    <g key={w.id} data-testid="window" role="img" aria-label={w.name} transform={`translate(${x} ${y}) rotate(${angle})`}>
+      <title>{`${w.name} (facing ${w.facing})`}</title>
+      <rect
+        className="plan-view__window-mark"
+        x={-length / 2}
+        y={-WINDOW_THICKNESS_PX / 2}
+        width={length}
+        height={WINDOW_THICKNESS_PX}
+      />
+    </g>
+  );
+}
+
 function renderStructure(
   s: Structure,
   toScreen: (p: Point) => [number, number],
+  scale: number,
   selected: boolean,
   onSelect: () => void,
 ) {
@@ -245,8 +418,171 @@ function renderStructure(
   const suffix = typeSuffix(s.type);
   const points = toPointsAttr(s.polygon, toScreen);
   const className = `plan-view__structure plan-view__structure--${suffix}`;
+  const box = screenBox(s.polygon, toScreen);
+  const clipId = `clip-structure-${s.id}`;
+  const clip = (
+    <clipPath id={clipId}>
+      <polygon points={points} />
+    </clipPath>
+  );
   let polygon: ReactNode;
-  if (group === 'fence') {
+  if (s.type === 'pool') {
+    const lines: ReactNode[] = [];
+    for (let y = box.y + RIPPLE_STEP_PX / 2; y < box.y + box.height; y += RIPPLE_STEP_PX) {
+      const w = Math.max(box.width / 8, 4);
+      let d = `M ${box.x} ${y}`;
+      for (let x = box.x; x < box.x + box.width; x += w * 2) d += ` q ${w / 2} -3 ${w} 0 t ${w} 0`;
+      lines.push(<path key={y} className="plan-view__pool-ripple" d={d} />);
+    }
+    if (lines.length === 0) {
+      lines.push(
+        <path key="r" className="plan-view__pool-ripple" d={`M ${box.x} ${box.y + box.height / 2} h ${box.width}`} />,
+      );
+    }
+    polygon = (
+      <>
+        {clip}
+        <polygon className={className} data-testid="pool-water" points={points} />
+        <g data-testid="pool-ripples" clipPath={`url(#${clipId})`} aria-hidden="true" pointerEvents="none">
+          {lines}
+        </g>
+        <polygon className="plan-view__pool-coping" data-testid="pool-coping" points={points} aria-hidden="true" />
+      </>
+    );
+  } else if (s.type === 'pool_fence') {
+    let gate: ReactNode = null;
+    if (s.gate && s.polygon.length >= 3) {
+      const [gx, gy] = toScreen(s.gate);
+      let best = { dist: Infinity, ux: 1, uy: 0 };
+      s.polygon.forEach((p, i) => {
+        const [ax, ay] = toScreen(p);
+        const [bx, by] = toScreen(s.polygon[(i + 1) % s.polygon.length]);
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len2 = dx * dx + dy * dy;
+        const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((gx - ax) * dx + (gy - ay) * dy) / len2));
+        const dist = Math.hypot(gx - (ax + t * dx), gy - (ay + t * dy));
+        if (dist < best.dist && len2 > 0) best = { dist, ux: dx / Math.sqrt(len2), uy: dy / Math.sqrt(len2) };
+      });
+      const half = Math.max(GATE_MIN_PX, (GATE_WIDTH_M * scale) / 2);
+      gate = (
+        <line
+          className="plan-view__gate"
+          data-testid="gate"
+          x1={gx - best.ux * half}
+          y1={gy - best.uy * half}
+          x2={gx + best.ux * half}
+          y2={gy + best.uy * half}
+        >
+          <title>gate</title>
+        </line>
+      );
+    }
+    polygon = (
+      <>
+        <polygon
+          className={`${className} plan-view__railing`}
+          data-testid="fence-railing"
+          data-dashed="true"
+          points={points}
+        />
+        {gate}
+      </>
+    );
+  } else if (s.type === 'gazebo') {
+    polygon = (
+      <>
+        <polygon className={className} points={points} />
+        {s.polygon.map((p, i) => {
+          const [cx, cy] = toScreen(p);
+          return (
+            <circle
+              key={i}
+              className="plan-view__gazebo-post"
+              data-testid="gazebo-post"
+              cx={cx}
+              cy={cy}
+              r={GAZEBO_POST_RADIUS_PX}
+              aria-hidden="true"
+            />
+          );
+        })}
+      </>
+    );
+  } else if (s.type === 'louvred_roof') {
+    const slats: ReactNode[] = [];
+    if (s.louvreState === 'closed') {
+      for (let y = box.y + LOUVRE_STEP_PX / 2; y < box.y + box.height; y += LOUVRE_STEP_PX) {
+        slats.push(<line key={y} className="plan-view__louvre-slat" x1={box.x} y1={y} x2={box.x + box.width} y2={y} />);
+      }
+      if (slats.length === 0) {
+        const y = box.y + box.height / 2;
+        slats.push(<line key="s" className="plan-view__louvre-slat" x1={box.x} y1={y} x2={box.x + box.width} y2={y} />);
+      }
+    }
+    polygon = (
+      <>
+        {clip}
+        <polygon className={className} points={points} />
+        {slats.length > 0 && (
+          <g data-testid="louvre-slats" clipPath={`url(#${clipId})`} aria-hidden="true" pointerEvents="none">
+            {slats}
+          </g>
+        )}
+      </>
+    );
+  } else if (s.type === 'path' && s.material === 'stepping_stones') {
+    const horizontal = box.width >= box.height;
+    const long = horizontal ? box.width : box.height;
+    const short = horizontal ? box.height : box.width;
+    const stone = Math.max(Math.min(short * 0.7, 18), 3);
+    const count = Math.max(STONE_MIN_COUNT, Math.floor(long / (stone * 1.5)));
+    const step = long / count;
+    const stones: ReactNode[] = [];
+    for (let i = 0; i < count; i++) {
+      const along = (horizontal ? box.x : box.y) + step * (i + 0.5);
+      const cx = horizontal ? along : box.x + box.width / 2;
+      const cy = horizontal ? box.y + box.height / 2 : along;
+      stones.push(
+        <ellipse
+          key={i}
+          className="plan-view__path-stone"
+          data-testid="path-stone"
+          cx={cx}
+          cy={cy}
+          rx={stone / 2}
+          ry={stone / 2.4}
+        />,
+      );
+    }
+    polygon = (
+      <>
+        <polygon className={className} points={points} fillOpacity={0.25} strokeOpacity={0.4} />
+        {stones}
+      </>
+    );
+  } else if (s.type === 'path' && s.material === 'concrete') {
+    const horizontal = box.width >= box.height;
+    const stepPx = Math.max(JOINT_STEP_M * scale, 6);
+    let d = '';
+    if (horizontal) for (let x = box.x + stepPx; x < box.x + box.width; x += stepPx) d += `M ${x} ${box.y} V ${box.y + box.height} `;
+    else for (let y = box.y + stepPx; y < box.y + box.height; y += stepPx) d += `M ${box.x} ${y} H ${box.x + box.width} `;
+    if (d === '') d = horizontal ? `M ${box.x + box.width / 2} ${box.y} V ${box.y + box.height}` : `M ${box.x} ${box.y + box.height / 2} H ${box.x + box.width}`;
+    polygon = (
+      <>
+        {clip}
+        <polygon className={className} points={points} />
+        <path
+          className="plan-view__path-joint"
+          data-testid="path-joints"
+          d={d}
+          clipPath={`url(#${clipId})`}
+          aria-hidden="true"
+          pointerEvents="none"
+        />
+      </>
+    );
+  } else if (group === 'fence') {
     polygon = (
       <polygon
         className={className}
@@ -257,7 +593,7 @@ function renderStructure(
   } else if (group === 'enclosure') {
     polygon = <polygon className={className} points={points} fill="url(#enclosure-mesh)" />;
   } else {
-    const texture = textureFor(s.type);
+    const texture = s.type === 'path' ? pathTexture(s) : textureFor(s.type);
     polygon = texture ? (
       <>
         <polygon className={className} points={points} />
@@ -280,10 +616,11 @@ function renderStructure(
       data-testid="structure"
       data-style-group={group}
       className="plan-view__selectable"
-      {...selectableProps(s.name, selected, onSelect)}
+      {...selectableProps(s.name, selected, onSelect, s.type === 'louvred_roof')}
     >
       <title>{structureTooltip(s)}</title>
       {polygon}
+      {s.keep && renderKeepMarker(box.x + box.width - KEEP_MARKER_INSET_PX, box.y + KEEP_MARKER_INSET_PX)}
     </g>
   );
 }
@@ -295,6 +632,9 @@ export function PlanView({
   onClearPlants,
   editBusy = false,
   editError = null,
+  onSetLouvres,
+  louvreBusy,
+  louvreError = null,
 }: PlanViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [season, dispatchSeason] = useReducer(seasonReducer, INITIAL_SEASON);
@@ -649,6 +989,16 @@ export function PlanView({
     }
   }
 
+  const hasKeep =
+    !!design &&
+    (design.structures.some((s) => s.keep) ||
+      design.beds.some((b) => b.keep) ||
+      design.plantPlacements.some((p) => p.keep) ||
+      (design.trees ?? []).some((t) => t.keep));
+  const legendEdgings = design ? EDGING_MATERIALS.filter((m) => design.beds.some((b) => b.edging === m)) : [];
+  const legendTreeKinds = design ? TREE_KINDS.filter((k) => (design.trees ?? []).some((t) => t.kind === k)) : [];
+  const hasNewLegend = hasKeep || legendEdgings.length > 0 || legendTreeKinds.length > 0;
+
   const showShadowLegend = season === 'winter' && winterShadows !== undefined;
   const effectEntries = checkResult ? legendEntriesFor(checkResult.warnings) : [];
 
@@ -665,9 +1015,24 @@ export function PlanView({
     const compassX = size.width - margin - COMPASS_LENGTH_PX;
     const compassY = margin + COMPASS_LENGTH_PX + 16;
     const drawable = design.structures.filter((s) => s.polygon.length >= 3);
-    const obstacles = drawable.filter((s) => styleGroupFor(s.type) !== 'enclosure');
+    const byLayer = (a: Structure, b: Structure) => layerOf(a.type) - layerOf(b.type);
+    const obstacles = drawable.filter((s) => styleGroupFor(s.type) !== 'enclosure').sort(byLayer);
+    const lawns = obstacles.filter((s) => s.type === 'lawn');
+    const hasLawn = lawns.length > 0;
+    const groundTiers = obstacles.filter((s) => s.type !== 'lawn');
+    const drawStructure = (s: Structure) =>
+      renderStructure(s, toScreen, scale, isSelected('structure', s.id), () =>
+        select({ kind: 'structure', id: s.id }),
+      );
     const enclosures = drawable.filter((s) => styleGroupFor(s.type) === 'enclosure');
     const protectedBeds = design.beds.filter((b) => b.enclosureId && b.polygon.length >= 3);
+    const drawableAreas = (design.areas ?? []).filter((a) => a.width > 0 && a.depth > 0);
+    const areaPolygon = (a: Area): Point[] => [
+      [a.x, a.y],
+      [a.x + a.width, a.y],
+      [a.x + a.width, a.y + a.depth],
+      [a.x, a.y + a.depth],
+    ];
 
     const northLabel = northLabelPlacement(design.northAngle, COMPASS_LENGTH_PX, NORTH_LABEL_OFFSET_PX);
 
@@ -689,12 +1054,14 @@ export function PlanView({
       });
     }
     for (const s of drawable) {
-      if (styleGroupFor(s.type) === 'fence') continue;
+      // Fences draw no label, and an enclosure's name shows in its hover tooltip, not inside the bed (16.18).
+      if (styleGroupFor(s.type) === 'fence' || styleGroupFor(s.type) === 'enclosure') continue;
       const box = boundingBox(s.polygon)!;
       labelRequests.push({
         id: `structure:${s.id}`,
         fullLabel: s.name,
-        centre: toScreen([box.minX + box.width / 2, box.minY + box.height / 2]),
+        centre: structureLabelPosition(box, toScreen),
+        startAligned: true,
         itemSizePx: itemSize(s.polygon),
         charWidthPx: CHAR_WIDTH_XS_PX,
       });
@@ -758,19 +1125,36 @@ export function PlanView({
           <pattern id="texture-roof" width="8" height="8" patternUnits="userSpaceOnUse">
             <path className="plan-view__texture-roof-line" d="M0 8 L8 0" />
           </pattern>
+          <pattern id="texture-timber" width="16" height="6" patternUnits="userSpaceOnUse">
+            <path className="plan-view__texture-timber-line" d="M0 0.5 H16 M8 0.5 V6" />
+          </pattern>
+          <pattern id="texture-gravel" width="10" height="10" patternUnits="userSpaceOnUse">
+            <circle className="plan-view__texture-gravel-dot" cx="2" cy="2" r="0.8" />
+            <circle className="plan-view__texture-gravel-dot" cx="7" cy="4" r="0.6" />
+            <circle className="plan-view__texture-gravel-dot" cx="4" cy="8" r="0.9" />
+            <circle className="plan-view__texture-gravel-dot" cx="9" cy="9" r="0.6" />
+          </pattern>
           <clipPath id="grid-clip">
             <polygon points={toPointsAttr(design.lotBoundary, toScreen)} />
           </clipPath>
         </defs>
         <polygon className="plan-view__lot" points={toPointsAttr(design.lotBoundary, toScreen)} />
-        <polygon
-          className="plan-view__texture"
-          data-testid="texture-lawn"
-          points={toPointsAttr(design.lotBoundary, toScreen)}
-          fill="url(#texture-lawn)"
-          aria-hidden="true"
-          pointerEvents="none"
-        />
+        {!hasLawn && (
+          <polygon
+            className="plan-view__texture"
+            data-testid="texture-lawn"
+            points={toPointsAttr(design.lotBoundary, toScreen)}
+            fill="url(#texture-lawn)"
+            aria-hidden="true"
+            pointerEvents="none"
+          />
+        )}
+        {lawns.map(drawStructure)}
+        {drawableAreas.map((a) => (
+          <g key={a.id} data-testid="area" role="img" aria-label={a.name} pointerEvents="none">
+            <polygon className="plan-view__area" points={toPointsAttr(areaPolygon(a), toScreen)} />
+          </g>
+        ))}
         {drawableBeds.map((bed) => (
           <g
             key={bed.id}
@@ -793,6 +1177,20 @@ export function PlanView({
                 pointerEvents="none"
               />
             )}
+            {bed.edging && bed.edging !== 'none' && (
+              <polygon
+                className={`plan-view__bed-edging plan-view__bed-edging--${bed.edging}`}
+                data-testid="bed-edging"
+                data-edging={bed.edging}
+                points={toPointsAttr(bed.polygon, toScreen)}
+                aria-hidden="true"
+                pointerEvents="none"
+              />
+            )}
+            {bed.keep && (() => {
+              const b = screenBox(bed.polygon, toScreen);
+              return renderKeepMarker(b.x + b.width - KEEP_MARKER_INSET_PX, b.y + KEEP_MARKER_INSET_PX);
+            })()}
           </g>
         ))}
         {season === 'winter' && winterShadows && (
@@ -809,14 +1207,12 @@ export function PlanView({
             )}
           </g>
         )}
-        {[...obstacles, ...enclosures].map((s) =>
-          renderStructure(
-            s,
-            toScreen,
-            isSelected('structure', s.id),
-            () => select({ kind: 'structure', id: s.id }),
-          ),
+        {groundTiers.map(drawStructure)}
+        {(design.windows ?? []).map((w) =>
+          renderWindow(w, design.structures.find((s) => s.id === w.structureId), toScreen, scale),
         )}
+        {(design.trees ?? []).map((t) => renderTree(t, toScreen, scale))}
+        {enclosures.map(drawStructure)}
         {protectedBeds.map((bed) => {
           const box = boundingBox(bed.polygon)!;
           const [mx, my] = toScreen([box.minX + box.width, box.minY + box.height]);
@@ -944,11 +1340,9 @@ export function PlanView({
                   <text className="plan-view__effect-glyph" aria-hidden="true">
                     {EFFECT_GLYPH[effect]}
                   </text>
-                  <text className="plan-view__effect-name" y={SIDE_GLYPH_STEP_PX}>
-                    {EFFECT_NAME[effect]}
-                  </text>
                 </g>
               ))}
+              {p.keep && renderKeepMarker(cx + radius * 0.7, cy - radius * 0.7)}
               {cardShown && (
                 <circle
                   className="plan-view__highlight"
@@ -1000,14 +1394,30 @@ export function PlanView({
             })}
           </g>
           <g data-testid="structure-labels">
-            {[...obstacles, ...enclosures].map((s) => {
+            {obstacles.map((s) => {
               if (styleGroupFor(s.type) === 'fence') return null;
               const box = boundingBox(s.polygon)!;
-              const [lx, ly] = toScreen([box.minX + box.width / 2, box.minY + box.height / 2]);
+              const [lx, ly] = structureLabelPosition(box, toScreen);
               return (
                 <g key={s.id}>
                   {renderFittedLabel('plan-view__structure-name', lx, ly, s.name, fittedLabels.get(`structure:${s.id}`) ?? FULL_FIT)}
                 </g>
+              );
+            })}
+          </g>
+          <g data-testid="area-labels">
+            {drawableAreas.map((a) => {
+              const [ax, ay] = toScreen([a.x, a.y]);
+              return (
+                <text
+                  key={a.id}
+                  className="plan-view__area-name"
+                  data-testid="area-label"
+                  x={ax + BED_LABEL_INSET_PX}
+                  y={ay - BED_LABEL_INSET_PX}
+                >
+                  {a.name}
+                </text>
               );
             })}
           </g>
@@ -1209,6 +1619,34 @@ export function PlanView({
           >
             Grid
           </button>
+          {((design?.structures.some((s) => s.type === 'louvred_roof') ?? false) || louvreError) && (
+            <div className="plan-view__louvres" data-testid="louvre-pills">
+              {design?.structures
+                .filter((s) => s.type === 'louvred_roof')
+                .map((s) => {
+                  const closed = s.louvreState === 'closed';
+                  const next = closed ? 'open' : 'closed';
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      className="plan-view__louvre-pill"
+                      data-testid="louvre-pill"
+                      aria-label={`${s.name} is ${closed ? 'closed' : 'open'}. ${closed ? 'Open' : 'Close'} it`}
+                      disabled={louvreBusy?.has(s.id) ?? false}
+                      onClick={() => onSetLouvres?.(s.id, next)}
+                    >
+                      {s.name}: {closed ? 'Open' : 'Close'}
+                    </button>
+                  );
+                })}
+              {louvreError && (
+                <p className="plan-view__edit-error" role="alert">
+                  {louvreError}
+                </p>
+              )}
+            </div>
+          )}
           {season === 'winter' && winterShadows === undefined && (
             <p className="plan-view__season-note" role="status">
               Winter shadows are unavailable.
@@ -1216,7 +1654,7 @@ export function PlanView({
           )}
         </div>
       )}
-      {content && (legendTypes.length > 0 || hasProtected || effectEntries.length > 0 || showShadowLegend) && (
+      {content && (legendTypes.length > 0 || hasProtected || hasNewLegend || effectEntries.length > 0 || showShadowLegend) && (
         <details className="plan-view__legend" open>
           <summary className="plan-view__legend-summary">Legend</summary>
           <div className="plan-view__legend-body">
@@ -1224,7 +1662,7 @@ export function PlanView({
             <div key={key} className="plan-view__legend-item">
               {/* The swatch reuses the Plan_View classes and the same mesh pattern, so both change together. */}
               <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
-                {key === 'fence' ? (
+                {styleGroupFor(key) === 'fence' ? (
                   <line className={`plan-view__structure plan-view__structure--${key}`} x1="1" y1="6" x2="15" y2="6" />
                 ) : (
                   <>
@@ -1260,6 +1698,31 @@ export function PlanView({
               <span>Protected by an enclosure</span>
             </div>
           )}
+          {hasKeep && (
+            <div className="plan-view__legend-item" data-testid="legend-keep">
+              <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
+                <polygon className="plan-view__keep-marker" points="8,1 13,6 8,11 3,6" />
+              </svg>
+              <span>Kept item</span>
+            </div>
+          )}
+          {legendEdgings.map((m) => (
+            <div key={m} className="plan-view__legend-item" data-testid={`legend-edging-${m}`}>
+              <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
+                <rect className={`plan-view__bed-edging plan-view__bed-edging--${m}`} x="2" y="2" width="12" height="8" />
+              </svg>
+              <span>{`${m} edging`}</span>
+            </div>
+          ))}
+          {legendTreeKinds.map((k) => (
+            <div key={k} className="plan-view__legend-item" data-testid={`legend-tree-${k}`}>
+              <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">
+                <circle className="plan-view__tree-outline" cx="8" cy="6" r="5" />
+                <circle className="plan-view__tree-canopy" cx="8" cy="6" r="4" />
+              </svg>
+              <span>{`${k} tree`}</span>
+            </div>
+          ))}
           {showShadowLegend && (
             <div className="plan-view__legend-item" data-testid="legend-winter-shadow">
               <svg className="plan-view__swatch" aria-hidden="true" focusable="false" viewBox="0 0 16 12">

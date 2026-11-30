@@ -28,7 +28,7 @@ describe('styleGroupFor', () => {
   });
 
   it('maps unrecognised types to unknown', () => {
-    expect(styleGroupFor('gazebo')).toBe('unknown');
+    expect(styleGroupFor('greenhouse')).toBe('unknown');
     expect(styleGroupFor('')).toBe('unknown');
   });
 });

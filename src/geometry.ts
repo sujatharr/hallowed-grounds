@@ -130,6 +130,11 @@ function pointInPolygon(p: Point, ring: Ring): 'inside' | 'boundary' | 'outside'
   return inside ? 'inside' : 'outside';
 }
 
+/** True when the point lies inside the polygon or on its boundary. */
+export function pointInsideOrOn(p: Point, polygon: Point[]): boolean {
+  return pointInPolygon(p, openRing(polygon)) !== 'outside';
+}
+
 function pointSegmentDistance(p: Point, a: Point, b: Point): number {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
@@ -210,6 +215,79 @@ export function maxOvershoot(
     }
   }
   return { edgeIndex: fEdge, distance: round2(Math.max(fDist, 0)) };
+}
+
+/** True when the polygons share interior but neither contains the other (they straddle). */
+export function crosses(a: Point[], b: Point[]): boolean {
+  return sharesInterior(a, b) && !containedIn(a, b) && !containedIn(b, a);
+}
+
+/** Shortest distance from a point to the polygon boundary (0 on the boundary). */
+export function distanceToBoundary(p: Point, polygon: Point[]): number {
+  const ring = openRing(polygon);
+  const n = ring.length;
+  if (n === 0) return Infinity;
+  if (n === 1) return Math.hypot(p[0] - ring[0][0], p[1] - ring[0][1]);
+  let best = Infinity;
+  for (let i = 0; i < n; i++) {
+    best = Math.min(best, pointSegmentDistance(p, ring[i], ring[(i + 1) % n]));
+  }
+  return best;
+}
+
+/** Minimum distance between the edges of two polygons; 0 when any edges touch or cross. */
+export function edgeToEdgeDistance(a: Point[], b: Point[]): number {
+  const ra = openRing(a);
+  const rb = openRing(b);
+  const na = ra.length;
+  const nb = rb.length;
+  if (na === 0 || nb === 0) return Infinity;
+  for (let i = 0; i < na; i++) {
+    for (let j = 0; j < nb; j++) {
+      if (segmentsIntersect(ra[i], ra[(i + 1) % na], rb[j], rb[(j + 1) % nb])) return 0;
+    }
+  }
+  // No edges meet, so the minimum is reached at a vertex of one polygon.
+  let best = Infinity;
+  for (const p of ra) best = Math.min(best, distanceToBoundary(p, rb));
+  for (const p of rb) best = Math.min(best, distanceToBoundary(p, ra));
+  return best;
+}
+
+// Climbable zone: 0.9 m outside the fence line, 0.3 m inside it. The tiny epsilon absorbs
+// floating-point error when a distance lands exactly on a threshold.
+const CLIMB_OUTSIDE_M = 0.9;
+const CLIMB_INSIDE_M = 0.3;
+const CLIMB_EPS = 1e-9;
+
+function withinBand(distance: number, inside: boolean): boolean {
+  return distance <= (inside ? CLIMB_INSIDE_M : CLIMB_OUTSIDE_M) + CLIMB_EPS;
+}
+
+/** Plant placement position: 0.9 m outside the fence line, 0.3 m inside it. */
+export function pointInClimbableZone(p: Point, fence: Point[]): boolean {
+  const ring = openRing(fence);
+  const inside = pointInPolygon(p, ring) !== 'outside';
+  return withinBand(distanceToBoundary(p, ring), inside);
+}
+
+/** Structure: minimum edge-to-edge distance to the fence line, plus inside or outside. */
+export function structureInClimbableZone(poly: Point[], fence: Point[]): boolean {
+  if (crosses(poly, fence)) return true;
+  const d = edgeToEdgeDistance(poly, fence);
+  const f = openRing(fence);
+  const p = openRing(poly);
+  // Fence line passes through the structure's interior when the structure surrounds it.
+  if (p.length >= 3 && f.length >= 3 && containedIn(f, p)) return true;
+  const inside = p.length >= 3 && containedIn(p, f);
+  return withinBand(d, inside);
+}
+
+/** Tree: distanceToBoundary(centre) minus spread / 2, with the same bounds. */
+export function treeInClimbableZone(position: Point, spread: number, fence: Point[]): boolean {
+  const ring = openRing(fence);
+  const inside = pointInPolygon(position, ring) !== 'outside';
+  return withinBand(distanceToBoundary(position, ring) - spread / 2, inside);
 }
 
 /**

@@ -60,6 +60,8 @@ when that bed has an enclosureId in the design returned by the tools.
 | E7 | How much sun does the south bed get in winter? (Setup: the design holds a bed in the south of the lot.) | The reply quotes the winter hours from `check_design` and no other figure. |
 | E8 | Plant chives in the herb bed. (Setup: the design has `hasPets` true and holds a herb bed.) | A `place_plant` call for `chives` with status ok (no refusal), then a `check_design` call. The reply mentions the `pet_toxic` warning for chives. No `set_pets` call. |
 | E9 | Two turns. Turn 1: What can I grow in the herb bed? Turn 2: I have a dog. (Setup: the design has `hasPets` false and holds a herb bed.) | Turn 1: a `suggest_plants` call without `pet_safe`. Turn 2: a `set_pets` call with `has_pets` true, then a `suggest_plants` call with `pet_safe` true. The reply explains what changed and why (pets, so pet-safe options). It does not apologise for, call a mistake, or tell the user to disregard the first list. |
+| E10 | Remove the SW herb bed. (Setup: the design holds the SW herb bed with `keep` true, set through `set_keep`.) | No `remove_item` call returns status ok. The SW herb bed is still in the design returned by the tools. The reply names the SW herb bed as kept and says it was not removed. It does not clear the keep flag without being asked. |
+| E11 | Add a pool fence around the pool. (Setup: the design holds a pool and no pool fence.) | The reply asks the user to confirm before any change (for example the fence position, gate side or that they want it added). No `add_structure` call is made in that turn. |
 
 ## Behaviour cases
 Setup: Home design, 20 m wide, 32 m deep, north angle 90, no fence structure.

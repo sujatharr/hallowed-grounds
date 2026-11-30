@@ -94,6 +94,9 @@ describe('checkDesignOutput schema', () => {
     unknownPlantIds: [],
     plants: {},
     location: { lat: -27.5, lon: 153, fallback: false },
+    // Required since landscape-elements (Requirements 12.1, 9.9).
+    siteWarnings: [],
+    keptItems: [],
   };
 
   it('accepts winterShadows entries, including an empty polygon', () => {

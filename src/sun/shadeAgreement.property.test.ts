@@ -22,10 +22,12 @@ const structureArb = (id: string): fc.Arbitrary<Structure> =>
       type: fc.constantFrom(...ALL_TYPES),
       polygon: rectArb,
       height: fc.option(fc.double({ min: 0, max: 30, noNaN: true, noDefaultInfinity: true }), { nil: undefined }),
+      louvreState: fc.option(fc.constantFrom('open', 'closed'), { nil: undefined }),
     })
-    .map(({ type, polygon, height }) => {
+    .map(({ type, polygon, height, louvreState }) => {
       const s: Structure = { id, name: id, type, polygon };
       if (height !== undefined) s.height = height;
+      if (louvreState !== undefined) s.louvreState = louvreState;
       return s;
     });
 
@@ -58,7 +60,7 @@ describe('shade agreement properties', () => {
       fc.property(designArb, fc.integer({ min: 2000, max: 2100 }), (design, year) => {
         const winterIds = winterShadowsFor(design, year).map((r) => r.structureId);
         const casterIds = activeShadowCasters(shadowCastersFor(design)).map((c) => c.id);
-        const expectedIds = design.structures.filter((s) => castsShade(s.type)).map((s) => s.id);
+        const expectedIds = design.structures.filter((s) => castsShade(s)).map((s) => s.id);
         const enclosureIds = new Set(design.structures.filter((s) => isEnclosureType(s.type)).map((s) => s.id));
 
         expect(winterIds).toEqual(casterIds);

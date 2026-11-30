@@ -14,10 +14,22 @@ export const DEFAULT_HEIGHTS: Readonly<Record<string, number>> = {
   seating: 0.5,
   patio: 0,
   path: 0,
+  pool: 0,
+  pool_fence: 1.2,
+  garage: 3,
+  deck: 0.3,
+  gazebo: 2.7,
+  louvred_roof: 2.7,
+  lawn: 0,
 };
+
+/** Default height in metres for a type; 0 for an unknown type. */
+export function defaultHeightFor(type: string): number {
+  return Object.hasOwn(DEFAULT_HEIGHTS, type) ? DEFAULT_HEIGHTS[type] : 0;
+}
 
 /** Effective height in metres: explicit height, else the type default, else 0. */
 export function resolveHeight(s: { type: string; height?: number }): number {
   if (s.height !== undefined) return s.height;
-  return Object.hasOwn(DEFAULT_HEIGHTS, s.type) ? DEFAULT_HEIGHTS[s.type] : 0;
+  return defaultHeightFor(s.type);
 }

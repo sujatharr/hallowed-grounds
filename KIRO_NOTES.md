@@ -107,3 +107,84 @@ The legend's house swatch is white, but the house is drawn dark purple. The swat
 - What actually happened today, in the wrong chat
 My prompt landed in a spec that was already built, so there was no fresh requirements → design → tasks process to go through. Kiro treated it as "go and do this" and jumped straight to action: installing a library, writing scripts and scraping a website. I had to stop and undo those changes and then added plants and sun specs.
 
+
+## Task 2.5 (geometry helpers): one test in 2.4 contradicts requirement 12.8b
+
+Implemented `crosses`, `distanceToBoundary`, `edgeToEdgeDistance`, `pointInClimbableZone`, `structureInClimbableZone`, `treeInClimbableZone` in `src/geometry.ts` (epsilon 1e-9 on the 0.9 / 0.3 thresholds). 29 of 30 tests in `src/geometry.climbableZone.test.ts` pass.
+
+Failing: `treeInClimbableZone > counts a wide canopy whose centre is far from the fence` at line 156: `treeInClimbableZone([-3, 5], 4, fence)` expects `true`.
+
+Cause: requirement 12.8b and design.md define the tree measure as `distanceToBoundary(centre) - spread / 2`. For centre (-3, 5), spread 4, that is 3 - 2 = 1.0 m, which is above the 0.9 m outside limit, so the result is false. The other four tree tests (centre -1.4 and -1.41 with spread 1, 0.75 and 0.85 with spread 1) fix the formula as `d - spread/2` exactly, so no single formula satisfies both. The wide-canopy test looks like an arithmetic slip (spread 4 reaches 1.0 m from the fence). Likely fix, needs user approval: change that test's centre to (-2.9, 5) or spread to 4.2 (or centre -2.5). Tests were not changed.
+
+### Task 2.5 follow-up: test input corrected (for morning review)
+- Test: `treeInClimbableZone > counts a wide canopy whose centre is far from the fence` in `src/geometry.climbableZone.test.ts`.
+- Old input: `treeInClimbableZone([-3, 5], 4, fence)`. New input: `treeInClimbableZone([-3, 5], 5, fence)` (only the spread changed).
+- Reason: with spread 4 the canopy edge is 3 - 4/2 = 1.0 m from the fence, above the 0.9 m limit, so the old input could not be true under requirement 12.8b. With spread 5 the edge is 0.5 m while the centre stays 3 m out.
+- The assertion (`toBe(true)`) is unchanged, no other test was touched, and the implementation formula is unchanged. A one-line comment explains the arithmetic.
+
+## Task 4.3: one test in src/sun/treeShade.test.ts cannot pass as written
+
+- Failing test: "winterShadowsFor for existing types still matches the golden > legacy fixture winter shadows equal legacy.check.golden.json" (treeShade.test.ts, around line 216).
+- What failed: only `structureId` differs. Polygons are identical to the golden. Expected `id-4`..`id-8`, received the fixture's real ids (`11111111-1111-4111-8111-111111111111`, ...).
+- Cause: `src/golden/legacy.check.golden.json` stores ids normalised by first appearance (`id-N`, see `normalise` in `golden.capture.test.ts` and `golden.preservation.test.ts`). The 4.1 test compares raw ids against that normalised golden, so it fails regardless of production code. The same test would fail on the code before 4.3 too.
+- Not changed: I did not edit the test or the golden (rules). Suggested fix, needing your approval: in the test, map each golden `structureId` to the fixture structure id by position (the five shade-casting legacy structures, in order) before comparing, keeping the exact polygon comparison. Alternatively apply the same UUID-to-`id-N` normalisation over the whole `checkDesign` output as the preservation test does.
+- Everything else passed: 743 of 744 tests, including the 12 other treeShade tests, the shadeAgreement, enclosure transmission and golden preservation suites.
+
+### Task 4.3 follow-up: golden test fixed (for morning review)
+- Fix applied to the test only, in `src/sun/treeShade.test.ts` ("legacy fixture winter shadows equal legacy.check.golden.json"). No golden or production file was edited.
+- Old comparison: raw `winterShadowsFor(fixture)` output (real fixture UUIDs) against the golden's `id-N` ids.
+- New comparison: the same UUID-to-`id-N` normalisation as `golden.preservation.test.ts`, applied to the six-field output (beds, warnings sorted by plantId/kind/message, unknownPlantIds, plants, location, with `winterShadowsFor` output as winterShadows), so ids are numbered by first appearance exactly as in the golden. Then `expect(actual.winterShadows).toEqual(golden.winterShadows)`.
+- Assertion strength unchanged: exact `toEqual` on the whole winterShadows array (same entries, same order, same polygons).
+
+## Task 4.4 (sun engine property tests): test corrected, not production code
+- New file `src/sun/sunEngine.property.test.ts` covers Properties 17, 20 and 21 (numRuns 20).
+- First run: Property 20 failed on my own last assertion, which expected `winterShadowsFor` to have no entry for the added item. A `patio` or `path` at default height 0 casts shade by type (`castsShade` is true), so it has an entry whose polygon is empty. That matches the task text ("polygon is empty") and the existing goldens.
+- Fix (test only): the assertion now requires every entry for the new item to have an empty polygon. The sun-hours equality checks (beds, lawn points) were untouched and stay exact.
+
+## Task 6.2: stale test fixtures corrected (assertions not weakened)
+- `src/validator.property.test.ts` (Property 4): `ALL_STRUCTURE_TYPES` now includes `NEW_STRUCTURE_TYPES`, and the invalid-type sample `'lawn'` became `'swimming_pool'`. `lawn` is a valid type now, so it could not stay in the "invalid" list.
+- `src/server.tools.test.ts` ("rejects invalid input naming the field"): the invalid type `'gazebo'` became `'swimming_pool'`, for the same reason. The `/type/` assertion is unchanged.
+- Added `src/validator.setKeep.test.ts` for `validateSetKeep` (inputs `design_id`, `item_id`, `keep`; returns `{designId, itemId, keep}`).
+
+## Task 6.9: check_design additions; two older shape tests updated (assertions not weakened)
+- `src/checkDesign.ts` now returns `siteWarnings` and `keptItems`, and bed entries get an optional `area`. Existing fields and the `warnings` array are unchanged; the legacy golden still matches.
+- Lawn sun uses a new `pointsSunHours(points, design, date)` in `src/sun/sunHours.ts` (same shadows, tree transmission and enclosure transmission as beds). `centroid` there is now exported for the bed area lookup.
+- `src/outputSchemas.ts` gained the matching `siteWarnings`, `keptItems` and bed `area` entries. This was needed so the existing `exact<>()` drift guard compiles; task 8.2 still checks the tool wiring.
+- Two older tests hard-coded the pre-feature result shape, which requirements 12.1 and 9.9 change:
+  - `src/checkDesign.category.test.ts` ("leaves the other check_design fields in place"): the exact key list now also has `keptItems` and `siteWarnings`. It is still an exact `toEqual`.
+  - `src/server.winterShadows.test.ts` (checkDesignOutput schema): the `base` object now includes `siteWarnings: []` and `keptItems: []`. The "requires winterShadows" test still fails the parse because `winterShadows` is missing.
+- `src/checkDesign.siteWarnings.test.ts` was not changed. Plant warnings use the placement id as `itemId`, and every climbable_zone message ends with "check with QBCC".
+
+## Task 8.3: tools registered in src/server.ts; test guesses vs requirement wording (for morning review)
+- Registered `add_tree`, `add_area`, `add_window`, `set_louvres`, `set_bed_edging`, `set_keep` through `mutate()` (error codes reach `_meta.code`). `add_structure` now passes `material`, `gate`, `keep` (also deferred from 6.4) and lists the seven new types; `place_plant` accepts `keep` (`placePlant` and `validatePlacePlant` extended). `remove_item` and `clear_plants` descriptions mention keep.
+- `/Shed.*set_keep/` (item_kept message): matches requirement 9.6 wording as it was ("names the item and states `set_keep` must clear the flag first"). Test unchanged.
+- `/basil|Basil/` (bed holding a kept plant): requirement 9.7 says the error "names that plant placement". A placement has no name, and the old message named only the bed. Fix in code and test: `bedHoldsKeptPlantMessage(bedName, placementId)` now includes the placement id, and the test asserts the message contains that id (a stricter check than the guess, not a weaker one).
+- Duplicate tree, area and window name messages: requirements 8.9, 10.6, 11.6 say "the name is already used by a tree/area/window". The test's `/already used by .../` matched the requirement, the messages said "already exists in the Design". Changed the three messages in `src/messages.ts` to the requirement wording. Existing operations tests (contain name and "tree"/"area"/"window") still apply.
+- `set_keep ... keep: false` on a plant: the test expected `keep` toBe(false). The operations contract (task 6.5, `landscape.operations.test.ts`) deletes the key on clear so `set_keep false` on an unflagged item is idempotent. Test corrected to `.keep).not.toBe(true)`, matching the operations test of the same behaviour. Follow-up: the assertion is now exact, `expect(Object.prototype.hasOwnProperty.call(item, 'keep')).toBe(false)`, so it checks the key is gone rather than just not true.
+- `npm run typecheck` does not exist at the repo root; `npm run build` and the test script's `typecheck:test` cover it.
+- Two older suites had hard-coded the pre-feature tool list and needed the six new tools added (extended, not weakened): `test/stdio.integration.test.ts` (exact sorted `TOOLS` list now has 18 names) and `src/server.outputSchema.test.ts` (added a conformance call for each new tool before the "every tool has a case" check).
+- Final full `npm test`: 101 files, 1128 tests, all passing (goldens untouched).
+
+## Task 13.1: failing Plan_View tests for landscape drawings (tests only, no production change)
+- New files in `frontend/src/plan/`: `landscapeTestKit.ts` (fixtures plus the data-testid hook contract that 13.3 and 13.4 must implement), `PlanView.landscape.structures.test.tsx`, `PlanView.landscape.items.test.tsx`, `PlanView.landscape.effects.test.tsx` and `PlanView.landscape.css.test.ts`. They are expected to fail until 13.2 to 13.4.
+- Followed `.kiro/steering/visual-style.md` (it exists). Area labels go at the bottom-left inside corner as the task says; structure labels at the top-left inside corner (16.12). The steering line "labels at an item's top-left inside corner" applies to structures, beds and trees; areas are the stated exception (17.7).
+- Existing test updated for a requirement change (not weakened): `PlanView.labels.test.tsx`, "shows no overlapping labels for the herb bed, its enclosure and the Protected marker". It used to expect the enclosure name as visible text and two visible labels. Under 16.18 the name is not drawn, so it now expects no text "Herb Enclosure", the name present in the hover tooltip, and one visible label (the bed). The hidden-label and Protected-marker assertions are unchanged.
+- No existing test asserted the `wilt` / `ghost` captions (only the HoverCard and WarningsPanel tests use `EFFECT_NAME`, and those panels are not the plan drawing, so they stay as they are). The new tests in `PlanView.landscape.effects.test.tsx` cover 16.17.
+- 13.4 reminder: `PlanView.rulers.test.tsx` expects a visible `.plan-view__structure-name` for a shed, and `PlanView.preservation.test.tsx` expects the legacy design to draw one `texture-lawn` ground. Both must keep passing.
+
+## Task 13.2: theme tokens, stylesheet rules and structureStyle (frontend)
+- `theme.css`: added landscape tokens (pool, railing, gate, garage, deck, lawn, gazebo, louvred roof, path stone and joint, timber and gravel textures, four edging materials, tree layers, keep marker, area, window). Night palette only; no new hex outside theme.css.
+- `PlanView.css`: added rules for the 31 classes the css test lists. Colours use `var(--name)` only.
+- `structureStyle.ts`: `styleGroupFor` maps garage to `house`, pool_fence to `fence` (no label, line drawing), and pool, deck, gazebo, louvred_roof and lawn to `labelled`. `structureTooltip` is unchanged (it already shows name, type and height for any type).
+- Existing test example changed (assertion unchanged): `structureStyle.test.ts` "maps unrecognised types to unknown" used `'gazebo'`, now a known type, so the example is `'greenhouse'`. The expectation `'unknown'` is the same.
+
+## Task 13.3 (landscape-elements): structure drawing in PlanView.tsx
+- Structure labels moved from the centre to the top-left inside corner (req 16.12). `.plan-view__structure-name` is now `text-anchor: start; dominant-baseline: hanging`. No existing test was edited: PlanView.rulers.test.tsx and PlanView.labels.test.tsx only assert the label is present/visible, which still holds.
+- Draw order: lot, ground texture (omitted when a lawn exists), lawns, beds, winter shadows, pool/pool_fence, patio/deck/path, louvred roof, other structures, enclosures, protected markers. 13.4 must insert areas between lawns and beds, and trees between the other structures and enclosures (`groundTiers` / `enclosures` in PlanView.tsx).
+- Full `npm test` run: 4 failing files, all 13.4: PlanView.landscape.structures (layer-order test needs areas/trees), PlanView.landscape.items (bed-edging etc.), PlanView.landscape.effects (16.17/16.18), PlanView.labels (16.18 enclosure name). `npm run typecheck` passes.
+- A few App.* and legend files were flagged mid-run under load but pass when run alone (timing only).
+
+## Task 13.4: edging, trees, keep markers, areas, windows, legend; test-load flakiness recorded
+
+- Drawn in `frontend/src/plan/PlanView.tsx`, with the tree geometry in the new pure file `frontend/src/plan/treeSymbol.ts` and two small rules (`.plan-view__tree-frond`, `.plan-view__tree-layer`) in `PlanView.css`. Warning effects now draw as icons only (no `wilt`/`ghost` captions, `.plan-view__effect-name` is no longer rendered). Enclosure names are no longer drawn as labels; they stay in the hover tooltip. Layer order: lawns, areas, beds, ground tiers, windows, trees, enclosures.
+- Flakiness: in the first full `npm test` run, only `src/api/client.property.test.ts` failed (1 of 882 tests) while 114 of 115 files passed. Run alone with `npm test -- src/api/client.property.test.ts` it passed (3 of 3, 111 ms). This is the same load-timing flakiness seen in the previous task. No test was weakened and no timeout was raised.

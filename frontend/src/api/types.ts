@@ -1,5 +1,5 @@
 // Mirrors the Backend wire types. Keep in sync by hand with:
-//   - src/types.ts (repo root): Design (incl. hasPets), DesignSummary, Bed, Structure, PlantPlacement
+//   - src/types.ts (repo root): Design (incl. hasPets, trees, areas, windows), DesignSummary, Bed, Structure, PlantPlacement, Tree, Area, Window, StructureType, GroundType, LouvreState, PathMaterial, BedEdging, TreeKind, Facing
 //   - backend/src/agent/types.ts: ToolCallRecord
 //   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck (incl. open-sky fields: openSkySummerHours, openSkyWinterHours, enclosureType, transmission), Warning (incl. detail), WarningKind (incl. pet_unlisted), plants entry (incl. category: Category and form: Form from src/plants/types.ts)
 //   - src/sun/location.ts: Location
@@ -28,9 +28,23 @@ export type StructureType =
   | 'seating'
   | 'netted_enclosure'
   | 'shade_house'
-  | 'glasshouse';
+  | 'glasshouse'
+  | 'pool'
+  | 'pool_fence'
+  | 'garage'
+  | 'deck'
+  | 'gazebo'
+  | 'louvred_roof'
+  | 'lawn';
 
 export type EnclosureType = 'netted_enclosure' | 'shade_house' | 'glasshouse';
+export type GroundType = 'lawn';
+export type LouvreState = 'open' | 'closed';
+export type PathMaterial = 'pavers' | 'gravel' | 'stepping_stones' | 'concrete';
+export type BedEdging = 'none' | 'steel' | 'brick' | 'timber' | 'stone';
+export type TreeKind = 'palm' | 'broadleaf' | 'conifer';
+export type Facing =
+  | 'north' | 'north_east' | 'east' | 'south_east' | 'south' | 'south_west' | 'west' | 'north_west';
 
 export interface Bed {
   id: string;
@@ -38,6 +52,8 @@ export interface Bed {
   polygon: Point[];
   surface: Surface;
   enclosureId?: string;
+  edging?: BedEdging;
+  keep?: boolean;
 }
 
 export interface Structure {
@@ -46,6 +62,10 @@ export interface Structure {
   type: StructureType;
   polygon: Point[];
   height?: number; // metres, 0..30
+  material?: PathMaterial;
+  gate?: Point;
+  louvreState?: LouvreState;
+  keep?: boolean;
 }
 
 export interface PlantPlacement {
@@ -54,6 +74,35 @@ export interface PlantPlacement {
   bedId: string;
   position: Point;
   spread: number; // 0.01..150
+  keep?: boolean;
+}
+
+export interface Tree {
+  id: string;
+  name: string;
+  position: Point;
+  height: number;
+  spread: number;
+  kind: TreeKind;
+  castsShade: true;
+  keep?: boolean;
+}
+
+export interface Area {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  depth: number;
+}
+
+export interface Window {
+  id: string;
+  name: string;
+  structureId: string;
+  position: Point;
+  facing: Facing;
 }
 
 export interface Design {
@@ -66,6 +115,9 @@ export interface Design {
   beds: Bed[];
   plantPlacements: PlantPlacement[];
   hasPets?: boolean;
+  trees?: Tree[];
+  areas?: Area[];
+  windows?: Window[];
 }
 
 export interface DesignSummary {

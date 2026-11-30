@@ -10,16 +10,23 @@ export type StructureStyleGroup = 'house' | 'path' | 'fence' | 'labelled' | 'enc
 export function styleGroupFor(type: string): StructureStyleGroup | 'unknown' {
   switch (type) {
     case 'house':
+    case 'garage': // roof hatch, like the house
       return 'house';
     case 'path':
       return 'path';
     case 'fence':
+    case 'pool_fence': // dashed railing line, no label
       return 'fence';
     case 'water_tank':
     case 'compost_bin':
     case 'shed':
     case 'patio':
     case 'seating':
+    case 'pool':
+    case 'deck':
+    case 'gazebo':
+    case 'louvred_roof':
+    case 'lawn':
       return 'labelled';
     case 'netted_enclosure':
     case 'shade_house':

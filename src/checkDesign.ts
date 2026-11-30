@@ -1,11 +1,20 @@
+import {
+  containedIn,
+  pointInClimbableZone,
+  pointInsideOrOn,
+  structureInClimbableZone,
+  treeInClimbableZone,
+} from './geometry.js';
 import { MAX_MESSAGE_LENGTH } from './messages.js';
 import { overlapFraction } from './plants/overlap.js';
 import { SUN_BANDS } from './plants/sunBand.js';
 import type { Category, Form, PlantCatalogue } from './plants/types.js';
 import type { Location } from './sun/location.js';
 import { locationForPostcode } from './sun/location.js';
-import { bedSunDetail, TRANSMISSION } from './sun/sunHours.js';
+import { resolveHeight } from './structureHeight.js';
+import { bedSunDetail, centroid, pointsSunHours, samplePoints, TRANSMISSION } from './sun/sunHours.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
+import type { AnalysisDate } from './sun/sunPosition.js';
 import { winterShadowsFor } from './sun/winterShadows.js';
 import type { StructureShadow } from './sun/winterShadows.js';
 import { isEnclosureType } from './types.js';
@@ -17,6 +26,8 @@ export interface BedCheck {
   summerHours: number;
   winterHours: number;
   enclosureId?: string;
+  /** Name of the first Area (in Design.areas order) containing the bed centroid. */
+  area?: string;
   /** Open_Sky_Fields: set only when enclosureId refers to an enclosure in the design. */
   openSkySummerHours?: number;
   openSkyWinterHours?: number;
@@ -38,6 +49,23 @@ export interface Warning {
   detail?: string;
 }
 
+export const SITE_WARNING_KINDS = ['pool_barrier', 'climbable_zone', 'lawn_shade'] as const;
+export type SiteWarningKind = (typeof SITE_WARNING_KINDS)[number];
+
+export interface SiteWarning {
+  kind: SiteWarningKind;
+  message: string;
+  itemId: string;
+  itemType: 'structure' | 'plant' | 'tree';
+  effect?: 'wilt';
+}
+
+export interface KeptItem {
+  id: string;
+  name: string;
+  kind: 'plant' | 'tree' | 'structure' | 'bed';
+}
+
 export interface CheckResult {
   beds: BedCheck[];
   warnings: Warning[];
@@ -46,6 +74,8 @@ export interface CheckResult {
   location: Location;
   /** Shadow of each non-enclosure structure at the highest-altitude 21 June sample. */
   winterShadows: StructureShadow[];
+  siteWarnings: SiteWarning[];
+  keptItems: KeptItem[];
 }
 
 const KIND_ORDER: Record<WarningKind, number> = {
@@ -92,6 +122,11 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
       winterHours: winter.hours,
     };
     if (bed.enclosureId !== undefined) check.enclosureId = bed.enclosureId;
+    if (design.areas && design.areas.length > 0 && bed.polygon.length > 0) {
+      const [cx, cy] = centroid(bed.polygon);
+      const hit = design.areas.find((a) => cx >= a.x && cx <= a.x + a.width && cy >= a.y && cy <= a.y + a.depth);
+      if (hit) check.area = hit.name;
+    }
     const enclosure =
       bed.enclosureId === undefined
         ? undefined
@@ -218,5 +253,103 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
     plants,
     location: locationForPostcode(design.postcode),
     winterShadows: winterShadowsFor(design, year),
+    siteWarnings: buildSiteWarnings(design, catalogue, winterDate!),
+    keptItems: buildKeptItems(design, catalogue),
   };
+}
+
+const QBCC = ' - check with QBCC';
+const PLANT_HEIGHT_THRESHOLD = 0.9;
+const LAWN_WINTER_MIN_HOURS = 4;
+const SITE_KIND_ORDER: Record<SiteWarningKind, number> = { pool_barrier: 0, climbable_zone: 1, lawn_shade: 2 };
+
+function buildSiteWarnings(design: Design, catalogue: PlantCatalogue, winterDate: AnalysisDate): SiteWarning[] {
+  const out: SiteWarning[] = [];
+  const fences = design.structures.filter((s) => s.type === 'pool_fence');
+
+  for (const pool of design.structures.filter((s) => s.type === 'pool')) {
+    if (!fences.some((f) => containedIn(pool.polygon, f.polygon))) {
+      out.push({
+        kind: 'pool_barrier',
+        itemId: pool.id,
+        itemType: 'structure',
+        message: withName('', pool.name, ' has no pool fence fully around it.'),
+      });
+    }
+  }
+
+  for (const fence of fences) {
+    // Only the item name is truncated, so the "check with QBCC" ending always survives.
+    const msg = (name: string, what: string) => withName('', name, ` ${what} the pool fence${QBCC}`);
+    for (const p of design.plantPlacements) {
+      const plant = catalogue.getPlant(p.plantId);
+      if (!plant || plant.matureHeight < PLANT_HEIGHT_THRESHOLD) continue;
+      if (pointInClimbableZone(p.position, fence.polygon)) {
+        out.push({
+          kind: 'climbable_zone',
+          itemId: p.id,
+          itemType: 'plant',
+          message: msg(plant.commonName, 'is tall enough to climb and sits within reach of'),
+        });
+      }
+    }
+    for (const t of design.trees ?? []) {
+      if (treeInClimbableZone(t.position, t.spread, fence.polygon)) {
+        out.push({
+          kind: 'climbable_zone',
+          itemId: t.id,
+          itemType: 'tree',
+          message: msg(t.name, 'has a canopy within reach of'),
+        });
+      }
+    }
+    for (const s of design.structures) {
+      if (s.type === 'pool_fence' || s.type === 'pool' || s.type === 'lawn') continue;
+      if (resolveHeight(s) <= 0) continue;
+      if (structureInClimbableZone(s.polygon, fence.polygon)) {
+        out.push({
+          kind: 'climbable_zone',
+          itemId: s.id,
+          itemType: 'structure',
+          message: msg(s.name, 'is close enough to climb onto and over'),
+        });
+      }
+    }
+  }
+
+  for (const lawn of design.structures.filter((s) => s.type === 'lawn')) {
+    const footprints = design.structures.filter((s) => s.type !== 'lawn' && s.type !== 'pool_fence');
+    const points = samplePoints(lawn.polygon).filter(
+      (p) =>
+        !design.beds.some((b) => pointInsideOrOn(p, b.polygon)) &&
+        !footprints.some((s) => pointInsideOrOn(p, s.polygon)),
+    );
+    const hours = pointsSunHours(points, design, winterDate);
+    if (hours !== undefined && hours < LAWN_WINTER_MIN_HOURS) {
+      out.push({
+        kind: 'lawn_shade',
+        itemId: lawn.id,
+        itemType: 'structure',
+        effect: 'wilt',
+        message: withName('', lawn.name, ` gets only ${round1(hours)} h of winter sun, under ${LAWN_WINTER_MIN_HOURS} h, so the grass will thin.`),
+      });
+    }
+  }
+
+  out.sort((a, b) => {
+    if (a.kind !== b.kind) return SITE_KIND_ORDER[a.kind] - SITE_KIND_ORDER[b.kind];
+    return a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0;
+  });
+  return out;
+}
+
+function buildKeptItems(design: Design, catalogue: PlantCatalogue): KeptItem[] {
+  const out: KeptItem[] = [];
+  for (const s of design.structures) if (s.keep === true) out.push({ id: s.id, name: s.name, kind: 'structure' });
+  for (const b of design.beds) if (b.keep === true) out.push({ id: b.id, name: b.name, kind: 'bed' });
+  for (const p of design.plantPlacements) {
+    if (p.keep === true) out.push({ id: p.id, name: catalogue.getPlant(p.plantId)?.commonName ?? p.plantId, kind: 'plant' });
+  }
+  for (const t of design.trees ?? []) if (t.keep === true) out.push({ id: t.id, name: t.name, kind: 'tree' });
+  return out;
 }

@@ -84,6 +84,8 @@ Out of scope: automatic layout design, style selection, a REST route to add stru
 - **Plan_Transform**: `createPlanTransform` in `frontend/src/plan/transform.ts`, whose `toScreen` flips y.
 - **Plan_Controls**: The row of small pills at the top edge of the Plan_View.
 - **Theme_File**: `frontend/src/styles/theme.css`, the only file that defines colours, fonts and spacing.
+- **Enclosure**: A Structure of type `netted_enclosure`, `shade_house` or `glasshouse`.
+- **Warning_Effect**: The visual effect of a plant warning, such as `wilt` or `ghost`.
 - **Error_Result**: An MCP tool result with `isError` true and a message the AI can act on.
 
 ## Requirements
@@ -361,6 +363,8 @@ Out of scope: automatic layout design, style selection, a REST route to add stru
 14. THE Plan_View SHALL take every colour, texture colour, opacity and font size for these drawings from CSS custom properties in the Theme_File, and the stylesheets SHALL reference them only through `var(--name)`.
 15. IF a Structure has fewer than 3 points or an unknown `type`, THEN THE Plan_View SHALL draw a neutral fallback or skip it, and SHALL draw the remaining elements.
 16. THE Web_App SHALL update `frontend/src/plan/structureHeight.ts` and `frontend/src/api/types.ts` with the new types and fields.
+17. THE Plan_View SHALL show each Warning_Effect (such as `wilt` or `ghost`) as an icon only, and SHALL NOT draw a text caption such as "wilt" or "ghost" beside a plant.
+18. THE Plan_View SHALL NOT draw the name of an Enclosure inside the Bed that the Enclosure covers, and SHALL show the Enclosure name in the Enclosure hover tooltip instead.
 
 ### Requirement 17: Plan drawing of edging, trees, keep, areas and windows
 
@@ -456,3 +460,5 @@ Out of scope: automatic layout design, style selection, a REST route to add stru
 12. THE Web_App test suite SHALL include a component test that an Area label is drawn at the Area_Label_Corner and a Structure label at the top-left inside corner of its bounding box.
 13. THE Web_App test suite SHALL include tests of the 3D fallback in Requirement 19, criteria 8 to 11: a flat `pool` and `lawn`, `pool_fence` walls along the outline with no solid block, and `gazebo` and `louvred_roof` slabs at Effective_Height with a solid slab only when closed.
 14. THE Web_App test suite SHALL include unit tests of the mirrored `castsShade(structure)` in `frontend/src/plan/castsShade.ts` for every Structure_Type and each Louvre_State.
+15. THE Web_App test suite SHALL include a component test that a plant with a Warning_Effect is drawn with an icon and that the Plan_View draws no text caption such as "wilt" or "ghost" beside it (Requirement 16, criterion 17).
+16. THE Web_App test suite SHALL include a component test that the name of an Enclosure is absent from the drawing inside the Bed it covers and is present in the Enclosure hover tooltip (Requirement 16, criterion 18).

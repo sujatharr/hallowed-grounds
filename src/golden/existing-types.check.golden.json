@@ -1,0 +1,300 @@
+{
+  "beds": [
+    {
+      "id": "id-1",
+      "name": "Herb bed",
+      "summerHours": 13.963235294117647,
+      "winterHours": 8.477941176470589
+    },
+    {
+      "id": "id-2",
+      "name": "Gravel bed",
+      "summerHours": 9.823529411764707,
+      "winterHours": 8.169117647058824
+    }
+  ],
+  "warnings": [
+    {
+      "plantId": "basil",
+      "placementId": "id-3",
+      "bedId": "id-1",
+      "kind": "possum",
+      "message": "Sweet basil is a possum favourite and this bed has no enclosure."
+    },
+    {
+      "plantId": "meyer_lemon",
+      "placementId": "id-4",
+      "bedId": "id-2",
+      "kind": "pet_toxic",
+      "message": "Meyer lemon is toxic to pets: ASPCA: lemon is toxic to dogs and cats. Peel and plant oils cause vomiting, diarrhoea and skin irritation."
+    }
+  ],
+  "unknownPlantIds": [],
+  "plants": {
+    "basil": {
+      "commonName": "Sweet basil",
+      "botanicalName": "Ocimum basilicum",
+      "category": "herb",
+      "form": "herb"
+    },
+    "rosemary": {
+      "commonName": "Rosemary",
+      "botanicalName": "Salvia rosmarinus",
+      "category": "herb",
+      "form": "herb"
+    },
+    "meyer_lemon": {
+      "commonName": "Meyer lemon",
+      "botanicalName": "Citrus x meyeri",
+      "category": "fruit",
+      "form": "canopy"
+    }
+  },
+  "location": {
+    "lat": -27.47,
+    "lon": 153.03,
+    "fallback": false
+  },
+  "winterShadows": [
+    {
+      "structureId": "id-5",
+      "polygon": [
+        [
+          12,
+          12
+        ],
+        [
+          12.32176635629158,
+          5.8410602146559345
+        ],
+        [
+          18.32176635629158,
+          5.8410602146559345
+        ],
+        [
+          18.32176635629158,
+          11.841060214655935
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          12,
+          18
+        ]
+      ]
+    },
+    {
+      "structureId": "id-6",
+      "polygon": [
+        [
+          22,
+          2
+        ],
+        [
+          22.160883178145788,
+          -1.0794698926720327
+        ],
+        [
+          25.160883178145788,
+          -1.0794698926720327
+        ],
+        [
+          25.160883178145788,
+          1.9205301073279673
+        ],
+        [
+          25,
+          5
+        ],
+        [
+          22,
+          5
+        ]
+      ]
+    },
+    {
+      "structureId": "id-7",
+      "polygon": [
+        [
+          2,
+          29
+        ],
+        [
+          2.1158358882649684,
+          26.782781677276137
+        ],
+        [
+          10.115835888264968,
+          26.782781677276137
+        ],
+        [
+          10.115835888264968,
+          26.982781677276137
+        ],
+        [
+          10,
+          29.2
+        ],
+        [
+          2,
+          29.2
+        ]
+      ]
+    },
+    {
+      "structureId": "id-8",
+      "polygon": [
+        [
+          26,
+          10
+        ],
+        [
+          26.128706542516632,
+          7.5364240858623734
+        ],
+        [
+          28.128706542516632,
+          7.5364240858623734
+        ],
+        [
+          28.128706542516632,
+          9.536424085862373
+        ],
+        [
+          28,
+          12
+        ],
+        [
+          26,
+          12
+        ]
+      ]
+    },
+    {
+      "structureId": "id-9",
+      "polygon": [
+        [
+          26,
+          20
+        ],
+        [
+          26.064353271258316,
+          18.768212042931186
+        ],
+        [
+          27.064353271258316,
+          18.768212042931186
+        ],
+        [
+          27.064353271258316,
+          19.768212042931186
+        ],
+        [
+          27,
+          21
+        ],
+        [
+          26,
+          21
+        ]
+      ]
+    },
+    {
+      "structureId": "id-10",
+      "polygon": [
+        [
+          20,
+          22
+        ],
+        [
+          20.032176635629156,
+          21.384106021465595
+        ],
+        [
+          22.032176635629156,
+          21.384106021465595
+        ],
+        [
+          22.032176635629156,
+          22.384106021465595
+        ],
+        [
+          22,
+          23
+        ],
+        [
+          20,
+          23
+        ]
+      ]
+    },
+    {
+      "structureId": "id-11",
+      "polygon": []
+    },
+    {
+      "structureId": "id-12",
+      "polygon": []
+    },
+    {
+      "structureId": "id-13",
+      "polygon": [
+        [
+          2,
+          18
+        ],
+        [
+          2.0193059813774945,
+          17.630463612879357
+        ],
+        [
+          6.019305981377495,
+          17.630463612879357
+        ],
+        [
+          6.019305981377495,
+          21.630463612879357
+        ],
+        [
+          6,
+          22
+        ],
+        [
+          2,
+          22
+        ]
+      ]
+    },
+    {
+      "structureId": "id-14",
+      "polygon": [
+        [
+          12,
+          2
+        ],
+        [
+          12.019305981377494,
+          1.630463612879356
+        ],
+        [
+          20.019305981377496,
+          1.630463612879356
+        ],
+        [
+          20.019305981377496,
+          2.630463612879356
+        ],
+        [
+          20,
+          3
+        ],
+        [
+          12,
+          3
+        ]
+      ]
+    }
+  ]
+}

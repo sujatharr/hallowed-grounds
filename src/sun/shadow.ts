@@ -1,6 +1,6 @@
 import polygonClipping from 'polygon-clipping';
 import { log } from '../log.js';
-import type { Point } from '../types.js';
+import type { Point, Tree } from '../types.js';
 import { compassToPage } from './pageDirection.js';
 import type { SunSample } from './sunPosition.js';
 
@@ -26,6 +26,44 @@ function convexHull(points: Point[]): Point[] {
 }
 
 /**
+ * Page-space offset [dx, dy] of a shadow cast by something of the given height:
+ * length height / tan(altitude), capped at MAX_SHADOW_LENGTH_M, pointing away from the sun.
+ */
+function shadowOffset(height: number, sample: SunSample, northAngle: number): Point {
+  const altitudeRad = (sample.altitudeDeg * Math.PI) / 180;
+  const length =
+    sample.altitudeDeg < LOW_ALTITUDE_DEG
+      ? MAX_SHADOW_LENGTH_M
+      : Math.min(height / Math.tan(altitudeRad), MAX_SHADOW_LENGTH_M);
+
+  // The shadow falls on the side facing away from the sun.
+  const pageDeg = compassToPage(sample.azimuthDeg + 180, northAngle);
+  const pageRad = (pageDeg * Math.PI) / 180;
+  return [Math.sin(pageRad) * length, Math.cos(pageRad) * length];
+}
+
+const CANOPY_SEGMENTS = 24;
+
+/**
+ * Shadow of a Tree's raised canopy for one sun sample: only the canopy disc
+ * (radius spread / 2 at the trunk), translated away from the sun by
+ * height / tan(altitude). Never unioned with the trunk footprint. Returns []
+ * when the sun is down or the height is 0.
+ */
+export function treeShadowPolygon(tree: Tree, sample: SunSample, northAngle: number): Point[] {
+  if (!sample.sunUp || !(tree.height > 0)) return [];
+  const [dx, dy] = shadowOffset(tree.height, sample, northAngle);
+  const r = tree.spread / 2;
+  const [px, py] = tree.position;
+  const out: Point[] = [];
+  for (let i = 0; i < CANOPY_SEGMENTS; i++) {
+    const a = (2 * Math.PI * i) / CANOPY_SEGMENTS;
+    out.push([px + dx + r * Math.cos(a), py + dy + r * Math.sin(a)]);
+  }
+  return out;
+}
+
+/**
  * Shadow of a Structure for one sun sample: the area swept by the polygon as it is
  * projected away from the sun. Returns [] when the sun is down or the height is 0.
  * Enclosures are skipped by the caller. Page coordinates: x right, y up, page
@@ -39,17 +77,7 @@ export function shadowPolygon(
 ): Point[] {
   if (!sample.sunUp || !(effectiveHeight > 0) || structurePolygon.length < 3) return [];
 
-  const altitudeRad = (sample.altitudeDeg * Math.PI) / 180;
-  const length =
-    sample.altitudeDeg < LOW_ALTITUDE_DEG
-      ? MAX_SHADOW_LENGTH_M
-      : Math.min(effectiveHeight / Math.tan(altitudeRad), MAX_SHADOW_LENGTH_M);
-
-  // The shadow falls on the side facing away from the sun.
-  const pageDeg = compassToPage(sample.azimuthDeg + 180, northAngle);
-  const pageRad = (pageDeg * Math.PI) / 180;
-  const dx = Math.sin(pageRad) * length;
-  const dy = Math.cos(pageRad) * length;
+  const [dx, dy] = shadowOffset(effectiveHeight, sample, northAngle);
 
   const projected: Point[] = structurePolygon.map(([x, y]) => [x + dx, y + dy]);
   const ring = (pts: Point[]): [number, number][] => [...pts, pts[0]!];

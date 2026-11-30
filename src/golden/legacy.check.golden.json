@@ -1,0 +1,139 @@
+{
+  "beds": [
+    {
+      "id": "id-1",
+      "name": "Veg bed",
+      "summerHours": 12.599999999999993,
+      "winterHours": 7.870673076923074,
+      "enclosureId": "id-2",
+      "openSkySummerHours": 14,
+      "openSkyWinterHours": 8.745192307692308,
+      "enclosureType": "netted_enclosure",
+      "transmission": 0.9
+    },
+    {
+      "id": "id-3",
+      "name": "Front bed",
+      "summerHours": 13.285714285714286,
+      "winterHours": 9.720238095238095
+    }
+  ],
+  "warnings": [],
+  "unknownPlantIds": [],
+  "plants": {
+    "basil": {
+      "commonName": "Sweet basil",
+      "botanicalName": "Ocimum basilicum",
+      "category": "herb",
+      "form": "herb"
+    },
+    "rosemary": {
+      "commonName": "Rosemary",
+      "botanicalName": "Salvia rosmarinus",
+      "category": "herb",
+      "form": "herb"
+    }
+  },
+  "location": {
+    "lat": -27.47,
+    "lon": 153.03,
+    "fallback": false
+  },
+  "winterShadows": [
+    {
+      "structureId": "id-4",
+      "polygon": [
+        [
+          8,
+          12
+        ],
+        [
+          8.32176635629158,
+          5.8410602146559345
+        ],
+        [
+          16.32176635629158,
+          5.8410602146559345
+        ],
+        [
+          16.32176635629158,
+          13.841060214655935
+        ],
+        [
+          16,
+          20
+        ],
+        [
+          8,
+          20
+        ]
+      ]
+    },
+    {
+      "structureId": "id-5",
+      "polygon": [
+        [
+          16.5,
+          2
+        ],
+        [
+          16.654447851019956,
+          -0.9562910969651517
+        ],
+        [
+          19.154447851019956,
+          -0.9562910969651517
+        ],
+        [
+          19.154447851019956,
+          1.5437089030348483
+        ],
+        [
+          19,
+          4.5
+        ],
+        [
+          16.5,
+          4.5
+        ]
+      ]
+    },
+    {
+      "structureId": "id-6",
+      "polygon": [
+        [
+          0,
+          24.8
+        ],
+        [
+          0.11583588826496835,
+          22.582781677276138
+        ],
+        [
+          20.115835888264968,
+          22.582781677276138
+        ],
+        [
+          20.115835888264968,
+          22.782781677276137
+        ],
+        [
+          20,
+          25
+        ],
+        [
+          0,
+          25
+        ]
+      ]
+    },
+    {
+      "structureId": "id-7",
+      "polygon": []
+    },
+    {
+      "structureId": "id-8",
+      "polygon": []
+    }
+  ]
+}

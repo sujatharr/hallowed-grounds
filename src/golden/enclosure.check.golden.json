@@ -1,0 +1,75 @@
+{
+  "beds": [
+    {
+      "id": "id-1",
+      "name": "Net bed",
+      "summerHours": 12.600000000000014,
+      "winterHours": 7.325735294117644,
+      "enclosureId": "id-2",
+      "openSkySummerHours": 14,
+      "openSkyWinterHours": 8.139705882352942,
+      "enclosureType": "netted_enclosure",
+      "transmission": 0.9
+    }
+  ],
+  "warnings": [
+    {
+      "plantId": "cherry_tomato",
+      "placementId": "id-3",
+      "bedId": "id-1",
+      "kind": "pet_toxic",
+      "message": "Cherry tomato is toxic to pets: ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic."
+    }
+  ],
+  "unknownPlantIds": [],
+  "plants": {
+    "basil": {
+      "commonName": "Sweet basil",
+      "botanicalName": "Ocimum basilicum",
+      "category": "herb",
+      "form": "herb"
+    },
+    "cherry_tomato": {
+      "commonName": "Cherry tomato",
+      "botanicalName": "Solanum lycopersicum",
+      "category": "vegetable",
+      "form": "herb"
+    }
+  },
+  "location": {
+    "lat": -27.47,
+    "lon": 153.03,
+    "fallback": false
+  },
+  "winterShadows": [
+    {
+      "structureId": "id-4",
+      "polygon": [
+        [
+          3.8410602146559345,
+          9.678233643708419
+        ],
+        [
+          7.8410602146559345,
+          9.678233643708419
+        ],
+        [
+          14,
+          10
+        ],
+        [
+          14,
+          14
+        ],
+        [
+          10,
+          14
+        ],
+        [
+          3.8410602146559345,
+          13.678233643708419
+        ]
+      ]
+    }
+  ]
+}

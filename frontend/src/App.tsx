@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setPets } from './api/client';
+import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setLouvres, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import { isFreshResponse } from './api/requestGuard';
 import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
@@ -189,6 +189,44 @@ export function App() {
   );
   const handleClearPlants = useCallback(() => runEdit((id) => clearPlants(id)), [runEdit]);
 
+  // Louvre toggles. Each request is tagged with the conversation counter and the design id at send time.
+  // A response is discarded when the counter or the current design has changed since.
+  const counterRef = useRef(counter);
+  counterRef.current = counter;
+  const louvreInFlight = useRef(new Set<string>());
+  const [louvreBusy, setLouvreBusy] = useState<ReadonlySet<string>>(new Set());
+  const [louvreError, setLouvreError] = useState<string | null>(null);
+  useEffect(() => {
+    // A different design supersedes any louvre request in flight.
+    louvreInFlight.current = new Set();
+    setLouvreBusy(new Set());
+    setLouvreError(null);
+  }, [currentId]);
+
+  const handleSetLouvres = useCallback(async (structureId: string, state: 'open' | 'closed') => {
+    const target = designRef.current;
+    if (!target || louvreInFlight.current.has(structureId)) return;
+    const inFlight = louvreInFlight.current;
+    const tagCounter = counterRef.current;
+    const isStale = () =>
+      inFlight !== louvreInFlight.current || tagCounter !== counterRef.current || designRef.current?.id !== target.id;
+    inFlight.add(structureId);
+    setLouvreBusy(new Set(inFlight));
+    setLouvreError(null);
+    try {
+      const updated = await setLouvres(target.id, structureId, state);
+      if (isStale() || updated.id !== target.id) return;
+      inFlight.delete(structureId);
+      setLouvreBusy(new Set(inFlight));
+      setCurrentDesign(updated); // a new design object makes useCheckResult fetch once
+    } catch (e: unknown) {
+      if (isStale()) return;
+      inFlight.delete(structureId);
+      setLouvreBusy(new Set(inFlight));
+      setLouvreError(toApiError(e).message);
+    }
+  }, []);
+
   return (
     <div className={panels.chat ? 'app-layout' : 'app-layout app-layout--chat-collapsed'}>
       <div className="app-layout__header">
@@ -212,6 +250,9 @@ export function App() {
           onClearPlants={handleClearPlants}
           editBusy={editBusy}
           editError={editError}
+          onSetLouvres={handleSetLouvres}
+          louvreBusy={louvreBusy}
+          louvreError={louvreError}
         />
       </main>
       <aside className="app-layout__chat">

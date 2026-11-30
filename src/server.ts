@@ -9,12 +9,18 @@ import { alongBedRect } from './alongBed.js';
 import { arrangeBed } from './arrangeBed.js';
 import { compassToPage } from './sun/pageDirection.js';
 import {
+  addArea,
   addBed,
   addStructure,
+  addTree,
+  addWindow,
   clearPlacements,
   createDesign,
   placePlant,
   removeItem,
+  setBedEdging,
+  setKeep,
+  setLouvres,
   setPets,
 } from './operations.js';
 import { TAGS } from './plants/validatePlant.js';
@@ -34,20 +40,26 @@ import {
 } from './outputSchemas.js';
 import type { DesignStore, LoadResult } from './store.js';
 import {
+  validateAddArea,
   validateAddBed,
   validateArrangeBed,
   validateAddStructure,
+  validateAddTree,
+  validateAddWindow,
   validateCheckDesign,
   validateClearPlants,
   validateCreateDesign,
   validateGetDesign,
   validatePlacePlant,
   validateRemoveItem,
+  validateSetBedEdging,
+  validateSetKeep,
+  validateSetLouvres,
   validateSetPets,
   validateSuggestPlants,
 } from './validator.js';
 import { DEFAULT_HEIGHTS, MAX_STRUCTURE_HEIGHT, MIN_STRUCTURE_HEIGHT } from './structureHeight.js';
-import { ENCLOSURE_TYPES } from './types.js';
+import { ENCLOSURE_TYPES, NEW_STRUCTURE_TYPES } from './types.js';
 import type { Design } from './types.js';
 
 /** MCP resource-not-found JSON-RPC error code. */
@@ -104,19 +116,86 @@ const defaultHeightList = Object.entries(DEFAULT_HEIGHTS)
   .join(', ');
 const enclosureTypeList = ENCLOSURE_TYPES.join(', ');
 const heightSentence = `Optional height in metres, ${MIN_STRUCTURE_HEIGHT} to ${MAX_STRUCTURE_HEIGHT}. It will be used later for shade calculations. If omitted, the default for the type is used: ${defaultHeightList}.`;
-const addStructureDescription = `Add a structure (house, shed, fence, water_tank, compost_bin, patio, path, seating, or an enclosure: ${enclosureTypeList}) to a design. The polygon is [x, y] points in metres in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass. A fence is a thin polygon about 0.1 m wide. Obstacles may not overlap beds or other structures, except that a path may overlap an enclosure. Enclosures (${enclosureTypeList}) may cover beds to protect them from wildlife, but must fully cover a bed or not overlap its interior at all. ${heightSentence}`;
+const newTypeList = NEW_STRUCTURE_TYPES.join(', ');
+const keepSentence =
+  'Optional boolean keep: true marks the item as one to keep, so remove_item and clear_plants will not remove it until set_keep clears the flag.';
+const addStructureDescription = `Add a structure (house, shed, fence, water_tank, compost_bin, patio, path, seating, ${newTypeList}, or an enclosure: ${enclosureTypeList}) to a design. A pool_fence must fully contain its pool and takes an optional gate point [x, y] on the fence line (default: the middle of its first edge). A path takes an optional material: pavers (default), gravel, stepping_stones or concrete. A louvred_roof starts open; use set_louvres to open or close it. A lawn is ground and only needs to lie inside the lot. ${keepSentence} The polygon is [x, y] points in metres in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass. A fence is a thin polygon about 0.1 m wide. Obstacles may not overlap beds or other structures, except that a path may overlap an enclosure. Enclosures (${enclosureTypeList}) may cover beds to protect them from wildlife, but must fully cover a bed or not overlap its interior at all. ${heightSentence}`;
 const addStructureInput = {
   design_id: z.unknown().describe('ID of the design to add the structure to.'),
   name: z.unknown().describe('Structure name, 1 to 100 characters, unique among the design structures.'),
   type: z
     .unknown()
-    .describe(`Structure type: house, shed, fence, water_tank, compost_bin, patio, path, seating, ${enclosureTypeList}.`),
+    .describe(
+      `Structure type: house, shed, fence, water_tank, compost_bin, patio, path, seating, ${newTypeList}, ${enclosureTypeList}.`,
+    ),
   polygon: z
     .unknown()
     .describe(
       "Structure outline as [x, y] points in metres, in plan coordinates: (0,0) is the lot's bottom-left corner as drawn, x increases right, y increases up. Left/right/up/down mean the page, not the compass.",
     ),
   height: z.unknown().optional().describe(heightSentence),
+  material: z
+    .unknown()
+    .optional()
+    .describe('Optional, path only: pavers (default), gravel, stepping_stones or concrete.'),
+  gate: z
+    .unknown()
+    .optional()
+    .describe('Optional, pool_fence only: gate position as [x, y] metres on the fence line (within 0.05 m).'),
+  keep: z.unknown().optional().describe(keepSentence),
+};
+const addTreeDescription =
+  'Add a tree to a design. It casts shade by its canopy (a disc of the given spread raised to the tree height); palms let half the light through, broadleaf and conifer let none. position is [x, y] metres in plan coordinates inside the lot and not inside a structure. Returns the complete updated design.';
+const addTreeInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  name: z.unknown().describe('Tree name, 1 to 100 characters, unique among the design trees.'),
+  position: z.unknown().describe('Trunk position as [x, y] in metres, in plan coordinates.'),
+  height: z.unknown().describe('Height in metres, 0.5 to 40.'),
+  spread: z.unknown().describe('Canopy spread (diameter) in metres, 0.5 to 30.'),
+  kind: z.unknown().describe('Tree kind: palm, broadleaf or conifer.'),
+  keep: z.unknown().optional().describe(keepSentence),
+};
+const addAreaDescription =
+  'Add a named area (a labelled rectangle such as "backyard") to a design. x and y are the bottom-left corner in metres in plan coordinates; width runs right and depth runs up the page. The area must lie inside the lot. Check_design reports the area each bed sits in. Returns the complete updated design.';
+const addAreaInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  name: z.unknown().describe('Area name, 1 to 50 characters, unique among the design areas.'),
+  x: z.unknown().describe('Bottom-left corner x in metres.'),
+  y: z.unknown().describe('Bottom-left corner y in metres.'),
+  width: z.unknown().describe('Width in metres, greater than 0.'),
+  depth: z.unknown().describe('Depth in metres, greater than 0.'),
+};
+const addWindowDescription =
+  'Add a window to the wall of a house. position is [x, y] metres and must lie on the house outline (within 0.05 m); facing is the compass direction the window looks towards. Returns the complete updated design.';
+const addWindowInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  name: z.unknown().describe('Window name, 1 to 100 characters, unique among the design windows.'),
+  structure_id: z.unknown().describe('ID of the house the window is on.'),
+  position: z.unknown().describe('Window position as [x, y] in metres, on a wall of the house.'),
+  facing: z
+    .unknown()
+    .describe('Direction the window faces: north, north_east, east, south_east, south, south_west, west or north_west.'),
+};
+const setLouvresDescription =
+  'Open or close the louvres of a louvred_roof. A closed roof casts shade; an open roof does not. Setting the state it already has changes nothing. Returns the complete updated design.';
+const setLouvresInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  structure_id: z.unknown().describe('ID of the louvred_roof structure.'),
+  state: z.unknown().describe('open or closed.'),
+};
+const setBedEdgingDescription =
+  'Set the edging of a bed: none, steel, brick, timber or stone. Setting the edging it already has changes nothing. Returns the complete updated design.';
+const setBedEdgingInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  bed_id: z.unknown().describe('ID of the bed.'),
+  edging: z.unknown().describe('none, steel, brick, timber or stone.'),
+};
+const setKeepDescription =
+  'Set or clear the keep flag of a plant placement, tree, structure or bed. Kept items are never removed by remove_item or clear_plants; clear the flag with keep false first. Setting the value it already has changes nothing. Returns the complete updated design.';
+const setKeepInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  item_id: z.unknown().describe('ID of the plant placement, tree, structure or bed.'),
+  keep: z.unknown().describe('Boolean: true to keep the item, false to clear the flag.'),
 };
 const locationNote =
   'The Location is approximate: it is the state capital for the postcode range, and Brisbane for postcodes 4000 to 4179.';
@@ -144,12 +223,13 @@ const placePlantInput = {
     .describe(
       'Centre of the plant circle as [x, y] in metres, in plan coordinates: (0,0) is the lot\'s bottom-left corner as drawn, x increases right, y increases up.',
     ),
+  keep: z.unknown().optional().describe(keepSentence),
 };
 const checkDesignDescription = `Check a design and report, for every bed, the summer and winter sun hours, plus structured warnings (scorch, sulk, crowding, pet_toxic, possum, and pet_unlisted, which appears only when the design has pets) for placed plants. Sun hours include shade from structures and the transmission of enclosures. ${locationNote} Does not change the design.`;
 const checkDesignInput = { design_id: z.unknown().describe('ID of the design to check.') };
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 const clearPlantsDescription =
-  'Remove every plant placement from a design in one step. Beds and structures are kept. Returns the complete updated design; a design with no placements is returned unchanged.';
+  'Remove every plant placement from a design in one step, except placements marked keep. Beds and structures are kept. Returns the complete updated design; a design with no placements is returned unchanged.';
 const arrangeBedDescription =
   "Tidy a bed: lay out its plants in straight rows, tallest plants on the south side. Left, right, up and down refer to the page, not the compass; the tool uses the design's northAngle to find the south side. Returns the complete updated design. If the plants do not fit in rows, it returns the error code does_not_fit and nothing changes.";
 const arrangeBedInput = {
@@ -319,14 +399,88 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
     guard(async (args: unknown) => {
       const v = validateAddStructure(args);
       if (!v.ok) return errorResult(v.error.message);
-      const { designId, name, type, polygon, height } = v.value;
+      const { designId, ...input } = v.value;
       const { result, saved } = await mutate(designId, (design) =>
-        addStructure(
-          design,
-          height === undefined ? { name, type, polygon } : { name, type, polygon, height },
-          newDesignId(),
-        ),
+        addStructure(design, input, newDesignId()),
       );
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'add_tree',
+    { description: addTreeDescription, inputSchema: addTreeInput, outputSchema: designOutput },
+    guard(async (args: unknown) => {
+      const v = validateAddTree(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, ...input } = v.value;
+      const { result, saved } = await mutate(designId, (design) => addTree(design, input, newDesignId()));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'add_area',
+    { description: addAreaDescription, inputSchema: addAreaInput, outputSchema: designOutput },
+    guard(async (args: unknown) => {
+      const v = validateAddArea(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, ...input } = v.value;
+      const { result, saved } = await mutate(designId, (design) => addArea(design, input, newDesignId()));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'add_window',
+    { description: addWindowDescription, inputSchema: addWindowInput, outputSchema: designOutput },
+    guard(async (args: unknown) => {
+      const v = validateAddWindow(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, ...input } = v.value;
+      const { result, saved } = await mutate(designId, (design) => addWindow(design, input, newDesignId()));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'set_louvres',
+    { description: setLouvresDescription, inputSchema: setLouvresInput, outputSchema: designOutput },
+    guard(async (args: unknown) => {
+      const v = validateSetLouvres(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, structureId, state } = v.value;
+      const { result, saved } = await mutate(designId, (design) => setLouvres(design, structureId, state));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'set_bed_edging',
+    { description: setBedEdgingDescription, inputSchema: setBedEdgingInput, outputSchema: designOutput },
+    guard(async (args: unknown) => {
+      const v = validateSetBedEdging(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, bedId, edging } = v.value;
+      const { result, saved } = await mutate(designId, (design) => setBedEdging(design, bedId, edging));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'set_keep',
+    { description: setKeepDescription, inputSchema: setKeepInput, outputSchema: designOutput },
+    guard(async (args: unknown) => {
+      const v = validateSetKeep(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, itemId, keep } = v.value;
+      const { result, saved } = await mutate(designId, (design) => setKeep(design, itemId, keep));
       if (saved) notifyListChanged();
       return result;
     }),
@@ -336,7 +490,7 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
     'remove_item',
     {
       description:
-        'Remove a bed, structure or plant placement from a design by item_id. Removing a bed also removes its plant placements. A plant placement can be removed by its own id. Removing an enclosure keeps its beds and clears their protection.',
+        'Remove a bed, structure or plant placement from a design by item_id. Removing a bed also removes its plant placements. A plant placement can be removed by its own id. Removing an enclosure keeps its beds and clears their protection. Removing a house also removes its windows. Trees, areas and windows can be removed by id. An item marked keep (or a bed holding a kept plant) is refused with the code item_kept; clear the flag with set_keep first.',
       inputSchema: removeItemInput,
       outputSchema: designOutput,
     },
@@ -440,12 +594,18 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
     guard(async (args: unknown) => {
       const v = validatePlacePlant(args);
       if (!v.ok) return errorResult(v.error.message);
-      const { designId, bedId, plantId, position } = v.value;
+      const { designId, bedId, plantId, position, keep } = v.value;
       const newId = newDesignId();
       const year = new Date().getFullYear();
       const { result, saved } = await mutate(
         designId,
-        (design) => placePlant(design, { bedId, plantId, position }, catalogue, newId),
+        (design) =>
+          placePlant(
+            design,
+            keep === undefined ? { bedId, plantId, position } : { bedId, plantId, position, keep },
+            catalogue,
+            newId,
+          ),
         (saved) => ({
           warnings: checkDesign(saved, catalogue, year).warnings.filter((w) => w.placementId === newId),
         }),

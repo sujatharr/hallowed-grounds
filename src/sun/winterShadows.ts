@@ -2,7 +2,7 @@ import { resolveHeight } from '../structureHeight.js';
 import { castsShade } from '../types.js';
 import type { Design, Point } from '../types.js';
 import { locationForPostcode } from './location.js';
-import { shadowPolygon } from './shadow.js';
+import { shadowPolygon, treeShadowPolygon } from './shadow.js';
 import { defaultAnalysisDates, sampleSunDay } from './sunPosition.js';
 import type { SunSample } from './sunPosition.js';
 
@@ -25,10 +25,16 @@ export function winterShadowsFor(design: Design, year: number = new Date().getFu
     if (s.sunUp && (best === undefined || s.altitudeDeg > best.altitudeDeg)) best = s;
   }
 
-  return design.structures
-    .filter((s) => castsShade(s.type))
+  const structureShadows: StructureShadow[] = design.structures
+    .filter((s) => castsShade(s))
     .map((s) => ({
       structureId: s.id,
       polygon: best ? shadowPolygon(s.polygon, resolveHeight(s), best, design.northAngle) : [],
     }));
+  // Tree entries use the tree's id as structureId.
+  const treeShadows: StructureShadow[] = (design.trees ?? []).map((t) => ({
+    structureId: t.id,
+    polygon: best ? treeShadowPolygon(t, best, design.northAngle) : [],
+  }));
+  return [...structureShadows, ...treeShadows];
 }

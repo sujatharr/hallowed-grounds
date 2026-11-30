@@ -113,6 +113,22 @@ describe('declared outputSchema matches real tool output', () => {
     await call('clear_plants', { design_id: id });
     await call('arrange_bed', { design_id: id, bed_id: bedId });
 
+    // Landscape-elements tools (task 8.3): each success result must match its schema.
+    const houseId: string = (await call('get_design', { design_id: id })).structures[0].id;
+    const roof = await call('add_structure', {
+      design_id: id,
+      name: 'Roof',
+      type: 'louvred_roof',
+      polygon: square(14, 2, 4),
+    });
+    const roofId: string = roof.structures.find((s: any) => s.name === 'Roof').id;
+    await call('add_tree', { design_id: id, name: 'Fig', position: [8, 8], height: 5, spread: 3, kind: 'broadleaf' });
+    await call('add_area', { design_id: id, name: 'front', x: 0, y: 0, width: 8, depth: 8 });
+    await call('add_window', { design_id: id, name: 'Kitchen', structure_id: houseId, position: [12, 14], facing: 'west' });
+    await call('set_louvres', { design_id: id, structure_id: roofId, state: 'closed' });
+    await call('set_bed_edging', { design_id: id, bed_id: bedId, edging: 'brick' });
+    await call('set_keep', { design_id: id, item_id: bedId, keep: true });
+
     const missing = [...schemas.keys()].filter((name) => !covered.has(name));
     expect(missing, `tools with an outputSchema but no conformance case: ${missing.join(', ')}`).toEqual([]);
   });

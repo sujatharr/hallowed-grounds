@@ -22,7 +22,34 @@ export const ObstacleTypeSchema = z.enum([
   'seating',
 ]);
 export const EnclosureTypeSchema = z.enum(['netted_enclosure', 'shade_house', 'glasshouse']);
-export const StructureTypeSchema = z.union([ObstacleTypeSchema, EnclosureTypeSchema]);
+export const NewStructureTypeSchema = z.enum([
+  'pool',
+  'pool_fence',
+  'garage',
+  'deck',
+  'gazebo',
+  'louvred_roof',
+  'lawn',
+]);
+export const StructureTypeSchema = z.union([
+  ObstacleTypeSchema,
+  EnclosureTypeSchema,
+  NewStructureTypeSchema,
+]);
+export const PathMaterialSchema = z.enum(['pavers', 'gravel', 'stepping_stones', 'concrete']);
+export const LouvreStateSchema = z.enum(['open', 'closed']);
+export const BedEdgingSchema = z.enum(['none', 'steel', 'brick', 'timber', 'stone']);
+export const TreeKindSchema = z.enum(['palm', 'broadleaf', 'conifer']);
+export const FacingSchema = z.enum([
+  'north',
+  'north_east',
+  'east',
+  'south_east',
+  'south',
+  'south_west',
+  'west',
+  'north_west',
+]);
 
 export const BedSchema = z.object({
   id: IdSchema,
@@ -31,6 +58,8 @@ export const BedSchema = z.object({
   surface: SurfaceSchema,
   // Derived by withDerivedEnclosureIds on load; never validated against structures.
   enclosureId: z.string().min(1).optional(),
+  edging: BedEdgingSchema.optional(),
+  keep: z.boolean().optional(),
 });
 
 export const StructureSchema = z.object({
@@ -40,6 +69,10 @@ export const StructureSchema = z.object({
   polygon: PolygonSchema,
   // z.number() rejects NaN and infinities.
   height: z.number().min(MIN_STRUCTURE_HEIGHT).max(MAX_STRUCTURE_HEIGHT).optional(),
+  material: PathMaterialSchema.optional(),
+  gate: PointSchema.optional(),
+  louvreState: LouvreStateSchema.optional(),
+  keep: z.boolean().optional(),
 });
 
 export const PlantPlacementSchema = z.object({
@@ -48,6 +81,33 @@ export const PlantPlacementSchema = z.object({
   bedId: z.string().min(1),
   position: PointSchema,
   spread: z.number().min(0.01).max(150),
+  keep: z.boolean().optional(),
+});
+
+export const TreeSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1),
+  position: PointSchema,
+  height: z.number().min(0.5).max(40),
+  spread: z.number().min(0.5).max(30),
+  kind: TreeKindSchema,
+  castsShade: z.literal(true),
+  keep: z.boolean().optional(),
+});
+export const AreaSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1).max(50),
+  x: z.number(),
+  y: z.number(),
+  width: z.number().gt(0),
+  depth: z.number().gt(0),
+});
+export const WindowSchema = z.object({
+  id: IdSchema,
+  name: z.string().min(1),
+  structureId: z.string().min(1),
+  position: PointSchema,
+  facing: FacingSchema,
 });
 
 export const DesignSchema = z
@@ -61,6 +121,9 @@ export const DesignSchema = z
     beds: z.array(BedSchema),
     plantPlacements: z.array(PlantPlacementSchema),
     hasPets: z.boolean().default(false),
+    trees: z.array(TreeSchema).optional(),
+    areas: z.array(AreaSchema).optional(),
+    windows: z.array(WindowSchema).optional(),
   })
   .superRefine((design, ctx) => {
     // Every placement must reference a bed in the same design.
@@ -75,12 +138,27 @@ export const DesignSchema = z
       }
     });
 
-    // IDs must be unique across structures, beds, and placements.
+    // Every window must sit on a house in the same design.
+    const houseIds = new Set(design.structures.filter((s) => s.type === 'house').map((s) => s.id));
+    (design.windows ?? []).forEach((w, i) => {
+      if (!houseIds.has(w.structureId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['windows', i, 'structureId'],
+          message: `structureId "${w.structureId}" does not reference a house in this design`,
+        });
+      }
+    });
+
+    // IDs must be unique across structures, beds, placements, trees, areas and windows.
     const seen = new Set<string>();
     const groups = [
       ['structures', design.structures],
       ['beds', design.beds],
       ['plantPlacements', design.plantPlacements],
+      ['trees', design.trees ?? []],
+      ['areas', design.areas ?? []],
+      ['windows', design.windows ?? []],
     ] as const;
     for (const [key, items] of groups) {
       items.forEach((item, i) => {

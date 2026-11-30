@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { validateAddBed, validateAddStructure, validateCreateDesign } from './validator.js';
 import { DESIGN_ID_PATTERN } from './ids.js';
-import { ENCLOSURE_TYPES, OBSTACLE_TYPES } from './types.js';
+import { ENCLOSURE_TYPES, NEW_STRUCTURE_TYPES, OBSTACLE_TYPES } from './types.js';
 
 const DESIGN_ID = '123e4567-e89b-42d3-a456-426614174000';
 const NUM_RUNS = 100;
@@ -181,7 +181,11 @@ describe('Feature: hallowed-grounds-mcp-server, Property 7: Invalid input is rej
 // validateAddStructure
 // ---------------------------------------------------------------------------
 
-const ALL_STRUCTURE_TYPES: readonly string[] = [...OBSTACLE_TYPES, ...ENCLOSURE_TYPES];
+const ALL_STRUCTURE_TYPES: readonly string[] = [
+  ...OBSTACLE_TYPES,
+  ...ENCLOSURE_TYPES,
+  ...NEW_STRUCTURE_TYPES,
+];
 const structureType = fc.constantFrom(...ALL_STRUCTURE_TYPES);
 
 const validStructure = fc.record({
@@ -260,7 +264,7 @@ describe('validateAddStructure invalid input', () => {
     // **Validates: Requirements 2.6, 15.1**
     const badType = fc.oneof(
       fc.string().filter((s) => !ALL_STRUCTURE_TYPES.includes(s)),
-      fc.constantFrom('HOUSE', 'House ', 'bed', 'lawn', 'greenhouse', ''),
+      fc.constantFrom('HOUSE', 'House ', 'bed', 'swimming_pool', 'greenhouse', ''),
       nonString,
     );
     fc.assert(

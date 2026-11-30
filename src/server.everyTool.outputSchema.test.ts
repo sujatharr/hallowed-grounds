@@ -136,6 +136,61 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
     expect(save).toHaveBeenCalledTimes(1);
   });
 
+  it('every landscape-elements tool has an output schema and its success result conforms to it', async () => {
+    for (const name of ['add_tree', 'add_area', 'add_window', 'set_louvres', 'set_bed_edging', 'set_keep']) {
+      expect(schemas.has(name), `${name} has no output schema`).toBe(true);
+    }
+    const created = await call('create_design', { name: 'Land', postcode: '4000', lot_boundary: square(0, 0, 40) });
+    const id: string = created.res!.structuredContent!.id;
+    const bed = await call('add_bed', { design_id: id, name: 'Bed', polygon: square(2, 2, 6), surface: 'mulch' });
+    const bedId: string = bed.res!.structuredContent!.beds[0].id;
+    const house = await call('add_structure', { design_id: id, name: 'House', type: 'house', polygon: square(20, 20, 8) });
+    const houseId: string = house.res!.structuredContent!.structures[0].id;
+    const roof = await call('add_structure', {
+      design_id: id,
+      name: 'Roof',
+      type: 'louvred_roof',
+      polygon: square(10, 20, 4),
+      keep: true,
+    });
+    const roofId: string = roof.res!.structuredContent!.structures.find((s: any) => s.name === 'Roof').id;
+    const results = {
+      add_tree: await call('add_tree', {
+        design_id: id, name: 'Palm', position: [30, 5], height: 6, spread: 3, kind: 'palm', keep: false,
+      }),
+      add_area: await call('add_area', { design_id: id, name: 'backyard', x: 0, y: 0, width: 15, depth: 15 }),
+      add_window: await call('add_window', {
+        design_id: id, name: 'Bedroom', structure_id: houseId, position: [20, 24], facing: 'west',
+      }),
+      set_louvres: await call('set_louvres', { design_id: id, structure_id: roofId, state: 'closed' }),
+      set_bed_edging: await call('set_bed_edging', { design_id: id, bed_id: bedId, edging: 'timber' }),
+      set_keep: await call('set_keep', { design_id: id, item_id: bedId, keep: true }),
+    };
+    const failures: string[] = [];
+    for (const [name, r] of Object.entries(results)) {
+      if (r.thrown !== undefined) failures.push(`${name}: SDK error: ${r.thrown}`);
+      else if (r.res!.isError) failures.push(`${name}: error result: ${JSON.stringify(r.res!.content)}`);
+      else if (r.errors) failures.push(`${name}: schema mismatch: ${JSON.stringify(r.errors)}`);
+    }
+    expect(failures, failures.join('\n')).toEqual([]);
+  });
+
+  it('check_design output schema describes siteWarnings, keptItems and the bed area', async () => {
+    const schema = schemas.get('check_design') as {
+      properties: Record<string, any>;
+    };
+    expect(schema.properties.siteWarnings).toBeDefined();
+    expect(schema.properties.keptItems).toBeDefined();
+    expect(schema.properties.beds.items.properties.area).toBeDefined();
+    const created = await call('create_design', { name: 'Chk', postcode: '4000', lot_boundary: square(0, 0, 30) });
+    const id: string = created.res!.structuredContent!.id;
+    await call('add_structure', { design_id: id, name: 'Pool', type: 'pool', polygon: square(10, 10, 5) });
+    const checked = await call('check_design', { design_id: id });
+    expect(checked.thrown, checked.thrown).toBeUndefined();
+    expect(checked.errors).toBeUndefined();
+    expect(checked.res!.structuredContent!.siteWarnings.length).toBeGreaterThan(0);
+  });
+
   it('every registered tool with an output schema has a case in this suite', async () => {
     const covered = new Set([
       'get_design',
@@ -150,6 +205,12 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
       'place_plant',
       'check_design',
       'list_designs',
+      'add_tree',
+      'add_area',
+      'add_window',
+      'set_louvres',
+      'set_bed_edging',
+      'set_keep',
     ]);
     const missing = [...schemas.keys()].filter((n) => !covered.has(n));
     expect(missing, `tools without a conformance case: ${missing.join(', ')}`).toEqual([]);

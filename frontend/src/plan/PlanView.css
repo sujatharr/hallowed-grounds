@@ -158,12 +158,151 @@
   opacity: var(--enclosure-opacity);
   stroke: var(--color-enclosure-outline);
 }
+/* Landscape elements. Every colour comes from theme.css. */
+.plan-view__structure--garage { fill: var(--color-structure-garage); }
+.plan-view__structure--deck { fill: var(--color-structure-deck); }
+.plan-view__structure--lawn { fill: var(--color-structure-lawn); stroke: var(--color-lot-outline); }
+.plan-view__structure--gazebo { fill: var(--color-structure-gazebo); }
+.plan-view__structure--louvred_roof { fill: var(--color-structure-louvred-roof); }
+.plan-view__structure--pool { fill: var(--color-pool-water); stroke: var(--color-pool-coping); }
+.plan-view__structure--pool_fence { fill: none; stroke: var(--color-pool-railing); stroke-linecap: round; }
+.plan-view__pool-coping {
+  fill: none;
+  stroke: var(--color-pool-coping);
+  stroke-width: var(--pool-coping-width);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.plan-view__pool-ripple {
+  fill: none;
+  stroke: var(--color-pool-ripple);
+  stroke-width: var(--pool-ripple-stroke-width);
+  stroke-opacity: var(--pool-ripple-opacity);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.plan-view__railing {
+  fill: none;
+  stroke: var(--color-pool-railing);
+  stroke-width: var(--railing-stroke-width);
+  stroke-dasharray: var(--railing-dasharray);
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.plan-view__gate {
+  fill: none;
+  stroke: var(--color-pool-gate);
+  stroke-width: var(--gate-stroke-width);
+  stroke-linecap: round;
+}
+.plan-view__gazebo-post {
+  fill: var(--color-gazebo-post);
+  stroke: var(--color-enclosure-outline);
+  stroke-width: var(--gazebo-post-stroke-width);
+  pointer-events: none;
+}
+.plan-view__louvre-slat {
+  fill: none;
+  stroke: var(--color-louvre-slat);
+  stroke-width: var(--louvre-slat-stroke-width);
+  pointer-events: none;
+}
+.plan-view__path-stone {
+  fill: var(--color-path-stone);
+  stroke: var(--color-path-joint);
+  stroke-width: var(--path-stone-stroke-width);
+  pointer-events: none;
+}
+.plan-view__path-joint {
+  fill: none;
+  stroke: var(--color-path-joint);
+  stroke-width: var(--path-joint-stroke-width);
+  pointer-events: none;
+}
+.plan-view__texture-timber-line {
+  fill: none;
+  stroke: var(--texture-timber-color);
+  stroke-width: var(--texture-timber-stroke-width);
+}
+.plan-view__texture-gravel-dot { fill: var(--texture-gravel-color); }
+
+/* Bed edging: a crisp light border in the material's colour. */
+.plan-view__bed-edging--steel,
+.plan-view__bed-edging--brick,
+.plan-view__bed-edging--timber,
+.plan-view__bed-edging--stone {
+  fill: none;
+  stroke-width: var(--edging-stroke-width);
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.plan-view__bed-edging--steel { stroke: var(--color-edging-steel); }
+.plan-view__bed-edging--brick { stroke: var(--color-edging-brick); }
+.plan-view__bed-edging--timber { stroke: var(--color-edging-timber); }
+.plan-view__bed-edging--stone { stroke: var(--color-edging-stone); }
+
+/* Tree symbol layers, bottom to top: shadow, outline, canopy, sunlit, branches, highlights. */
+.plan-view__tree-shadow { fill: var(--color-tree-shadow); fill-opacity: var(--tree-shadow-opacity); stroke: none; }
+.plan-view__tree-outline {
+  fill: var(--color-tree-outline);
+  stroke: var(--color-tree-outline);
+  stroke-width: var(--tree-outline-width);
+  stroke-linejoin: round;
+}
+.plan-view__tree-canopy { fill: var(--color-tree-canopy); fill-opacity: var(--tree-opacity); stroke: none; }
+.plan-view__tree-sunlit { fill: var(--color-tree-sunlit); fill-opacity: var(--tree-opacity); stroke: none; }
+.plan-view__tree-branches {
+  fill: none;
+  stroke: var(--color-tree-branches);
+  stroke-width: var(--tree-branch-width);
+  stroke-linecap: round;
+}
+.plan-view__tree-highlights { fill: var(--color-tree-highlights); stroke: none; }
+
+.plan-view__tree-frond {
+  fill: var(--color-tree-canopy);
+  fill-opacity: var(--tree-opacity);
+  stroke: var(--color-tree-outline);
+  stroke-width: var(--tree-branch-width);
+  stroke-linejoin: round;
+}
+.plan-view__tree-layer {
+  fill: none;
+  stroke: var(--color-tree-outline);
+  stroke-width: var(--tree-branch-width);
+  stroke-linejoin: round;
+}
+
+.plan-view__keep-marker {
+  fill: var(--color-keep-marker);
+  stroke: var(--color-keep-marker-stroke);
+  stroke-width: var(--keep-marker-stroke-width);
+}
+.plan-view__area {
+  fill: var(--color-area-fill);
+  fill-opacity: var(--area-opacity);
+  stroke: var(--color-area-outline);
+  stroke-width: var(--area-stroke-width);
+  stroke-dasharray: var(--area-dasharray);
+  stroke-linejoin: round;
+}
+.plan-view__area-name {
+  fill: var(--color-area-name);
+  font-size: var(--font-size-xs);
+  text-anchor: start;
+  pointer-events: none;
+}
+.plan-view__window-mark {
+  fill: var(--color-window-mark);
+  stroke: var(--color-window-mark-stroke);
+  stroke-width: var(--window-stroke-width);
+}
 .plan-view__mesh-line { stroke: var(--color-enclosure-mesh); stroke-width: var(--stroke-width-plan); }
 .plan-view__structure-name {
   fill: var(--color-plan-label);
   font-size: var(--font-size-xs);
-  text-anchor: middle;
-  dominant-baseline: middle;
+  text-anchor: start;
+  dominant-baseline: hanging;
   pointer-events: none;
 }
 .plan-view__protected-marker {
@@ -388,6 +527,30 @@
   background: var(--color-season-toggle-active-bg);
   color: var(--color-season-toggle-active-text);
   font-weight: bold;
+}
+.plan-view__louvres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: flex-start;
+}
+.plan-view__louvre-pill {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-season-toggle-bg);
+  color: var(--color-season-toggle-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.plan-view__louvre-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.plan-view__louvre-pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 .plan-view__season-note {
   margin: 0;

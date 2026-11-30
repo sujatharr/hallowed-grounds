@@ -111,6 +111,17 @@ export function arrangeBed(designId: string, bedId: string): Promise<Design> {
   );
 }
 
+export function setLouvres(designId: string, structureId: string, state: 'open' | 'closed'): Promise<Design> {
+  return request<Design>(
+    `/api/designs/${encodeURIComponent(designId)}/structures/${encodeURIComponent(structureId)}/louvres`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ state }),
+    },
+  );
+}
+
 export function postChat(input: { designId: string; messages: ChatMessage[] }): Promise<ChatResponse> {
   const messages = input.messages.map(({ role, content }) => ({ role, content }));
   return request<ChatResponse>('/api/chat', jsonPost({ designId: input.designId, messages }));

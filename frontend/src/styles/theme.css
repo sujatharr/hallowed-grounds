@@ -74,6 +74,68 @@
   --texture-paving-stroke-width: 1;
   --texture-roof-stroke-width: 1.5;
 
+  /* Landscape elements (plan view). Night palette, calm and readable. */
+  --color-structure-garage: #54474f;
+  --color-structure-deck: #7d5f3d;
+  --color-structure-lawn: #254530;
+  --color-structure-gazebo: #6b5a48;
+  --color-structure-louvred-roof: #5d4f5c;
+  --color-pool-water: #2f6f9a;
+  --color-pool-coping: #d3e4ee;
+  --color-pool-ripple: #a7d0e8;
+  --color-pool-railing: #e6e9ef;
+  --color-pool-gate: #f2d36b;
+  --color-gazebo-post: #d8c8a8;
+  --color-louvre-slat: #a898a4;
+  --color-path-stone: #8d877a;
+  --color-path-joint: #3f3a30;
+  --texture-timber-color: #4f3a22;
+  --texture-gravel-color: #4f4c45;
+  --texture-timber-stroke-width: 1;
+  --pool-coping-width: 3;
+  --pool-ripple-stroke-width: 1;
+  --pool-ripple-opacity: 0.6;
+  --railing-stroke-width: 2;
+  --railing-dasharray: 6 4;
+  --gate-stroke-width: 4;
+  --gazebo-post-stroke-width: 1;
+  --louvre-slat-stroke-width: 2;
+  --path-joint-stroke-width: 1;
+  --path-stone-stroke-width: 1;
+
+  /* Bed edging, drawn as a crisp light border in the material's own colour */
+  --color-edging-steel: #b8c4d0;
+  --color-edging-brick: #c06a4e;
+  --color-edging-timber: #b58a5c;
+  --color-edging-stone: #bdb7aa;
+  --edging-stroke-width: 3;
+
+  /* Trees: shadow, scalloped outline, canopy, sunlit patch to the top-left, branches, highlights */
+  --color-tree-shadow: #000000;
+  --tree-shadow-opacity: 0.4;
+  --color-tree-outline: #163a1c;
+  --color-tree-canopy: #356f36;
+  --color-tree-sunlit: #7fb85f;
+  --color-tree-branches: #243a18;
+  --color-tree-highlights: #e9f5c8;
+  --tree-opacity: 0.85;
+  --tree-outline-width: 2;
+  --tree-branch-width: 1;
+
+  /* Keep marker, areas and windows */
+  --color-keep-marker: #f2d36b;
+  --color-keep-marker-stroke: #1b2130;
+  --keep-marker-stroke-width: 1.5;
+  --color-area-fill: #9fb0c4;
+  --color-area-outline: #c7d3e2;
+  --area-opacity: 0.12;
+  --area-stroke-width: 1.5;
+  --area-dasharray: 2 4;
+  --color-area-name: #e6e9ef;
+  --color-window-mark: #5aa9ff;
+  --color-window-mark-stroke: #0e121a;
+  --window-stroke-width: 1;
+
   /* Rulers and grid (plan view) */
   --color-ruler: #c3cad8;
   --color-grid: #9aa89a;

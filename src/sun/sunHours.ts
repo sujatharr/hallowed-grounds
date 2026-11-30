@@ -1,9 +1,9 @@
 import { resolveHeight } from '../structureHeight.js';
 import { castsShade, isEnclosureType } from '../types.js';
-import type { Design, EnclosureType, Point } from '../types.js';
+import type { Design, EnclosureType, Point, Tree, TreeKind } from '../types.js';
 import type { Location } from './location.js';
 import { locationForPostcode } from './location.js';
-import { shadowPolygon } from './shadow.js';
+import { shadowPolygon, treeShadowPolygon } from './shadow.js';
 import { sampleSunDay } from './sunPosition.js';
 import type { AnalysisDate, SunSample } from './sunPosition.js';
 
@@ -11,6 +11,13 @@ export const TRANSMISSION: Record<EnclosureType, number> = {
   shade_house: 0.5,
   netted_enclosure: 0.9,
   glasshouse: 1.0,
+};
+
+/** Fraction of sun that passes through a tree's shadow, by kind. Defined only here. */
+export const TREE_TRANSMISSION: Record<TreeKind, number> = {
+  palm: 0.5,
+  broadleaf: 0,
+  conifer: 0,
 };
 
 export interface EnclosureInfo {
@@ -23,6 +30,22 @@ export interface ShadowCaster {
   polygon: Point[];
   effectiveHeight: number;
   isEnclosure: boolean;
+  /** Present for tree casters: the shadow is the raised canopy disc, not an extruded footprint. */
+  tree?: Tree;
+  /** Fraction of sun let through inside this caster's shadow. Absent means 0 (fully shaded). */
+  transmission?: number;
+}
+
+/** One caster per tree. Sample weight inside the shadow is TREE_TRANSMISSION[kind]. */
+export function treeShadowCasters(design: Design): ShadowCaster[] {
+  return (design.trees ?? []).map((t) => ({
+    id: t.id,
+    polygon: [],
+    effectiveHeight: t.height,
+    isEnclosure: false,
+    tree: t,
+    transmission: TREE_TRANSMISSION[t.kind],
+  }));
 }
 
 /** One caster per structure. Enclosures are marked with `isEnclosure` (they cast no shadow). */
@@ -31,7 +54,7 @@ export function shadowCastersFor(design: Design): ShadowCaster[] {
     id: s.id,
     polygon: s.polygon,
     effectiveHeight: resolveHeight(s),
-    isEnclosure: !castsShade(s.type),
+    isEnclosure: !castsShade(s),
   }));
 }
 
@@ -77,7 +100,7 @@ function openRing(poly: readonly Point[]): Point[] {
   return poly.slice();
 }
 
-function centroid(poly: readonly Point[]): Point {
+export function centroid(poly: readonly Point[]): Point {
   let a = 0;
   let cx = 0;
   let cy = 0;
@@ -137,9 +160,11 @@ interface PreparedShadow {
   maxX: number;
   minY: number;
   maxY: number;
+  /** Sample weight multiplier for a point inside this shadow. */
+  transmission: number;
 }
 
-function prepare(polygon: Point[]): PreparedShadow {
+function prepare(polygon: Point[], transmission = 0): PreparedShadow {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   for (const [x, y] of polygon) {
     if (x < minX) minX = x;
@@ -147,7 +172,7 @@ function prepare(polygon: Point[]): PreparedShadow {
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
   }
-  return { polygon, minX, maxX, minY, maxY };
+  return { polygon, minX, maxX, minY, maxY, transmission };
 }
 
 function inShadow(p: Point, s: PreparedShadow): boolean {
@@ -170,8 +195,10 @@ function shadowsPerSample(
     if (!sample.sunUp) continue;
     const list: PreparedShadow[] = [];
     for (const c of active) {
-      const poly = shadowPolygon(c.polygon, c.effectiveHeight, sample, northAngle);
-      if (poly.length >= 3) list.push(prepare(poly));
+      const poly = c.tree
+        ? treeShadowPolygon(c.tree, sample, northAngle)
+        : shadowPolygon(c.polygon, c.effectiveHeight, sample, northAngle);
+      if (poly.length >= 3) list.push(prepare(poly, c.transmission ?? 0));
     }
     out.push(list);
   }
@@ -181,14 +208,15 @@ function shadowsPerSample(
 function litSamples(p: Point, perSample: readonly PreparedShadow[][]): number {
   let count = 0;
   for (const shadows of perSample) {
-    let shaded = false;
+    // Weights multiply when several shadows cover the point; a fully blocking one gives 0.
+    let weight = 1;
     for (const s of shadows) {
       if (inShadow(p, s)) {
-        shaded = true;
-        break;
+        weight *= s.transmission;
+        if (weight === 0) break;
       }
     }
-    if (!shaded) count++;
+    count += weight;
   }
   return count;
 }
@@ -225,6 +253,24 @@ export function bedSunHours(
 }
 
 /**
+ * Mean Sun_Hours over explicit sample points (used for lawns, whose points exclude beds and
+ * structure footprints). Uses the same shadows and enclosure transmission as bed sun hours.
+ * Returns undefined when there are no points.
+ */
+export function pointsSunHours(points: readonly Point[], design: Design, date: AnalysisDate): number | undefined {
+  if (points.length === 0) return undefined;
+  const samples = sampleSunDay(locationForPostcode(design.postcode), date);
+  const casters = [...shadowCastersFor(design), ...treeShadowCasters(design)];
+  const perSample = shadowsPerSample(casters, samples, design.northAngle);
+  const enclosures: EnclosureInfo[] = design.structures
+    .filter((s) => isEnclosureType(s.type))
+    .map((s) => ({ polygon: s.polygon, transmission: TRANSMISSION[s.type as EnclosureType] }));
+  let total = 0;
+  for (const p of points) total += litSamples(p, perSample) * SAMPLE_HOURS * transmissionAt(p, enclosures);
+  return total / points.length;
+}
+
+/**
  * Mean Sun_Hours over the bed's sample points (`hours`), plus the same mean with
  * transmission 1 (`openSkyHours`). Both use the same shadows and lit-sample counts.
  */
@@ -239,7 +285,7 @@ export function bedSunDetail(
 
   const location = locationForPostcode(design.postcode);
   const samples = sampleSunDay(location, date);
-  const casters = shadowCastersFor(design);
+  const casters = [...shadowCastersFor(design), ...treeShadowCasters(design)];
   const perSample = shadowsPerSample(casters, samples, design.northAngle);
 
   const enclosures: EnclosureInfo[] = design.structures

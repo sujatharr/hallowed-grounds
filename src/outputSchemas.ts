@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { WARNING_KINDS } from './checkDesign.js';
+import { SITE_WARNING_KINDS, WARNING_KINDS } from './checkDesign.js';
 import type { CheckResult, Warning } from './checkDesign.js';
 import { CATEGORIES, FORMS, PET_STATUSES, SUN_CLASSES } from './plants/types.js';
 import type { ToxicToPets } from './plants/types.js';
@@ -35,6 +35,7 @@ const BedCheckSchema = z.object({
   summerHours: z.number(),
   winterHours: z.number(),
   enclosureId: z.string().optional(),
+  area: z.string().optional(),
   openSkySummerHours: z.number().optional(),
   openSkyWinterHours: z.number().optional(),
   enclosureType: EnclosureTypeSchema.optional(),
@@ -53,6 +54,18 @@ const CheckResultSchema = z.object({
   plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string(), category: z.enum(CATEGORIES), form: z.enum(FORMS) })),
   location: LocationSchema,
   winterShadows: z.array(StructureShadowSchema),
+  siteWarnings: z.array(
+    z.object({
+      kind: z.enum(SITE_WARNING_KINDS),
+      message: z.string(),
+      itemId: z.string(),
+      itemType: z.enum(['structure', 'plant', 'tree']),
+      effect: z.literal('wilt').optional(),
+    }),
+  ),
+  keptItems: z.array(
+    z.object({ id: z.string(), name: z.string(), kind: z.enum(['plant', 'tree', 'structure', 'bed']) }),
+  ),
 });
 
 const PlantSuggestionSchema = z.object({

@@ -73,7 +73,7 @@ describe('addStructure stored height', () => {
   });
 
   describe('default height table (Req 15.2)', () => {
-    const expected: Record<StructureType, number> = {
+    const expected: Partial<Record<StructureType, number>> = {
       house: 5,
       shed: 2.5,
       fence: 1.8,

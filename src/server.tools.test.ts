@@ -326,7 +326,7 @@ describe('add_structure', () => {
   });
 
   it('rejects invalid input naming the field', async () => {
-    expectError(await call('add_structure', { ...validStructure, type: 'gazebo' }), /type/);
+    expectError(await call('add_structure', { ...validStructure, type: 'swimming_pool' }), /type/);
     expectError(await call('add_structure', { ...validStructure, height: 31 }), /height/);
   });
 });

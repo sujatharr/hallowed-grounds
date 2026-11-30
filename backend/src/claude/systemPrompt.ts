@@ -156,5 +156,10 @@ export function buildSystemPrompt(design: PromptDesign): string {
     '28. When the user mentions the fence, border or boundary and the Design has no structure of type fence, treat the lot boundary as the fence and carry on. Do not say there is no fence. When the Design has a fence structure, that structure is the fence.',
     '29. When the user asks for a bed along the <side> fence, border or boundary, call add_bed with width, depth, along set to that compass side, and no polygon. Do not work out the rectangle yourself. After it succeeds, say which page edge and compass side the bed is on, its size and position with units, and offer to move it. If the user gives no side, ask which side, or pick one and say which. If add_bed returns an overlap error, for example because a fence structure sits on that edge, report it and offer a polygon bed placed beside the structure.',
     '30. When you say which way a wall, edge or side of the lot faces, read it from the Compass-to-page table above, from the page edge to the compass direction. Do not infer it from where the element sits.',
+    '31. Never call remove_item or clear_plants for an item that is kept (keep true); the tool refuses it with item_kept, so tell the user the item is kept instead.',
+    '32. Before any change to a pool fence (adding, removing, moving or resizing it, or changing its gate), ask the user to confirm, then wait for the answer before you make the tool call.',
+    '33. Read the keep flags in the latest Design data from a tool result before removing or clearing anything. Do not rely on the Design_Snapshot for this.',
+    '34. A closed louvred roof casts shade and an open one does not cast shade. Use set_louvres to change its state, and say which state the sun hours assume.',
+    '35. After check_design, report every entry in siteWarnings in plain words, and for a climbable_zone warning repeat the reminder to check with QBCC.',
   ].join('\n');
 }

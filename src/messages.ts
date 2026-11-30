@@ -115,3 +115,105 @@ export function plantOverlapMessage(plantName: string, overlapFraction: number):
     `" by ${Math.round(overlapFraction * 100)}% (maximum 20%); plant not placed.`,
   );
 }
+
+/** A structure that overlaps a pool; the pool is named. */
+export function structurePoolOverlapWarning(poolName: string): string {
+  return withName('Structure overlaps pool "', poolName, '"; structure not added.');
+}
+
+/** A new pool that overlaps another structure; that structure is named. */
+export function poolObstacleOverlapWarning(name: string): string {
+  return withName('Pool overlaps structure "', name, '"; pool not added.');
+}
+
+export function fenceMustContainPoolWarning(poolName: string): string {
+  return withName(
+    'Pool fence must fully contain pool "',
+    poolName,
+    '" or not touch its interior; pool fence not added.',
+  );
+}
+
+export function fenceCrossesBedWarning(bedName: string): string {
+  return withName('Pool fence crosses bed "', bedName, '"; pool fence not added.');
+}
+
+export function fenceCrossesStructureWarning(name: string): string {
+  return withName('Pool fence crosses structure "', name, '"; pool fence not added.');
+}
+
+export function structureCrossesFenceWarning(fenceName: string): string {
+  return withName('Structure crosses pool fence "', fenceName, '"; structure not added.');
+}
+
+export function bedCrossesFenceWarning(fenceName: string): string {
+  return withName('Bed crosses pool fence "', fenceName, '"; bed not added.');
+}
+
+export function gateOffFenceLineMessage(): string {
+  return 'The pool fence gate must lie on the fence line (within 0.05 m); pool fence not added.';
+}
+
+export function treeOutsideLotMessage(): string {
+  return 'Tree position is outside the lot boundary; tree not added.';
+}
+
+export function treeInsideStructureMessage(name: string): string {
+  return withName('Tree position is inside structure "', name, '"; tree not added.');
+}
+
+export function duplicateTreeNameMessage(name: string): string {
+  return withName('The name "', name, '" is already used by a tree; tree not added.');
+}
+
+export function areaOutsideLotMessage(): string {
+  return 'Area is not fully inside the lot boundary; area not added.';
+}
+
+export function duplicateAreaNameMessage(name: string): string {
+  return withName('The name "', name, '" is already used by an area; area not added.');
+}
+
+export function duplicateWindowNameMessage(name: string): string {
+  return withName('The name "', name, '" is already used by a window; window not added.');
+}
+
+export function windowStructureNotFoundMessage(): string {
+  return 'No structure with the given structure_id exists in the Design; window not added.';
+}
+
+export function windowNotOnHouseMessage(name: string): string {
+  return withName('Structure "', name, '" is not a house; windows go on a house; window not added.');
+}
+
+export function windowNotOnWallMessage(houseName: string): string {
+  return withName(
+    'Window position must lie on a wall of house "',
+    houseName,
+    '" (within 0.05 m); window not added.',
+  );
+}
+
+export function notALouvredRoofMessage(name: string): string {
+  return withName('Structure "', name, '" is not a louvred roof; louvres not changed.');
+}
+
+export function bedNotFoundMessage(): string {
+  return 'No bed with the given bed_id exists in the Design; edging not changed.';
+}
+
+export function keepItemNotFoundMessage(): string {
+  return 'No bed, structure, tree or plant placement with the given item_id exists in the Design.';
+}
+
+export function itemKeptMessage(name: string): string {
+  return withName('"', name, '" is marked keep and was not removed; use set_keep with keep false first.');
+}
+
+export function bedHoldsKeptPlantMessage(bedName: string, placementId: string): string {
+  return withName(
+    'Bed "',
+    bedName,
+    `" holds plant placement ${placementId}, which is marked keep; nothing was removed. Use set_keep with keep false first.`,
+  );
+}

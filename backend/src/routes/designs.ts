@@ -38,6 +38,69 @@ function errMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
+/** The Server's own text for an error result, or a fallback when it has none. */
+function serverMessage(result: McpCallResult, fallback: string): string {
+  const block = result.content.find((b) => b.type === 'text' && typeof b.text === 'string');
+  return block && typeof block.text === 'string' && block.text.length > 0 ? block.text : fallback;
+}
+
+/**
+ * PUT /api/designs/:id/structures/:sid/louvres. Calls set_louvres directly (no model) and returns the updated Design.
+ * Statuses are decided from the error code only, never from message text.
+ */
+export async function handleSetLouvres(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  const sid = c.req.param('sid') ?? '';
+  if (sid.trim().length === 0) {
+    return c.json(toErrorBody('The structure id is not valid'), 400);
+  }
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json(toErrorBody('Request body must be valid JSON'), 400);
+  }
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+    return c.json(toErrorBody('Request body must be a JSON object'), 400);
+  }
+  const state = (body as Record<string, unknown>).state;
+  if (state !== 'open' && state !== 'closed') {
+    return c.json(toErrorBody('state must be "open" or "closed"'), 400);
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(
+      deps.mcp.callTool('set_louvres', { design_id: id, structure_id: sid, state }),
+      MCP_CALL_TIMEOUT_MS,
+    );
+    const code = errorCode(result);
+    if (code === 'design_not_found') {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (code === 'item_not_found') {
+      return c.json(toErrorBody(`Item not found: ${sid}`), 404);
+    }
+    if (code === 'not_a_louvred_roof') {
+      return c.json(toErrorBody(serverMessage(result, 'That structure is not a louvred roof.')), 409);
+    }
+    if (result.isError === true) {
+      log('set_louvres returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('set_louvres result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`set_louvres failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
 export async function handleListDesigns(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
   if (deps.mcp.available === false) {
     return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
@@ -191,6 +254,9 @@ export async function handleRemoveItem(c: Context, deps: { mcp: McpClientPort })
     }
     if (code === 'item_not_found') {
       return c.json(toErrorBody(`Item not found: ${itemId}`), 404);
+    }
+    if (code === 'item_kept') {
+      return c.json(toErrorBody(serverMessage(result, 'That item is marked keep. Nothing was removed.')), 409);
     }
     if (result.isError === true) {
       log('remove_item returned an error result');
