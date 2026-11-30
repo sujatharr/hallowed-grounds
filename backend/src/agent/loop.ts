@@ -101,7 +101,7 @@ async function loadDraftIds(params: AgentLoopParams, offered: Set<string>): Prom
   return ids;
 }
 
-function createdDraftId(result: McpCallResult): string | undefined {
+function parseCreatedDraftId(result: McpCallResult): string | undefined {
   const data = result.structuredContent ?? parseJson(resultToText(result));
   if (data !== null && typeof data === 'object') {
     const id = (data as { id?: unknown }).id;
@@ -122,17 +122,20 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   const toolCalls: ToolCallRecord[] = [];
   const draftsAtStart = await loadDraftIds(params, offered);
   const draftsCreated = new Set<string>();
+  let lastCreatedDraftId: string | undefined;
+  const withDraft = <T extends AgentLoopResult>(r: T): T =>
+    lastCreatedDraftId === undefined ? r : { ...r, createdDraftId: lastCreatedDraftId };
 
   for (let round = 1; round <= roundLimit; round++) {
     const response = await claude.send({ system: systemPrompt, messages, tools });
 
     if (response.stopReason === 'max_tokens') {
-      return {
+      return withDraft({
         finalText: CUT_OFF_MESSAGE,
         toolCalls,
         stopReason: 'max_tokens',
         rounds: round,
-      };
+      });
     }
 
     const toolUses = response.content.filter((b): b is ToolUseBlock => b.type === 'tool_use');
@@ -141,21 +144,21 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
       const finalText = response.content
         .map((b) => (b.type === 'text' ? b.text : ''))
         .join('');
-      return {
+      return withDraft({
         finalText: guardReply(finalText, toolCalls),
         toolCalls,
         stopReason: response.stopReason,
         rounds: round,
-      };
+      });
     }
 
     if (round === roundLimit) {
-      return {
+      return withDraft({
         finalText: guardReply(roundLimitMessage(toolCalls), toolCalls),
         toolCalls,
         stopReason: 'round_limit',
         rounds: round,
-      };
+      });
     }
 
     messages.push({ role: 'assistant', content: response.content });
@@ -183,8 +186,11 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
           isError = result.isError === true;
           content = resultToText(result);
           if (use.name === 'create_draft' && !isError) {
-            const id = createdDraftId(result);
-            if (id !== undefined) draftsCreated.add(id);
+            const id = parseCreatedDraftId(result);
+            if (id !== undefined) {
+              draftsCreated.add(id);
+              lastCreatedDraftId = id;
+            }
           }
         } catch (err) {
           logInfo('mcp_call_failed', { tool: use.name, mcp_available: mcp.available !== false });
@@ -203,10 +209,10 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   }
 
   // Only reachable when roundLimit < 1.
-  return {
+  return withDraft({
     finalText: guardReply(roundLimitMessage(toolCalls), toolCalls),
     toolCalls,
     stopReason: 'round_limit',
     rounds: 0,
-  };
+  });
 }

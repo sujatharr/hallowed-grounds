@@ -194,7 +194,7 @@ This spec depends on landscape-elements (structures, trees, areas, keep flags, e
 25. THE Designer SHALL follow the Designer_Voice: one opening line, short bullets with one decision and its reason each, plain words, metres and compass directions from the compass table, and no internal tool names.
 26. THE System_Prompt SHALL contain the Designer rules of this Requirement as numbered rules that follow the existing rules, and SHALL keep every existing numbered rule unchanged.
 27. THE Chat_Service SHALL allow a design tool call only WHEN its `design_id` equals the id of the Chat_Design, equals the id of a Draft whose `draftOf` equals the id of the Chat_Design and that `list_designs` returned at the start of the chat request, or equals the id returned by a successful `create_draft` call earlier in the same chat request, and SHALL reject a call with any other `design_id` as it does today.
-28. WHEN `create_draft` succeeds in a chat, THE frontend SHALL switch the Plan_View to the new Draft and THE design selector SHALL show the Draft as selected.
+28. WHEN `create_draft` succeeds in a chat, THE Chat_Service SHALL return the id of the new Draft in the chat response as `createdDraftId` (the id from the last successful `create_draft` in the request, absent when there is none or the call failed), AND THE frontend SHALL load that design by `createdDraftId`, switch the Plan_View to it and show it as selected in the design selector. THE frontend SHALL NOT match the Draft by name.
 29. WHEN the frontend switches to a Draft after a successful `create_draft` in chat, THE frontend SHALL keep the conversation history, SHALL leave the conversation counter and conversation tag unchanged, and SHALL change only the id of the Chat_Design to the id of the Draft for later chat requests.
 
 ### Requirement 8: Evals and the "My yard" fixture
@@ -209,7 +209,7 @@ This spec depends on landscape-elements (structures, trees, areas, keep flags, e
 4. THE My_Yard fixture SHALL contain a pool at x 7.3 to 16.8 and y 25.4 to 29.4 with a pool fence at y 25.3 to 29.5 (x 7 to 17), 1.0 m from the new room's edge at y 24.3.
 5. THE My_Yard fixture SHALL contain 6 kept palms in a row along y = 31.5 in the strip behind the pool (y 29.5 to 32; canopies may overhang the lot edge), each about 3 m tall with a spread of about 2 m.
 6. THE My_Yard fixture SHALL contain kept gardenias in the front yard (y 0 to 5.3).
-7. THE My_Yard fixture SHALL contain the Areas `front_yard`, `side_south` (x 0 to 6.5, y 10.6 to 32), `backyard_west` (y 28.8 to 32) and `side_north` (x 17.4 to 20), with pets off.
+7. THE My_Yard fixture SHALL contain the Areas `front_yard`, `side_south` (x 0 to 6.5, y 10.6 to 32), `backyard_west` (y 29.4 to 32) and `side_north` (x 17.4 to 20), with pets off.
 8. THE project SHALL include a server test that applies a hand-written concept Layout to a Draft of My_Yard and checks that the Layout_Check has no scorch, sulk or climbable_zone warnings.
 9. THE server test SHALL check that the 6 palms and the gardenias are still present after the Layout is applied.
 10. THE server test SHALL check that every herb bed lies in Cells with at least 6 winter sun hours.

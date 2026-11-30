@@ -151,5 +151,7 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
   });
 
   const reply = guardReply(loopResult.finalText, loopResult.toolCalls);
-  return c.json({ reply, toolCalls: loopResult.toolCalls, design }, 200);
+  const body: Record<string, unknown> = { reply, toolCalls: loopResult.toolCalls, design };
+  if (loopResult.createdDraftId !== undefined) body.createdDraftId = loopResult.createdDraftId;
+  return c.json(body, 200);
 }

@@ -115,7 +115,7 @@ describe('My yard fixture', () => {
     const side = areas.find((a) => a.name === 'side_south')!;
     expect([side.x, side.x + side.width, side.y, side.y + side.depth]).toEqual([0, 6.5, 10.6, 32]);
     const back = areas.find((a) => a.name === 'backyard_west')!;
-    expect(back.y).toBeCloseTo(28.8, 6);
+    expect(back.y).toBeCloseTo(29.4, 6);
     expect(back.y + back.depth).toBeCloseTo(32, 6);
     const north = areas.find((a) => a.name === 'side_north')!;
     expect(north.x).toBeCloseTo(17.4, 6);

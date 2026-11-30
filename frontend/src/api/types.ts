@@ -1,6 +1,6 @@
 // Mirrors the Backend wire types. Keep in sync by hand with:
 //   - src/types.ts (repo root): Design (incl. hasPets, trees, areas, windows), DesignSummary, Bed, Structure, PlantPlacement, Tree, Area, Window, StructureType, GroundType, LouvreState, PathMaterial, BedEdging, TreeKind, Facing
-//   - backend/src/agent/types.ts: ToolCallRecord
+//   - backend/src/agent/types.ts: ToolCallRecord, and createdDraftId (AgentLoopResult; added to the chat response in backend/src/routes/chat.ts)
 //   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck (incl. open-sky fields: openSkySummerHours, openSkyWinterHours, enclosureType, transmission), Warning (incl. detail), WarningKind (incl. pet_unlisted), plants entry (incl. category: Category and form: Form from src/plants/types.ts)
 //   - src/sun/location.ts: Location
 //   - src/types.ts (DesignSummary.draftOf, Design.draftOf) and src/sunMap.ts / backend/src/agent/types.ts: SunMap, SunMapCell, AreaSunSummary
@@ -164,6 +164,8 @@ export interface ChatResponse {
   reply: string;
   toolCalls: ToolCallRecord[];
   design: Design | null;
+  /** Id from the last successful create_draft in the request; absent otherwise. */
+  createdDraftId?: string;
 }
 
 export interface ChatMessage {

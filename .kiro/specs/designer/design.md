@@ -289,7 +289,8 @@ non-draft still reports `not_a_draft` (Requirement 6.12).
 Frontend: `frontend/src/header/` formats the design-selector option text with `draftLabel`
 (falls back to the Draft's own name when its `draftOf` id isn't found among loaded designs).
 `App.tsx` already tracks the "current design id" used both for the Plan_View and the next
-chat request; a successful `create_draft` tool call observed in a chat response updates only
+chat request; a `createdDraftId` in a chat response (set by the agent loop from the last successful
+`create_draft` result, and returned in the chat response body only when present) updates only
 that id (not the conversation reducer state, counter, or tag), per Requirement 7.29.
 
 ### 6. `apply_layout` (`src/applyLayout.ts`, built on `operations.ts`/`arrangeBed.ts`)
@@ -398,8 +399,9 @@ uses to attach computed `warnings`.
   unavailable-item fallback, Layout_Check reporting rules (including climbable_zone/QBCC),
   tool-rejection handling, and the Designer_Voice format. Existing numbered rules are left
   byte-for-byte unchanged above this block.
-- Frontend `App.tsx`: when a chat response's tool-call list contains a successful
-  `create_draft`, the component switches its "current design id" state to the new Draft's id
+- Frontend `App.tsx`: when a chat response carries `createdDraftId`, `useChat` passes it to
+  `onDraftCreated`; the component loads that design by id (`getDesign`), reloads the design list,
+  and switches its "current design id" state to the Draft's id (no name matching)
   and the design-selector's selected value to match, without touching `useChat`'s message
   history, conversation counter, or conversation tag (Requirement 7.28/7.29).
 

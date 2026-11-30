@@ -30,6 +30,8 @@ export interface AgentLoopResult {
   stopReason?: string;
   /** Number of model calls made. */
   rounds: number;
+  /** Id from the last successful create_draft in this request; absent if none. */
+  createdDraftId?: string;
 }
 
 // Wire types mirrored from the MCP server (src/types.ts DesignSummary, src/sunMap.ts).

@@ -1,6 +1,6 @@
 // Chat panel: conversation list, thinking indicator, tool steps, error, and input.
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import type { Design, ToolCallRecord } from '../api/types';
+import type { Design } from '../api/types';
 import { PanelHeader } from '../components/PanelHeader';
 import { EMPTY_REPLY_FALLBACK, isBlank } from './conversation';
 import { ToolStepsSummary } from './ToolStepsSummary';
@@ -15,8 +15,8 @@ export interface ChatPanelProps {
   /** True while the body is shown. Defaults to open. When false the panel is the Collapsed_Bar. */
   open?: boolean;
   onToggle?: () => void;
-  /** Called for each successful create_draft tool call in a reply. */
-  onDraftCreated?: (call: ToolCallRecord) => void;
+  /** Called with the createdDraftId of a reply. */
+  onDraftCreated?: (draftId: string) => void;
   /** Returns true when a design id change is a Draft switch that keeps the conversation. */
   keepConversationFor?: (designId: string | null) => boolean;
 }

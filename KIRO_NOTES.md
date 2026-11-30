@@ -222,3 +222,11 @@ Layout attempts:
 Best guess at the fix (needs your decision, not made by me): either (a) lower the palm spread or move the palms in the fixture and the spec (for example spread 1.2 gives 30.5 - 28.8 - 0.6 = 1.1 m), or (b) decide that kept trees are exempt from the climbable_zone check. The New room also needs the fence moved at least 0.9 m from it, or a different room position. Note that the fixture's own kept gardenias scorch in the "Front yard bed" (9.6 h summer) unless a shade tree is added; my layout adds one.
 
 **Resolved (user decision).** Fixture moved: pool x 7.3-16.8, y 25.4-29.4; pool fence x 7-17, y 25.3-29.5 (1.0 m from the new room at y 24.3); six kept palms at y 31.5 (canopy edge 1.0 m clear of the fence). Requirement 8, design.md, `myYard.export.test.ts` and `docs/my-yard.design.json` updated to match. No layout change was needed: all 6 checks in `src/applyLayout.myYard.test.ts` pass, and the full `npm test` passes (116 files, 1354 tests). The `backyard_west` Area still starts at y 28.8 (not part of the decision); it now overlaps the pool's top 0.6 m.
+
+## Task 21 final checkpoint: My yard bounds mismatch (not a test failure)
+- All suites and builds pass (root 1354 tests, backend 403, frontend 914; root build, backend build, frontend typecheck and build).
+- `docs/my-yard.design.json` matches `src/fixtures/myYard.ts` exactly (same ids, structures, trees, beds, areas).
+- `backyard_west` bounds: fixture and JSON both hold x 6.5, y 28.8, width 13.5, depth 3.2 (y 28.8 to 32). `backend/evals.md` says "behind the pool, y 29.4 to 32". The fixture pool is y 25.4 to 29.4, so 29.4 is where the pool ends; the area overlaps the pool's last 0.6 m.
+- Other drift from the task 20.1 text: pool is y 25.4 to 29.4 (task text says 24.4 to 28.8), palms are at y = 31.5 (task text says 30.5). Fixture and JSON agree with each other. Decide which values are right; I changed nothing.
+
+RESOLVED (task 20.2 follow-up): `backyard_west` now starts at y 29.4 (depth 2.6, x unchanged) in `src/fixtures/myYard.ts`, `docs/my-yard.design.json`, Req 8.7, the task 20.1 text (also updated to pool y 25.4 to 29.4, fence y 25.3 to 29.5, palms y = 31.5) and `src/fixtures/myYard.export.test.ts`. `backend/evals.md` already said 29.4. The mismatch entry above is closed.

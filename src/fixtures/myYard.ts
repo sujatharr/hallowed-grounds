@@ -76,7 +76,7 @@ function build(): Design {
 
   d = ok(addArea(d, { name: 'front_yard', x: 0, y: 0, width: 20, depth: 5.3 }, nextId()));
   d = ok(addArea(d, { name: 'side_south', x: 0, y: 10.6, width: 6.5, depth: 32 - 10.6 }, nextId()));
-  d = ok(addArea(d, { name: 'backyard_west', x: 6.5, y: 28.8, width: 13.5, depth: 32 - 28.8 }, nextId()));
+  d = ok(addArea(d, { name: 'backyard_west', x: 6.5, y: 29.4, width: 13.5, depth: 2.6 }, nextId()));
   d = ok(addArea(d, { name: 'side_north', x: 17.4, y: 5.3, width: 2.6, depth: 28.8 - 5.3 }, nextId()));
 
   return d;

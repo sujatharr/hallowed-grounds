@@ -102,7 +102,7 @@ The server listens on `http://localhost:3000` unless `PORT` is set.
 
 | Method and path | Description |
 | --- | --- |
-| `POST /api/chat` | Sends a conversation about one design to Claude. Returns `{ reply, toolCalls, design }`. |
+| `POST /api/chat` | Sends a conversation about one design to Claude. Returns `{ reply, toolCalls, design }`, plus `createdDraftId` when a draft was created. |
 | `GET /api/designs` | Lists saved designs. |
 | `GET /api/designs/:id` | Returns one design, or 404 if it does not exist. |
 | `POST /api/designs` | Creates a new empty design with a rectangular lot and returns it with status 201. |
@@ -155,7 +155,7 @@ curl -X POST http://localhost:3000/api/chat \
   }'
 ```
 
-The response has status 200 and the body `{ reply, toolCalls, design }`: `reply` is Claude's text answer, `toolCalls` lists the MCP tool calls it made, and `design` is the updated design. For example:
+The response has status 200 and the body `{ reply, toolCalls, design }`: `reply` is Claude's text answer, `toolCalls` lists the MCP tool calls it made, and `design` is the updated design. `createdDraftId` is present only when a `create_draft` call succeeded; it holds the id from the last such call. For example:
 
 ```json
 {

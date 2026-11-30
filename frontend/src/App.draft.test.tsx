@@ -3,9 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ChatResponse, Design, DesignSummary } from './api/types';
 
 // Validates: Requirements 7.28, 7.29, 9.11
-// Contract for task 18.4: the wire ToolCallRecord carries no result, so after a chat response with a
-// successful create_draft the frontend reloads the design list, finds the summary whose `draftOf` is the
-// design id in the call's arguments and whose name is the call's `name`, loads it, and switches to it.
+// Contract for task 18.4: the chat response carries `createdDraftId`; the frontend loads that design by id,
+// reloads the design list and switches to it. Tool-call records and draft names play no part.
 
 vi.mock('./api/client', () => ({
   getDesigns: vi.fn(),
@@ -86,7 +85,7 @@ describe('App create_draft switch', () => {
   });
 
   it('switches the plan and selector to the Draft and keeps the conversation history', async () => {
-    postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')] }));
+    postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')], createdDraftId: 'draft1' }));
     const select = await loadOriginal();
 
     await sendMessage('make me a concept');
@@ -103,7 +102,7 @@ describe('App create_draft switch', () => {
   });
 
   it('sends the Draft id, with the earlier history, in the next chat request', async () => {
-    postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')] }));
+    postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')], createdDraftId: 'draft1' }));
     await loadOriginal();
 
     await sendMessage('make me a concept');
@@ -136,8 +135,34 @@ describe('App create_draft switch', () => {
     expect(screen.queryByText('Draft Bed')).toBeNull();
   });
 
-  it('still resets the conversation when the user picks another design in the selector', async () => {
+  it('does not switch when the response has no createdDraftId, even if the tool-call record shows create_draft', async () => {
     postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')] }));
+    const select = await loadOriginal();
+
+    await sendMessage('make me a concept');
+    await screen.findByText('Done.');
+
+    expect(select.value).toBe('d1');
+    expect(screen.getByText('Original Bed')).toBeTruthy();
+    expect(screen.queryByText('Draft Bed')).toBeNull();
+    expect(getDesignMock).not.toHaveBeenCalledWith('draft1');
+  });
+
+  it('switches to the createdDraftId when two drafts share the same name', async () => {
+    const twin: DesignSummary = { id: 'draft0', name: 'Concept A', postcode: '2000', draftOf: 'd1' };
+    getDesignsMock.mockReset();
+    getDesignsMock.mockResolvedValueOnce([original]).mockResolvedValue([original, twin, draftSummary]);
+    postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')], createdDraftId: 'draft1' }));
+    const select = await loadOriginal();
+
+    await sendMessage('make me a concept');
+    await screen.findByText('Draft Bed');
+
+    expect(select.value).toBe('draft1');
+    expect(getDesignMock).not.toHaveBeenCalledWith('draft0');
+  });
+  it('still resets the conversation when the user picks another design in the selector', async () => {
+    postChatMock.mockResolvedValue(reply({ toolCalls: [createDraftCall('ok')], createdDraftId: 'draft1' }));
     const select = await loadOriginal();
     await sendMessage('make me a concept');
     await screen.findByText('Draft Bed');

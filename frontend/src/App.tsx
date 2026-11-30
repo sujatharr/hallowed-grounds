@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setLouvres, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import { isFreshResponse } from './api/requestGuard';
-import type { CheckResult, Design, DesignSummary, ToolCallRecord, Warning } from './api/types';
+import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
 import { PlanView } from './plan/PlanView';
@@ -123,8 +123,8 @@ export function App() {
     setDesignSummaries((list) => [...list.filter((s) => s.id !== design.id), summaryOf(design)]);
   }, []);
 
-  // create_draft switch: the wire tool call carries no result, so reload the list, find the Draft by
-  // (draftOf, name), load it and switch. Only the current design id changes; the conversation is kept.
+  // create_draft switch: the chat response carries `createdDraftId`. Reload the list, load that design by id
+  // and switch. Only the current design id changes; the conversation is kept.
   const draftSwitchRef = useRef<string | null>(null);
   const keepConversationFor = useCallback((id: string | null) => {
     if (id !== null && draftSwitchRef.current === id) {
@@ -133,32 +133,25 @@ export function App() {
     }
     return false;
   }, []);
-  const handleDraftCreated = useCallback((call: ToolCallRecord) => {
-    const sourceId = call.arguments.design_id;
-    const draftName = call.arguments.name;
-    if (typeof sourceId !== 'string' || typeof draftName !== 'string') return;
+  const handleDraftCreated = useCallback((draftId: string) => {
+    const sourceId = designRef.current?.id;
+    if (sourceId === undefined) return;
     const seq = ++requestSeq.current;
     const tagCounter = counterRef.current;
     const isStale = () =>
       seq !== requestSeq.current || tagCounter !== counterRef.current || designRef.current?.id !== sourceId;
-    getDesigns()
-      .then((list) => {
+    Promise.all([getDesigns(), getDesign(draftId)])
+      .then(([list, draft]) => {
         if (isStale()) return;
-        setDesignSummaries(list);
-        const match = list.find((s) => s.draftOf === sourceId && s.name === draftName);
-        if (!match) return;
-        return getDesign(match.id).then((draft) => {
-          if (isStale()) return;
-          draftSwitchRef.current = draft.id;
-          setCurrentDesign(draft);
-        });
+        setDesignSummaries(list.some((s) => s.id === draft.id) ? list : [...list, summaryOf(draft)]);
+        draftSwitchRef.current = draft.id;
+        setCurrentDesign(draft);
       })
       .catch((e: unknown) => {
         if (isStale()) return;
         setHeaderError(toApiError(e));
       });
   }, []);
-
   // Replaces the Design only; the selector selection follows currentDesign.id, which is unchanged.
   const handleDesignUpdated = useCallback((design: Design) => {
     setCurrentDesign(design);

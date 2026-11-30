@@ -326,7 +326,7 @@ Working rules for every task:
 - [x] 20. "My yard" fixture, concept layout and eval
   - [x] 20.1 Write the failing fixture tests
     - `src/fixtures/myYard.export.test.ts`: the fixture has a valid UUID `id` and the name "My yard", passes `DesignSchema`, and `docs/my-yard.design.json` is written only if it does not exist (and never overwritten), then parses as a valid Design named "My yard".
-    - Fixture content: `northAngle` 90, lot 20 m by 32 m, house at x 6.9 to 17 and y 5.3 to 22.9, garage at x 0 to 6.9 and y 2.3 to 10.6, new room (house type) at x 6.9 to 11.5 and y 22.9 to 24.3 with windows facing west and south, pool at x 7.3 to 16.8 and y 24.4 to 28.8 with a pool fence, six kept palms along y = 30.5 (about 3 m tall, spread about 2 m), kept gardenias in the front yard (y 0 to 5.3), Areas `front_yard`, `side_south` (x 0 to 6.5, y 10.6 to 32), `backyard_west` (y 28.8 to 32) and `side_north` (x 17.4 to 20), pets off.
+    - Fixture content: `northAngle` 90, lot 20 m by 32 m, house at x 6.9 to 17 and y 5.3 to 22.9, garage at x 0 to 6.9 and y 2.3 to 10.6, new room (house type) at x 6.9 to 11.5 and y 22.9 to 24.3 with windows facing west and south, pool at x 7.3 to 16.8 and y 25.4 to 29.4 with a pool fence at y 25.3 to 29.5, six kept palms along y = 31.5 (about 3 m tall, spread about 2 m), kept gardenias in the front yard (y 0 to 5.3), Areas `front_yard`, `side_south` (x 0 to 6.5, y 10.6 to 32), `backyard_west` (y 29.4 to 32) and `side_north` (x 17.4 to 20), pets off.
     - _Requirements: 8.1 to 8.7, 8.15, 8.16_
 
   - [x] 20.2 Implement `src/fixtures/myYard.ts`
@@ -347,7 +347,7 @@ Working rules for every task:
     - **Validates: Requirements 9.1, 9.3**
     - Expected values come from the task 1 goldens.
 
-- [-] 21. Final checkpoint - Ensure all tests pass
+- [x] 21. Final checkpoint - Ensure all tests pass
   - Run each package's `npm test` and `npm run typecheck` one after another (root, then `backend`, then `frontend`; each command finishes before the next starts), then `npm run build` in `backend` and in `frontend`. Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
