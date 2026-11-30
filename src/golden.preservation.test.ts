@@ -164,7 +164,22 @@ function actualSix(design: Design): Record<string, unknown> {
 
 function expectSixMatch(actual: Record<string, unknown>, golden: Record<string, unknown>) {
   expect(Object.keys(golden).sort()).toEqual([...SIX].sort());
-  for (const k of SIX) expect(actual[k], `field ${k}`).toEqual(golden[k]);
+  for (const k of SIX) {
+    if (k === 'plants') {
+      // plan-3d-view adds matureSpread / matureHeight to each plants entry. Strip only those,
+      // compare the rest to the golden, and check the two values against the catalogue.
+      const stripped: Record<string, unknown> = {};
+      for (const [plantId, entry] of Object.entries(actual.plants as Record<string, any>)) {
+        const { matureSpread, matureHeight, ...rest } = entry;
+        stripped[plantId] = rest;
+        expect(matureSpread, `matureSpread of ${plantId}`).toEqual(catalogue.getPlant(plantId)?.matureSpread);
+        expect(matureHeight, `matureHeight of ${plantId}`).toEqual(catalogue.getPlant(plantId)?.matureHeight);
+      }
+      expect(stripped, `field ${k}`).toEqual(golden[k]);
+    } else {
+      expect(actual[k], `field ${k}`).toEqual(golden[k]);
+    }
+  }
 }
 
 describe('check_design goldens (six existing fields)', () => {

@@ -331,9 +331,20 @@ describe('existing fields stay equal to the task 1 golden', () => {
 
   it('legacy fixture: six fields match the golden, siteWarnings and keptItems are empty', () => {
     const fixture = DesignSchema.parse(read('legacy-design.fixture.json')) as Design;
-    const r = checkDesign(fixture, loadCatalogue(), YEAR);
+    const fullCatalogue = loadCatalogue();
+    const r = checkDesign(fixture, fullCatalogue, YEAR);
     expect(r.siteWarnings).toEqual([]);
     expect(r.keptItems).toEqual([]);
+
+    // plan-3d-view adds matureSpread / matureHeight to each plants entry. Strip only those,
+    // compare the rest to the golden, and check the two values against the catalogue.
+    const strippedPlants: Record<string, unknown> = {};
+    for (const [plantId, entry] of Object.entries(r.plants)) {
+      const { matureSpread, matureHeight, ...rest } = entry;
+      strippedPlants[plantId] = rest;
+      expect(matureSpread, `matureSpread of ${plantId}`).toEqual(fullCatalogue.getPlant(plantId)?.matureSpread);
+      expect(matureHeight, `matureHeight of ${plantId}`).toEqual(fullCatalogue.getPlant(plantId)?.matureHeight);
+    }
 
     const six = {
       beds: r.beds,
@@ -341,7 +352,7 @@ describe('existing fields stay equal to the task 1 golden', () => {
         `${a.plantId}|${a.kind}|${a.message}` < `${b.plantId}|${b.kind}|${b.message}` ? -1 : 1,
       ),
       unknownPlantIds: r.unknownPlantIds,
-      plants: r.plants,
+      plants: strippedPlants,
       location: r.location,
       winterShadows: r.winterShadows,
     };

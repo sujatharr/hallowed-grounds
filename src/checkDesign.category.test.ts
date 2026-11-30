@@ -93,7 +93,20 @@ describe('check_design plants category', () => {
   it('leaves the other check_design fields in place', () => {
     expect(Object.keys(result).sort()).toEqual(
       // siteWarnings and keptItems were added by landscape-elements (Requirements 12.1, 9.9).
-      ['beds', 'keptItems', 'location', 'plants', 'siteWarnings', 'unknownPlantIds', 'warnings', 'winterShadows'].sort(),
+      // structureHeights, sceneSun and windowViews were added by plan-3d-view.
+      [
+        'beds',
+        'keptItems',
+        'location',
+        'plants',
+        'sceneSun',
+        'siteWarnings',
+        'structureHeights',
+        'unknownPlantIds',
+        'warnings',
+        'windowViews',
+        'winterShadows',
+      ].sort(),
     );
   });
 });

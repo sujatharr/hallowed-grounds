@@ -13,12 +13,13 @@ import type { Location } from './sun/location.js';
 import { locationForPostcode } from './sun/location.js';
 import { resolveHeight } from './structureHeight.js';
 import { bedSunDetail, centroid, pointsSunHours, samplePoints, TRANSMISSION } from './sun/sunHours.js';
-import { defaultAnalysisDates } from './sun/sunPosition.js';
-import type { AnalysisDate } from './sun/sunPosition.js';
+import { compassToPage } from './sun/pageDirection.js';
+import { defaultAnalysisDates, sampleSunDay } from './sun/sunPosition.js';
+import type { AnalysisDate, SunSample } from './sun/sunPosition.js';
 import { winterShadowsFor } from './sun/winterShadows.js';
 import type { StructureShadow } from './sun/winterShadows.js';
 import { isEnclosureType } from './types.js';
-import type { Design, EnclosureType } from './types.js';
+import type { Design, EnclosureType, Facing } from './types.js';
 
 export interface BedCheck {
   id: string;
@@ -66,12 +67,59 @@ export interface KeptItem {
   kind: 'plant' | 'tree' | 'structure' | 'bed';
 }
 
+export interface SceneSunEntry {
+  altitudeDeg: number;
+  pageAngleDeg: number;
+  sunUp: boolean;
+}
+
+const FACING_BEARING: Record<Facing, number> = {
+  north: 0,
+  north_east: 45,
+  east: 90,
+  south_east: 135,
+  south: 180,
+  south_west: 225,
+  west: 270,
+  north_west: 315,
+};
+
+/** Highest-altitude sample of the date (sun up or not), as a page angle. */
+function sceneSunFor(design: Design, date: AnalysisDate, location: Location): SceneSunEntry {
+  let best: SunSample | undefined;
+  for (const s of sampleSunDay(location, date)) {
+    if (best === undefined || s.altitudeDeg > best.altitudeDeg) best = s;
+  }
+  const altitudeDeg = best!.altitudeDeg;
+  return {
+    altitudeDeg,
+    pageAngleDeg: compassToPage(best!.azimuthDeg, design.northAngle),
+    sunUp: altitudeDeg > 0,
+  };
+}
+
 export interface CheckResult {
   beds: BedCheck[];
   warnings: Warning[];
   unknownPlantIds: string[];
-  plants: Record<string, { commonName: string; botanicalName: string; category: Category; form: Form }>;
+  plants: Record<
+    string,
+    {
+      commonName: string;
+      botanicalName: string;
+      category: Category;
+      form: Form;
+      matureSpread?: number;
+      matureHeight?: number;
+    }
+  >;
   location: Location;
+  /** Structure id -> resolved height in metres. */
+  structureHeights?: Record<string, number>;
+  /** Sun at the highest-altitude sample of each season's date. */
+  sceneSun?: { summer: SceneSunEntry; winter: SceneSunEntry };
+  /** Window id -> page angle (degrees clockwise from the top of the page) of its facing. */
+  windowViews?: Record<string, number>;
   /** Shadow of each non-enclosure structure at the highest-altitude 21 June sample. */
   winterShadows: StructureShadow[];
   siteWarnings: SiteWarning[];
@@ -158,6 +206,8 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
       botanicalName: plant.botanicalName,
       category: plant.category,
       form: plant.form,
+      matureSpread: plant.matureSpread,
+      matureHeight: plant.matureHeight,
     };
 
     const entry = bedById.get(placement.bedId);
@@ -255,6 +305,14 @@ export function checkDesign(design: Design, catalogue: PlantCatalogue, year: num
     winterShadows: winterShadowsFor(design, year),
     siteWarnings: buildSiteWarnings(design, catalogue, winterDate!),
     keptItems: buildKeptItems(design, catalogue),
+    structureHeights: Object.fromEntries(design.structures.map((s) => [s.id, resolveHeight(s)])),
+    sceneSun: {
+      summer: sceneSunFor(design, summerDate!, locationForPostcode(design.postcode)),
+      winter: sceneSunFor(design, winterDate!, locationForPostcode(design.postcode)),
+    },
+    windowViews: Object.fromEntries(
+      (design.windows ?? []).map((w) => [w.id, compassToPage(FACING_BEARING[w.facing], design.northAngle)]),
+    ),
   };
 }
 

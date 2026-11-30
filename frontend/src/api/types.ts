@@ -213,13 +213,37 @@ export interface StructureShadow {
   polygon: Point[];
 }
 
+// Source: src/checkDesign.ts (SceneSunEntry)
+export interface SceneSunEntry {
+  altitudeDeg: number;
+  pageAngleDeg: number;
+  sunUp: boolean;
+}
+
+// Source: src/checkDesign.ts (CheckResult: structureHeights, sceneSun, windowViews, plants matureSpread/matureHeight)
 export interface CheckResult {
   beds: BedCheck[];
   warnings: Warning[];
   unknownPlantIds: string[];
   /** category is optional so an older backend build or a cached response is still valid. */
-  plants: Record<string, { commonName: string; botanicalName: string; category?: Category; form?: Form }>;
+  plants: Record<
+    string,
+    {
+      commonName: string;
+      botanicalName: string;
+      category?: Category;
+      form?: Form;
+      matureSpread?: number;
+      matureHeight?: number;
+    }
+  >;
   location: Location;
+  /** Structure id -> resolved height in metres. */
+  structureHeights?: Record<string, number>;
+  /** Sun at the highest-altitude sample of each season's date. */
+  sceneSun?: { summer: SceneSunEntry; winter: SceneSunEntry };
+  /** Window id -> page angle (degrees clockwise from the top of the page) of its facing. */
+  windowViews?: Record<string, number>;
   /** Optional so an older backend build or a cached response is still valid. */
   winterShadows?: StructureShadow[];
 }

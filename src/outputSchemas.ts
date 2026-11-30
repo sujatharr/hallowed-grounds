@@ -48,12 +48,27 @@ const StructureShadowSchema = z.object({
   polygon: z.array(z.tuple([z.number(), z.number()])),
 });
 
+const SceneSunEntrySchema = z.object({ altitudeDeg: z.number(), pageAngleDeg: z.number(), sunUp: z.boolean() });
+
 const CheckResultSchema = z.object({
   beds: z.array(BedCheckSchema),
   warnings: z.array(WarningSchema),
   unknownPlantIds: z.array(z.string()),
-  plants: z.record(z.string(), z.object({ commonName: z.string(), botanicalName: z.string(), category: z.enum(CATEGORIES), form: z.enum(FORMS) })),
+  plants: z.record(
+    z.string(),
+    z.object({
+      commonName: z.string(),
+      botanicalName: z.string(),
+      category: z.enum(CATEGORIES),
+      form: z.enum(FORMS),
+      matureSpread: z.number().optional(),
+      matureHeight: z.number().optional(),
+    }),
+  ),
   location: LocationSchema,
+  structureHeights: z.record(z.string(), z.number()).optional(),
+  sceneSun: z.object({ summer: SceneSunEntrySchema, winter: SceneSunEntrySchema }).optional(),
+  windowViews: z.record(z.string(), z.number()).optional(),
   winterShadows: z.array(StructureShadowSchema),
   siteWarnings: z.array(
     z.object({

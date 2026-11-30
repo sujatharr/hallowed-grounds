@@ -326,7 +326,11 @@ describe('checkDesign properties', () => {
         expect(Object.keys(r.plants).sort()).toEqual(expectedIds);
         for (const id of expectedIds) {
           const pl = catalogue.getPlant(id)!;
-          expect(r.plants[id]).toEqual({
+          // plan-3d-view adds matureSpread / matureHeight; strip only those, then compare the rest.
+          const { matureSpread, matureHeight, ...rest } = r.plants[id]!;
+          expect(matureSpread).toEqual(pl.matureSpread);
+          expect(matureHeight).toEqual(pl.matureHeight);
+          expect(rest).toEqual({
             commonName: pl.commonName,
             botanicalName: pl.botanicalName,
             category: pl.category,

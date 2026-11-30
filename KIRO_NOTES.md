@@ -230,3 +230,21 @@ Best guess at the fix (needs your decision, not made by me): either (a) lower th
 - Other drift from the task 20.1 text: pool is y 25.4 to 29.4 (task text says 24.4 to 28.8), palms are at y = 31.5 (task text says 30.5). Fixture and JSON agree with each other. Decide which values are right; I changed nothing.
 
 RESOLVED (task 20.2 follow-up): `backyard_west` now starts at y 29.4 (depth 2.6, x unchanged) in `src/fixtures/myYard.ts`, `docs/my-yard.design.json`, Req 8.7, the task 20.1 text (also updated to pool y 25.4 to 29.4, fence y 25.3 to 29.5, palms y = 31.5) and `src/fixtures/myYard.export.test.ts`. `backend/evals.md` already said 29.4. The mismatch entry above is closed.
+
+## plan-3d-view task 1.2: new check_design fields break 7 older exact-shape tests (for review)
+- Done: `src/checkDesign.ts` returns `structureHeights`, `sceneSun` (via a local `sceneSunFor`, highest-altitude sample, `sunUp = altitudeDeg > 0`), `windowViews` (local `FACING_BEARING` plus `compassToPage`), and `matureSpread` / `matureHeight` on each `plants` entry. `src/outputSchemas.ts` has the matching `.optional()` entries, and the `exact<>` guard compiles. All 13 tests in `src/checkDesign.sceneView.test.ts` pass.
+- Still failing: 7 older tests in 5 files. Each one pins the pre-feature result shape exactly:
+  - `src/checkDesign.category.test.ts` "leaves the other check_design fields in place": its exact key list lacks `sceneSun`, `structureHeights` and `windowViews`.
+  - `src/golden.designer.preservation.test.ts` "check_design output equals the golden": `Object.keys(actual)` must equal the golden's keys.
+  - `src/golden.preservation.test.ts` (3 tests) and `src/checkDesign.siteWarnings.test.ts` (legacy golden test): the `plants` field is deep-equal to goldens that have no `matureSpread` / `matureHeight`.
+  - `src/checkDesign.test.ts` Property 49: the `plants` entry must deep-equal `{commonName, botanicalName, category, form}`.
+- Cause: design.md assumes the goldens "keep working untouched", but requirement 10.2 puts the new fields inside the existing `plants` entries, and the old tests compare whole objects. The production code can't add the fields and pass these tests at the same time.
+- Not changed: tests and goldens, per the run rules. I made no fix attempts because every fix needs a test edit.
+- Suggested fix (needs your approval): follow the precedent from landscape-elements task 6.9. Add the three new keys to the exact key lists. In the golden and Property 49 comparisons, compare each `plants` entry on its four original fields and assert separately that `matureSpread` / `matureHeight` equal the catalogue values. This matches how task 1.3 (Property 14) defines backward compatibility. The goldens stay unregenerated.
+
+**RESOLVED (user approved updating exactly these seven tests; no golden or production file touched).** Changes:
+- `src/checkDesign.category.test.ts` "leaves the other check_design fields in place": the exact key list now also has `sceneSun`, `structureHeights` and `windowViews`. Still an exact `toEqual`.
+- `src/golden.designer.preservation.test.ts` "check_design output equals the golden, field by field and in order": key check is now the sorted actual keys equal to the sorted golden keys plus `structureHeights`, `sceneSun`, `windowViews` (exact, so any other new key fails; key order is no longer compared). For `plants`, only `matureSpread` / `matureHeight` are stripped from each entry before the golden `toEqual`, and each is asserted equal to the catalogue value for that plant id.
+- `src/golden.preservation.test.ts` (the 3 tests that use `expectSixMatch`: existing-types, enclosure, legacy fixture): `expectSixMatch` strips only `matureSpread` / `matureHeight` from each `plants` entry, deep-equals the rest to the golden, and asserts the two values against the catalogue.
+- `src/checkDesign.siteWarnings.test.ts` "legacy fixture: six fields match the golden, siteWarnings and keptItems are empty": same strip-and-check for `plants` before normalising and comparing to `legacy.check.golden.json`.
+- `src/checkDesign.test.ts` Property 49: each `plants` entry has the two fields stripped, then `toEqual` the four original fields; the two fields are asserted against the catalogue plant. `numRuns` stays 100.

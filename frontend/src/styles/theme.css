@@ -302,6 +302,15 @@
   --shopping-gap: var(--space-2);
   --shopping-row-padding: var(--space-2);
 
+  /* 3D scene (renderer level). Literal values only, so they resolve without var().
+     Fog matches the background so the lot fades into the sky. Factors are multiples of the lot diagonal. */
+  --color-scene-background: #0e121a;
+  --color-scene-fog: #0e121a;
+  --fog-near-factor: 3;
+  --fog-far-factor: 8;
+  --color-scene-ambient: #5a6a8c;
+  --color-scene-sun: #ffe2a8;
+
   /* Font families. No web font is loaded, so both stacks use fonts already on the
      device and end in a generic family (Requirement 1.7). */
   --font-heading: 'Cinzel', 'Trajan Pro', 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, serif;
@@ -374,6 +383,14 @@
 
   --color-fog: #7d8aa3;
   --fog-opacity: 0.12;
+
+  /* 3D scene in Day: pale sky, lighter fog (starts and ends further out), warmer white light. */
+  --color-scene-background: #cfe0ee;
+  --color-scene-fog: #dbe6f0;
+  --fog-near-factor: 4;
+  --fog-far-factor: 12;
+  --color-scene-ambient: #e8eef6;
+  --color-scene-sun: #fff3d6;
 
   --color-legend-glyph: #1d2230;
   --color-legend-glyph-eyes: #6b4e00;

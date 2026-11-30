@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setLouvres, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import { isFreshResponse } from './api/requestGuard';
@@ -6,6 +6,10 @@ import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
 import { PlanView } from './plan/PlanView';
+import { INITIAL_SEASON, seasonReducer } from './plan/season';
+import { useReducedMotion } from './plan/useReducedMotion';
+import { SceneViewLazy } from './scene/SceneViewLazy';
+import type { ViewMode } from './plan/ViewToggle';
 import { newWarnings } from './plants/newWarnings';
 import { panelReducer } from './plants/panelState';
 import { loadPanelState, savePanelState, type PanelStorage } from './plants/panelStorage';
@@ -176,6 +180,14 @@ export function App() {
   const [editBusy, setEditBusy] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const currentId = currentDesign?.id ?? null;
+  // Season lives here so the 2D plan and the 3D scene share it. A different design always starts on Summer.
+  const [season, dispatchSeason] = useReducer(seasonReducer, INITIAL_SEASON);
+  useLayoutEffect(() => {
+    dispatchSeason({ type: 'design_changed' });
+  }, [currentId]);
+  // The 2D / 3D choice is kept when the design changes.
+  const [viewMode, setViewMode] = useState<ViewMode>('2d');
+  const reducedMotion = useReducedMotion();
   useEffect(() => {
     // A different design supersedes any removal in flight.
     editSeq.current++;
@@ -273,6 +285,17 @@ export function App() {
         />
       </div>
       <main className="app-layout__plan">
+        {viewMode === '3d' ? (
+          <SceneViewLazy
+            design={currentDesign}
+            checkResult={check.result}
+            season={season}
+            onSeasonChange={dispatchSeason}
+            reducedMotion={reducedMotion}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
+          />
+        ) : (
         <PlanView
           design={currentDesign}
           checkResult={check.result}
@@ -284,7 +307,12 @@ export function App() {
           onSetLouvres={handleSetLouvres}
           louvreBusy={louvreBusy}
           louvreError={louvreError}
+          season={season}
+          dispatchSeason={dispatchSeason}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
         />
+        )}
       </main>
       <aside className="app-layout__chat">
         <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated}

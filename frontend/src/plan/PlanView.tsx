@@ -10,7 +10,8 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
-import { INITIAL_SEASON, seasonReducer } from './season';
+import { INITIAL_SEASON, seasonReducer, type Season, type SeasonAction } from './season';
+import { ViewToggle, type ViewMode } from './ViewToggle';
 import { getSunMap } from '../api/client';
 import type {
   SunMap,
@@ -73,6 +74,13 @@ export interface PlanViewProps {
   louvreBusy?: ReadonlySet<string>;
   /** Plain error message from the last failed louvre request. */
   louvreError?: string | null;
+  /** Season owned by the caller. When absent (with `dispatchSeason`), PlanView keeps its own. */
+  season?: Season;
+  /** Dispatcher for the caller-owned Season. The caller resets it on design change. */
+  dispatchSeason?: (action: SeasonAction) => void;
+  /** Current 2D / 3D mode. The View_Toggle shows only when both view props are supplied. */
+  viewMode?: ViewMode;
+  onViewModeChange?: (mode: ViewMode) => void;
 }
 
 const NO_DESIGN_LABEL = 'Plan view: no design loaded';
@@ -640,13 +648,21 @@ export function PlanView({
   onSetLouvres,
   louvreBusy,
   louvreError = null,
+  season: seasonProp,
+  dispatchSeason: dispatchSeasonProp,
+  viewMode,
+  onViewModeChange,
 }: PlanViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [season, dispatchSeason] = useReducer(seasonReducer, INITIAL_SEASON);
+  const [ownSeason, dispatchOwnSeason] = useReducer(seasonReducer, INITIAL_SEASON);
+  const seasonControlled = seasonProp !== undefined && dispatchSeasonProp !== undefined;
+  const season: Season = seasonControlled ? seasonProp : ownSeason;
+  const dispatchSeason: (action: SeasonAction) => void = seasonControlled ? dispatchSeasonProp : dispatchOwnSeason;
   const designId = design?.id;
-  // A different design always starts on Summer.
+  // A different design always starts on Summer. When App owns the Season, App does the reset.
   useLayoutEffect(() => {
-    dispatchSeason({ type: 'design_changed' });
+    if (!seasonControlled) dispatchOwnSeason({ type: 'design_changed' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [designId]);
   const winterShadows = checkResult?.winterShadows;
 
@@ -1633,6 +1649,9 @@ export function PlanView({
           <button type="button" className="plan-view__zoom-button" aria-label="Fit beds" onClick={fitBeds}>
             Fit beds
           </button>
+          {viewMode !== undefined && onViewModeChange !== undefined && (
+            <ViewToggle viewMode={viewMode} onViewModeChange={onViewModeChange} />
+          )}
         </div>
       )}
       {content && (
