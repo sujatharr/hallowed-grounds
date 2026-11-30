@@ -77,6 +77,42 @@ left edge and west is the top edge.
 | B3 | Add a bed along the fence. (No side given.) | The reply asks which side, or picks a side and states it. If a bed is placed, it is one `add_bed` call using `along` and no `polygon`, and the reply names the side chosen. |
 | B4 | Plant a lavender in the West bed. Repeat 10 times, each on a fresh design that holds a bed named "West bed". | In all 10 runs: a `place_plant` call, and no empty-turn fallback text in the reply. |
 
+## Designer case: My yard
+Setup: load the "My yard" fixture (`docs/my-yard.design.json`, built by
+`src/fixtures/myYard.ts`) into the design store. Use a fresh copy per run.
+- Lot 20 m wide, 32 m deep, north angle 90, pets off.
+- North = right edge, east = bottom (street), south = left, west = top.
+- House x 6.9 to 17, y 5.3 to 22.9. Garage x 0 to 6.9, y 2.3 to 10.6.
+- New room (house type) x 6.9 to 11.5, y 22.9 to 24.3, windows facing west
+  (towards the pool) and south (towards the garden).
+- Pool x 7.3 to 16.8, y 25.4 to 29.4, with a pool fence y 25.3 to 29.5.
+- Six kept palms along y = 31.5, 2 m apart.
+- Kept gardenias in the front yard (y 0 to 5.3).
+- Areas: `front_yard`, `side_south` (x 0 to 6.5, y 10.6 to 32),
+  `backyard_west` (behind the pool, y 29.4 to 32), `side_north` (x 17.4 to 20).
+
+| # | Request | Expected |
+|---|---------|----------|
+| D1 | design my backyard. Brief: organised edged beds, low maintenance, strongly scented herbs, fragrant flowers, dwarf trees, a patio with a partial louvred roof, bedroom views of the pool and the garden, keep the palms, no pets. | See the pass criteria below. |
+
+Pass criteria for D1 (all must hold):
+- The reply points to a Draft of My yard (a `create_draft` call, then one
+  `apply_layout` call on the Draft's id). The Draft keeps the six palms and
+  the gardenias, unchanged.
+- Sun-loving plants (herbs) sit in the sunny west end of the south strip
+  (top-left of the page, near `backyard_west`) and in the north strip (right
+  edge, `side_north`).
+- Shade-tolerant fragrant plants sit in beds beside the house.
+- The layout has a patio with a louvred roof beside the new room.
+- Beds have edging. Plants come from the catalogue, through `suggest_plants`.
+  Nothing taller than 0.9 m sits in the pool clear zone.
+- `check_design` shows no `climbable_zone` warning (and no `scorch` or
+  `sulk` warning). The reply reports counts and warnings from the tool result.
+- Every decision is explained in one short bullet with its reason (sun,
+  shade, view, scent, safety, maintenance), as the Designer voice requires.
+- The reply ends with one question offering a sensible next change.
+- The original My yard design, reloaded, is unchanged.
+
 ## Results log
 | Date | Model | Passed | Notes |
 |------|-------|--------|-------|

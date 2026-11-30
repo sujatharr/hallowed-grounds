@@ -11,8 +11,20 @@ import type { Design } from '../src/types.js';
 const FORM_VALUES = ['canopy', 'flowering', 'herb', 'strappy', 'groundcover', 'fern'];
 
 const MAPPING: Record<string, string[]> = {
-  canopy: ['lilly_pilly', 'meyer_lemon', 'finger_lime', 'passionfruit'],
+  // Entries after the first 37 were added by the designer catalogue merge (14 plants).
+  canopy: [
+    'lilly_pilly',
+    'meyer_lemon',
+    'finger_lime',
+    'passionfruit',
+    'lemon_myrtle',
+    'tahitian_lime',
+    'lilly_pilly_resistant',
+  ],
   flowering: [
+    'murraya',
+    'port_wine_magnolia',
+    'brunfelsia',
     'lavender',
     'frangipani',
     'hibiscus',
@@ -32,8 +44,15 @@ const MAPPING: Record<string, string[]> = {
     'chilli',
     'eggplant',
     'silverbeet',
+    'thyme',
+    'sage',
+    'mint',
+    'cuban_oregano',
   ],
   strappy: [
+    'blushing_bromeliad',
+    'liriope',
+    'lomandra',
     'lemongrass',
     'chives',
     'society_garlic',
@@ -42,7 +61,7 @@ const MAPPING: Record<string, string[]> = {
     'cast_iron_plant',
     'clivia',
   ],
-  groundcover: ['dichondra', 'native_violet', 'pigface', 'scaevola', 'sweet_potato'],
+  groundcover: ['star_jasmine', 'dichondra', 'native_violet', 'pigface', 'scaevola', 'sweet_potato'],
   fern: ['boston_fern', 'birds_nest_fern', 'dwarf_banana', 'pawpaw'],
 };
 const EXPECTED_FORM: Record<string, string> = {};
@@ -70,9 +89,9 @@ describe('validatePlant form (2.3b)', () => {
 });
 
 describe('catalogue form (2.3, 2.3c)', () => {
-  it('has all 37 plants in the mapping', () => {
-    expect(plants.length).toBe(37);
-    expect(Object.keys(EXPECTED_FORM).length).toBe(37);
+  it('has all 51 plants in the mapping', () => {
+    expect(plants.length).toBe(51);
+    expect(Object.keys(EXPECTED_FORM).length).toBe(51);
   });
 
   it('gives every plant the form from requirement 2.3', () => {

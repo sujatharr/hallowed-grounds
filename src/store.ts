@@ -111,8 +111,8 @@ export class DesignStore {
     for (const id of await this.listIds()) {
       const result = await this.load(id);
       if (result.status === 'ok') {
-        const { name, postcode } = result.design;
-        summaries.push({ id, name, postcode });
+        const { name, postcode, draftOf } = result.design;
+        summaries.push(draftOf === undefined ? { id, name, postcode } : { id, name, postcode, draftOf });
       } else {
         log(`skipping design ${id}: ${result.status}`);
       }

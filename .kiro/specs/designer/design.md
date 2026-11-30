@@ -246,7 +246,9 @@ in `style.preferredTags`, `-N` (or exclusion, per 4.12 which already excludes `f
 plants) for a Tag in `style.avoidTags`, `+N` for `low_maintenance` when
 `brief.maintenance === 'low'`, `+N` for `fragrant`/`strong_scent` when `brief.fragrance`.
 When `hasPets` is true, plants with `toxicToPets.status === 'toxic'` are filtered out before
-scoring (mirrors `checkDesign.ts`'s existing pet-toxic warning logic, applied pre-emptively
+scoring, for polygon calls and for bed calls that use this path (a Brief, `style_id` or
+`limit`); a bed-only call with none of those stays on the unchanged path and is not filtered by
+`hasPets` (Requirement 4.15; callers use the existing `pet_safe` input) (mirrors `checkDesign.ts`'s existing pet-toxic warning logic, applied pre-emptively
 here). `reasons` is built from which boosts actually applied to that plant. The existing
 bed-only call path (`bed_id` + `design_id`, no Brief/style) is preserved by calling this
 function with an empty `filters` object, which must reduce to the current `suggestPlants`
@@ -407,7 +409,7 @@ uses to attach computed `warnings`.
   `createDesign`/`addStructure`/`addTree`/`addArea`/`addWindow` calls (not raw object
   literals), so it is always a shape the current validators accept, matching Requirement 8's
   exact coordinates (house, garage, new room with two windows, pool with pool fence, six
-  kept palms along `y = 30.5`, kept gardenias in the front yard, and the four named Areas).
+  kept palms along `y = 31.5`, kept gardenias in the front yard, and the four named Areas).
 - The fixture carries a valid UUID `id` and the name "My yard".
 - A write-if-missing test (`src/fixtures/myYard.export.test.ts`, same pattern as the golden
   files) writes the fixture once to `docs/my-yard.design.json` when that file does not
@@ -598,8 +600,10 @@ catalogue loaded successfully, with matching ids, and no others.
 
 ### Property 12: suggest_plants excludes toxic plants when the Design has pets
 
-For any Design with `hasPets` true, and any footprint, no Plant returned by `suggest_plants`
-SHALL have `toxicToPets.status` equal to toxic.
+For any Design with `hasPets` true, and any polygon footprint or any bed footprint on the new
+path (the Design has a Brief, or the call passes `style_id` or `limit`), no Plant returned by
+`suggest_plants` SHALL have `toxicToPets.status` equal to toxic. A bed-only call with none of
+those is unchanged per 4.15 and is outside this property.
 
 **Validates: Requirements 4.10**
 

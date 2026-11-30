@@ -6,6 +6,7 @@ import { mcpToolsToClaudeTools } from '../src/mcp/toolConversion.js';
 import { FakeClaudeClient, FakeMcpClient, response, textBlock, toolUse } from './helpers/fakes.js';
 
 const NEW_TOOLS = ['add_tree', 'set_bed_edging', 'add_area', 'add_window', 'set_louvres', 'set_keep'] as const;
+const DESIGNER_TOOLS = ['set_brief', 'get_sun_map', 'list_styles', 'create_draft', 'apply_layout'];
 const OLD_TOOLS = [
   'get_design',
   'add_bed',
@@ -21,8 +22,8 @@ const OLD_TOOLS = [
 // **Validates: Requirements 15.1, 15.2, 21.2**
 describe('landscape-elements: Tool_Allowlist', () => {
   it('keeps every existing tool and appends the six new tools in order', () => {
-    expect([...DEFAULT_TOOL_ALLOWLIST]).toEqual([...OLD_TOOLS, ...NEW_TOOLS]);
-    expect(parseToolAllowlist(undefined)).toEqual([...OLD_TOOLS, ...NEW_TOOLS]);
+    expect([...DEFAULT_TOOL_ALLOWLIST]).toEqual([...OLD_TOOLS, ...NEW_TOOLS, ...DESIGNER_TOOLS]);
+    expect(parseToolAllowlist(undefined)).toEqual([...OLD_TOOLS, ...NEW_TOOLS, ...DESIGNER_TOOLS]);
   });
 
   it('passes each new tool through the default allowlist conversion', () => {

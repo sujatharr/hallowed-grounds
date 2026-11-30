@@ -19,6 +19,14 @@ export const TAGS = [
   'bee_friendly',
   'bird_friendly',
   'native',
+  'low_maintenance',
+  'strong_scent',
+  'style_tropical_resort',
+  'style_coastal',
+  'style_mediterranean_herb',
+  'style_japanese_calm',
+  'style_cottage',
+  'style_modern_native',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 export const SUN_CLASSES = ['full', 'part', 'shade'] as const;

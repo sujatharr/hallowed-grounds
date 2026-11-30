@@ -4,7 +4,8 @@ import type { CheckResult, Warning } from './checkDesign.js';
 import { CATEGORIES, FORMS, PET_STATUSES, SUN_CLASSES } from './plants/types.js';
 import type { ToxicToPets } from './plants/types.js';
 import { DesignSchema, EnclosureTypeSchema } from './schema.js';
-import { SUN_FITS } from './suggestPlants.js';
+import { StyleSchema } from './styles/schema.js';
+import { REASON_CODES, SUN_FITS } from './suggestPlants.js';
 import type { PlantSuggestion } from './suggestPlants.js';
 
 // Output schemas for the MCP tools. Enum lists come from the same constants the code
@@ -80,6 +81,7 @@ const PlantSuggestionSchema = z.object({
   verified: z.boolean(),
   score: z.number(),
   fit: z.object({ sunFit: z.enum(SUN_FITS), sizeFit: z.literal('fits') }),
+  reasons: z.array(z.enum(REASON_CODES)).optional(),
 });
 
 // Compile-time drift guards: each schema must produce exactly the real type.
@@ -91,6 +93,12 @@ exact<z.infer<typeof CheckResultSchema>, CheckResult>(true);
 exact<z.infer<typeof PlantSuggestionSchema>, PlantSuggestion>(true);
 
 export const designOutput = DesignSchema.shape;
+/** set_brief returns the complete updated design. */
+export const setBriefOutput = designOutput;
+/** create_draft returns the complete new Draft. */
+export const createDraftOutput = designOutput;
+/** list_styles returns every loaded Style. */
+export const listStylesOutput = { styles: z.array(StyleSchema) };
 /** add_bed returns the complete design, plus `placed` when the bed was placed with `along`. */
 export const addBedOutput = {
   ...DesignSchema.shape,
@@ -108,13 +116,32 @@ export const addBedOutput = {
     .optional(),
 };
 export const designListOutput = {
-  designs: z.array(z.object({ id: z.string(), name: z.string(), postcode: z.string() })),
+  designs: z.array(z.object({ id: z.string(), name: z.string(), postcode: z.string(), draftOf: z.string().optional() })),
 };
 /** place_plant returns the complete design plus the warnings for the new placement. */
 export const placePlantOutput = { ...DesignSchema.shape, warnings: z.array(WarningSchema) };
 export const suggestPlantsOutput = {
   suggestions: z.array(PlantSuggestionSchema),
-  bed: z.object({ id: z.string(), name: z.string(), summerHours: z.number(), winterHours: z.number() }),
+  bed: z.object({ id: z.string(), name: z.string(), summerHours: z.number(), winterHours: z.number() }).optional(),
+  footprint: z.object({ summerHours: z.number(), winterHours: z.number() }).optional(),
   location: LocationSchema,
 };
 export const checkDesignOutput = CheckResultSchema.shape;
+/** apply_layout returns the complete stored design plus the check_design result under `check`. */
+export const applyLayoutOutput = { ...DesignSchema.shape, check: CheckResultSchema };
+
+const SunMapCellSchema = z.object({ x: z.number(), y: z.number(), hours: z.number() });
+export const getSunMapOutput = {
+  cellSize: z.number(),
+  cells: z.array(SunMapCellSchema),
+  areas: z.array(
+    z.object({
+      area: z.string(),
+      min: z.number(),
+      mean: z.number(),
+      max: z.number(),
+      sunniestCell: SunMapCellSchema,
+      shadiestCell: SunMapCellSchema,
+    }),
+  ),
+};

@@ -499,6 +499,36 @@
   fill-opacity: var(--winter-shadow-opacity);
   stroke: none;
 }
+/* Sun map overlay: ignores pointer events; cell colours come from the sun tokens. */
+.plan-view__sun-map-layer { pointer-events: none; }
+.plan-view__sun-map-cell {
+  fill-opacity: var(--sun-map-opacity);
+  stroke: none;
+}
+.plan-view__sun-map-pill {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-season-toggle-bg);
+  color: var(--color-season-toggle-text);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+.plan-view__sun-map-pill[aria-pressed='true'] {
+  background: var(--color-season-toggle-active-bg);
+  color: var(--color-season-toggle-active-text);
+  font-weight: bold;
+}
+.plan-view__sun-map-pill:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.plan-view__sun-map-scale {
+  width: var(--space-6);
+  height: var(--space-2);
+  background: linear-gradient(to right, var(--color-sun-low), var(--color-sun-high));
+}
 .plan-view__season {
   position: absolute;
   top: var(--space-2);

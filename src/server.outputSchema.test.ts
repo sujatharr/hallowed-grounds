@@ -129,6 +129,35 @@ describe('declared outputSchema matches real tool output', () => {
     await call('set_bed_edging', { design_id: id, bed_id: bedId, edging: 'brick' });
     await call('set_keep', { design_id: id, item_id: bedId, keep: true });
 
+    // Designer tools (task 5.2): set_brief returns the full design including the brief.
+    const briefed = await call('set_brief', {
+      design_id: id,
+      brief: { maintenance: 'low', fragrance: true, uses: ['play'], wishes: 'Shade', keepNotes: 'Keep the fig' },
+    });
+    expect(briefed.brief.maintenance).toBe('low');
+
+    // Designer tools (task 8.3): list_styles returns the whole Style catalogue.
+    const listed = await call('list_styles', {});
+    expect(listed.styles.length).toBe(6);
+
+    // Designer tools (task 10.2): get_sun_map returns the grid and area summaries.
+    const sunMap = await call('get_sun_map', { design_id: id, season: 'winter', cell: 2 });
+    expect(sunMap.cellSize).toBe(2);
+    expect(sunMap.cells.length).toBeGreaterThan(0);
+
+    // Designer tools (task 13.2): create_draft returns the new Draft; list_designs shows draftOf.
+    const draft = await call('create_draft', { design_id: id, name: 'Draft' });
+    expect(draft.draftOf).toBe(id);
+    const withDraft = await call('list_designs', {});
+    expect(withDraft.designs.find((d: any) => d.id === draft.id).draftOf).toBe(id);
+
+    // Designer tools (task 14.3): apply_layout returns the design plus the check result.
+    const laid = await call('apply_layout', {
+      design_id: draft.id,
+      layout: { structures: [{ name: 'Seat patio', type: 'patio', polygon: square(1, 14, 3) }] },
+    });
+    expect(laid.check.beds.length).toBeGreaterThan(0);
+
     const missing = [...schemas.keys()].filter((name) => !covered.has(name));
     expect(missing, `tools with an outputSchema but no conformance case: ${missing.join(', ')}`).toEqual([]);
   });

@@ -191,8 +191,78 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
     expect(checked.res!.structuredContent!.siteWarnings.length).toBeGreaterThan(0);
   });
 
+  it('set_brief success result conforms to its output schema', async () => {
+    expect(schemas.has('set_brief'), 'set_brief has no output schema').toBe(true);
+    const created = await call('create_design', { name: 'Brief', postcode: '4000', lot_boundary: square(0, 0, 20) });
+    const id: string = created.res!.structuredContent!.id;
+    const r = await call('set_brief', {
+      design_id: id,
+      brief: { maintenance: 'medium', fragrance: false, uses: ['entertaining'], wishes: 'Privacy' },
+    });
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+  });
+
+  it('list_styles success result conforms to its output schema', async () => {
+    expect(schemas.has('list_styles'), 'list_styles has no output schema').toBe(true);
+    const r = await call('list_styles', {});
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+    expect(r.res!.structuredContent!.styles.length).toBe(6);
+  });
+
+  it('get_sun_map success result conforms to its output schema', async () => {
+    expect(schemas.has('get_sun_map'), 'get_sun_map has no output schema').toBe(true);
+    const created = await call('create_design', { name: 'Sun', postcode: '4000', lot_boundary: square(0, 0, 20) });
+    const id: string = created.res!.structuredContent!.id;
+    await call('add_area', { design_id: id, name: 'front', x: 0, y: 0, width: 8, depth: 8 });
+    const r = await call('get_sun_map', { design_id: id, season: 'summer' });
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+    expect(r.res!.structuredContent!.cells.length).toBe(400);
+    expect(r.res!.structuredContent!.areas.length).toBe(1);
+  });
+
+  it('create_draft success result conforms to its output schema', async () => {
+    expect(schemas.has('create_draft'), 'create_draft has no output schema').toBe(true);
+    const created = await call('create_design', { name: 'Src', postcode: '4000', lot_boundary: square(0, 0, 20) });
+    const id: string = created.res!.structuredContent!.id;
+    const r = await call('create_draft', { design_id: id, name: 'Draft' });
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+    expect(r.res!.structuredContent!.draftOf).toBe(id);
+  });
+
+  it('apply_layout success result conforms to its output schema', async () => {
+    expect(schemas.has('apply_layout'), 'apply_layout has no output schema').toBe(true);
+    const created = await call('create_design', { name: 'Src', postcode: '4000', lot_boundary: square(0, 0, 20) });
+    const id: string = created.res!.structuredContent!.id;
+    const draft = await call('create_draft', { design_id: id, name: 'Draft' });
+    const draftId: string = draft.res!.structuredContent!.id;
+    const r = await call('apply_layout', {
+      design_id: draftId,
+      layout: {
+        structures: [{ name: 'Patio', type: 'patio', polygon: square(12, 12, 4) }],
+        beds: [{ name: 'Herbs', polygon: square(2, 2, 6), plants: [{ plantId: 'chives', count: 2 }] }],
+      },
+    });
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+    expect(r.res!.structuredContent!.check).toBeDefined();
+  });
+
   it('every registered tool with an output schema has a case in this suite', async () => {
     const covered = new Set([
+      'apply_layout',
+      'create_draft',
+      'get_sun_map',
+      'list_styles',
+      'set_brief',
       'get_design',
       'create_design',
       'add_bed',

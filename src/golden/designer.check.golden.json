@@ -1,0 +1,149 @@
+{
+  "beds": [
+    {
+      "id": "id-1",
+      "name": "Open bed",
+      "summerHours": 14,
+      "winterHours": 7.658783783783784
+    },
+    {
+      "id": "id-2",
+      "name": "House shade bed",
+      "summerHours": 11.36111111111111,
+      "winterHours": 10
+    },
+    {
+      "id": "id-3",
+      "name": "Small bed",
+      "summerHours": 12.1,
+      "winterHours": 9.5
+    }
+  ],
+  "warnings": [
+    {
+      "plantId": "basil",
+      "placementId": "id-4",
+      "bedId": "id-1",
+      "kind": "possum",
+      "message": "Sweet basil is a possum favourite and this bed has no enclosure."
+    },
+    {
+      "plantId": "basil",
+      "placementId": "id-5",
+      "bedId": "id-2",
+      "kind": "possum",
+      "message": "Sweet basil is a possum favourite and this bed has no enclosure."
+    }
+  ],
+  "unknownPlantIds": [],
+  "plants": {
+    "basil": {
+      "commonName": "Sweet basil",
+      "botanicalName": "Ocimum basilicum",
+      "category": "herb",
+      "form": "herb"
+    },
+    "rosemary": {
+      "commonName": "Rosemary",
+      "botanicalName": "Salvia rosmarinus",
+      "category": "herb",
+      "form": "herb"
+    }
+  },
+  "location": {
+    "lat": -27.47,
+    "lon": 153.03,
+    "fallback": false
+  },
+  "winterShadows": [
+    {
+      "structureId": "id-6",
+      "polygon": [
+        [
+          10,
+          10
+        ],
+        [
+          10.32176635629158,
+          3.8410602146559345
+        ],
+        [
+          18.32176635629158,
+          3.8410602146559345
+        ],
+        [
+          18.32176635629158,
+          11.841060214655935
+        ],
+        [
+          18,
+          18
+        ],
+        [
+          10,
+          18
+        ]
+      ]
+    },
+    {
+      "structureId": "id-7",
+      "polygon": [
+        [
+          24,
+          2
+        ],
+        [
+          24.154447851019956,
+          -0.9562910969651517
+        ],
+        [
+          27.154447851019956,
+          -0.9562910969651517
+        ],
+        [
+          27.154447851019956,
+          2.0437089030348483
+        ],
+        [
+          27,
+          5
+        ],
+        [
+          24,
+          5
+        ]
+      ]
+    },
+    {
+      "structureId": "id-8",
+      "polygon": [
+        [
+          2,
+          29
+        ],
+        [
+          2.1158358882649684,
+          26.782781677276137
+        ],
+        [
+          12.115835888264968,
+          26.782781677276137
+        ],
+        [
+          12.115835888264968,
+          26.982781677276137
+        ],
+        [
+          12,
+          29.2
+        ],
+        [
+          2,
+          29.2
+        ]
+      ]
+    }
+  ],
+  "siteWarnings": [],
+  "keptItems": []
+}

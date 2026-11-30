@@ -1,5 +1,6 @@
 import { layoutRows } from './arrangeRows.js';
 import { circleOvershoot, EPS } from './geometry.js';
+import { fitShortfallMessage } from './messages.js';
 import type { Design, PlantPlacement, Point } from './types.js';
 
 export type ArrangeBedResult =
@@ -31,12 +32,22 @@ function polygonArea(ring: Point[]): number {
   return Math.abs(s / 2);
 }
 
-function noFit(bedName: string): ArrangeBedResult {
+function noFit(
+  bedName: string,
+  requested: Record<string, number> = {},
+  fits: Record<string, number> = {},
+): ArrangeBedResult {
   return {
     ok: false,
     kind: 'does_not_fit',
-    message: `The plants in ${bedName} do not fit in rows.`,
+    message: fitShortfallMessage(bedName, requested, fits),
   };
+}
+
+function countByPlant(plants: PlantPlacement[]): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const p of plants) counts[p.plantId] = (counts[p.plantId] ?? 0) + 1;
+  return counts;
 }
 
 /**
@@ -50,6 +61,7 @@ export function arrangeBed(
   bedId: string,
   heights: Record<string, number>,
   southVector: Point,
+  explainShortfall = true,
 ): ArrangeBedResult {
   const bed = design.beds.find((b) => b.id === bedId);
   if (!bed) return noFit(bedId);
@@ -63,14 +75,16 @@ export function arrangeBed(
     polygon.some((p) => !Number.isFinite(p[0]) || !Number.isFinite(p[1])) ||
     !(polygonArea(polygon) > EPS)
   ) {
-    return noFit(bed.name);
+    return noFit(bed.name, countByPlant(plants));
   }
-  if (plants.some((p) => !Number.isFinite(p.spread) || !(p.spread > 0))) return noFit(bed.name);
+  if (plants.some((p) => !Number.isFinite(p.spread) || !(p.spread > 0))) {
+    return noFit(bed.name, countByPlant(plants));
+  }
 
   const sx = southVector[0];
   const sy = southVector[1];
   const len = Math.hypot(sx, sy);
-  if (!Number.isFinite(len) || len === 0) return noFit(bed.name);
+  if (!Number.isFinite(len) || len === 0) return noFit(bed.name, countByPlant(plants));
   const s: Point = [sx / len, sy / len];
   const rowDir: Point = [-s[1], s[0]];
 
@@ -191,7 +205,26 @@ export function arrangeBed(
   // Straight Rows first; the staggered search only if that does not fit or fails the re-check.
   let found = search(true);
   if (!found || !valid(found.result)) found = search(false);
-  if (!found || !valid(found.result)) return noFit(bed.name);
+  if (!found || !valid(found.result)) {
+    if (!explainShortfall) return noFit(bed.name);
+    // Find the largest leading run of the sorted plants that does fit, and count it per plant.
+    let fits: Record<string, number> = {};
+    for (let k = sorted.length - 1; k >= 1; k--) {
+      const keep = new Set(sorted.slice(0, k).map((p) => p.id));
+      const trial = arrangeBed(
+        { ...design, plantPlacements: plants.filter((p) => keep.has(p.id)) },
+        bedId,
+        heights,
+        southVector,
+        false,
+      );
+      if (trial.ok) {
+        fits = countByPlant(sorted.slice(0, k));
+        break;
+      }
+    }
+    return noFit(bed.name, countByPlant(plants), fits);
+  }
   const { result, rows } = found;
 
   // Phase 2 and 3: centre and space the Rows. Fall back to the packed positions if that fails.

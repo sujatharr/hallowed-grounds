@@ -1,4 +1,5 @@
-import type { Bed } from './types.js';
+import type { Bed, Brief, Point } from './types.js';
+import type { Style } from './styles/schema.js';
 import type { Category, PlantCatalogue, SunClass, Tag, ToxicToPets } from './plants/types.js';
 import { sunFit } from './plants/sunBand.js';
 import { inscribedCircleDiameter } from './plants/overlap.js';
@@ -17,6 +18,8 @@ export interface PlantSuggestion {
   verified: boolean;
   score: number;
   fit: { sunFit: (typeof SUN_FITS)[number]; sizeFit: 'fits' };
+  /** Present on footprint (polygon) and Brief/Style-aware calls; absent on plain bed-only calls. */
+  reasons?: ReasonCode[];
 }
 
 export interface SuggestFilters {
@@ -32,6 +35,17 @@ const SCORE_GOOD = 100;
 const SCORE_MARGINAL = 50;
 
 export function suggestPlants(
+  bed: Bed,
+  summerHours: number,
+  winterHours: number,
+  catalogue: PlantCatalogue,
+  filters: SuggestFilters,
+): PlantSuggestion[] {
+  return scoreAll(bed, summerHours, winterHours, catalogue, filters).slice(0, MAX_SUGGESTIONS);
+}
+
+/** Every plant that fits the footprint's sun and size, ranked, with no cap. */
+function scoreAll(
   bed: Bed,
   summerHours: number,
   winterHours: number,
@@ -66,5 +80,69 @@ export function suggestPlants(
     });
   }
   out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return out.slice(0, MAX_SUGGESTIONS);
+  return out;
 }
+
+export const REASON_CODES = ['sun_fit', 'fragrant', 'low_maintenance', 'style_match'] as const;
+export type ReasonCode = (typeof REASON_CODES)[number];
+
+// Flat boosts. Each applies at most once per plant, so a plant with a preferred tag never
+// scores below an otherwise equal plant that has none.
+const BOOST_STYLE = 20;
+const BOOST_LOW_MAINTENANCE = 10;
+const BOOST_FRAGRANT = 10;
+
+export interface SuggestPlantsFootprint {
+  polygon: Point[];
+  summerHours: number;
+  winterHours: number;
+}
+
+export interface DesignerSuggestFilters extends SuggestFilters {
+  brief?: Brief;
+  style?: Pick<Style, 'preferredTags' | 'avoidTags'>;
+  hasPets?: boolean;
+  limit?: number;
+}
+
+/**
+ * Plant suggestions for any footprint. Wraps the existing scoring (sun fit, size fit) and adds
+ * pet exclusion, Brief and Style boosts, and a `reasons` list on each suggestion.
+ */
+export function suggestPlantsForFootprint(
+  footprint: SuggestPlantsFootprint,
+  catalogue: PlantCatalogue,
+  filters: DesignerSuggestFilters,
+): PlantSuggestion[] {
+  const { brief, style, hasPets, limit, ...base } = filters;
+  const bed = { id: '', name: '', polygon: footprint.polygon, surface: 'mulch' } as Bed;
+  // Score and size-filter with the existing function, with its own cap lifted.
+  const all = scoreAll(bed, footprint.summerHours, footprint.winterHours, catalogue, base);
+  const preferred = new Set<Tag>(style?.preferredTags ?? []);
+  const avoided = new Set<Tag>(style?.avoidTags ?? []);
+  const out: PlantSuggestion[] = [];
+  for (const s of all) {
+    if (hasPets && s.toxicToPets.status === 'toxic') continue;
+    const plant = catalogue.getPlant(s.id);
+    const tags = plant?.tags ?? [];
+    const reasons: ReasonCode[] = ['sun_fit'];
+    let score = s.score;
+    if (tags.some((t) => preferred.has(t))) {
+      score += BOOST_STYLE;
+      reasons.push('style_match');
+    }
+    if (tags.some((t) => avoided.has(t))) score -= BOOST_STYLE;
+    if (brief?.maintenance === 'low' && tags.includes('low_maintenance')) {
+      score += BOOST_LOW_MAINTENANCE;
+      reasons.push('low_maintenance');
+    }
+    if (brief?.fragrance && (tags.includes('fragrant') || tags.includes('strong_scent'))) {
+      score += BOOST_FRAGRANT;
+      reasons.push('fragrant');
+    }
+    out.push({ ...s, score, reasons });
+  }
+  out.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return out.slice(0, limit ?? MAX_SUGGESTIONS);
+}
+

@@ -110,6 +110,19 @@ export const WindowSchema = z.object({
   facing: FacingSchema,
 });
 
+export const StyleChoiceSchema = z.object({
+  area: z.string().min(1).optional(),
+  styleId: z.string().min(1),
+});
+export const BriefSchema = z.object({
+  styles: z.array(StyleChoiceSchema).optional(),
+  uses: z.array(z.string()).optional(),
+  maintenance: z.enum(['low', 'medium', 'high']),
+  fragrance: z.boolean().optional(),
+  wishes: z.string().max(500).optional(),
+  keepNotes: z.string().max(500).optional(),
+});
+
 export const DesignSchema = z
   .object({
     id: z.string().regex(DESIGN_ID_PATTERN),
@@ -124,6 +137,8 @@ export const DesignSchema = z
     trees: z.array(TreeSchema).optional(),
     areas: z.array(AreaSchema).optional(),
     windows: z.array(WindowSchema).optional(),
+    brief: BriefSchema.optional(),
+    draftOf: z.string().min(1).optional(),
   })
   .superRefine((design, ctx) => {
     // Every placement must reference a bed in the same design.

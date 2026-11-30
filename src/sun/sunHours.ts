@@ -271,6 +271,26 @@ export function pointsSunHours(points: readonly Point[], design: Design, date: A
 }
 
 /**
+ * Sun_Hours for each point, in order, using the same shadows and enclosure transmission as
+ * `pointsSunHours`. Shadows are computed once for all points.
+ */
+export function eachPointSunHours(points: readonly Point[], design: Design, date: AnalysisDate): number[] {
+  if (points.length === 0) return [];
+  const samples = sampleSunDay(locationForPostcode(design.postcode), date);
+  const casters = [...shadowCastersFor(design), ...treeShadowCasters(design)];
+  const perSample = shadowsPerSample(casters, samples, design.northAngle);
+  const enclosures: EnclosureInfo[] = design.structures
+    .filter((s) => isEnclosureType(s.type))
+    .map((s) => ({ polygon: s.polygon, transmission: TRANSMISSION[s.type as EnclosureType] }));
+  return points.map((p) => litSamples(p, perSample) * SAMPLE_HOURS * transmissionAt(p, enclosures));
+}
+
+/** True when the point lies inside the polygon (boundary counts as inside). */
+export function isPointInPolygon(p: Point, poly: readonly Point[]): boolean {
+  return pointInPolygon(p, poly);
+}
+
+/**
  * Mean Sun_Hours over the bed's sample points (`hours`), plus the same mean with
  * transmission 1 (`openSkyHours`). Both use the same shadows and lit-sample counts.
  */

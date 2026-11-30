@@ -188,3 +188,37 @@ Cause: requirement 12.8b and design.md define the tree measure as `distanceToBou
 
 - Drawn in `frontend/src/plan/PlanView.tsx`, with the tree geometry in the new pure file `frontend/src/plan/treeSymbol.ts` and two small rules (`.plan-view__tree-frond`, `.plan-view__tree-layer`) in `PlanView.css`. Warning effects now draw as icons only (no `wilt`/`ghost` captions, `.plan-view__effect-name` is no longer rendered). Enclosure names are no longer drawn as labels; they stay in the hover tooltip. Layer order: lawns, areas, beds, ground tiers, windows, trees, enclosures.
 - Flakiness: in the first full `npm test` run, only `src/api/client.property.test.ts` failed (1 of 882 tests) while 114 of 115 files passed. Run alone with `npm test -- src/api/client.property.test.ts` it passed (3 of 3, 111 ms). This is the same load-timing flakiness seen in the previous task. No test was weakened and no timeout was raised.
+
+## Task 11.2: conflict between the pets test and the bed-only golden
+
+**What failed.** `src/suggestPlants.designer.test.ts` > "pets" > "returns no toxic plant for a polygon or a bed when the design has pets" fails on the bed half (`cherry_tomato` is toxic). The other 13 tests in that file pass.
+
+**Why.** Two tests ask for opposite results on the same call.
+- The pets test creates a design with `has_pets: true`, no Brief, and calls `suggest_plants` with only `design_id` and `bed_id`. It expects no toxic plant.
+- `src/golden.designer.preservation.test.ts` ("bed-only suggest_plants equals the golden") builds a design with `has_pets: true`, no Brief, and calls `suggest_plants` with only `design_id` and `bed_id`. The golden `src/golden/designer.suggest.golden.json` contains toxic plants (tomato, lavender and others) and has no `reasons` key.
+- Requirement 4.10 (exclude toxic plants when `hasPets`) and requirement 4.15 (bed-only call with no Brief matches the pre-feature output) collide for this input. Nothing in the inputs tells the two cases apart.
+
+**What I did.** I kept the golden passing, as instructed. Bed-only calls with no `style_id`, no `limit` and no Brief go through the unchanged `suggestPlants` and return exactly the old output (no `reasons`, toxic plants included). Every other call (polygon, `style_id`, `limit`, or a design with a Brief) goes through the new `suggestPlantsForFootprint`, which excludes toxic plants when `hasPets` is true and adds `reasons`.
+
+**Decision needed.** Either (a) relax the pets test so the bed half uses a design with a Brief (or drops the bed half), or (b) change the golden or requirement 4.15 to allow pet filtering on bed-only calls. I did not change either.
+
+**Resolved (user decision).** Bed-only calls (no `style_id`, no `limit`, no Brief) stay unchanged, toxic plants included; callers use `pet_safe`. The bed half of the pets test now uses `limit` and `style_id` calls, a new test asserts the bed-only behaviour, and requirement 4.10, design text and Property 12 were clarified to match.
+
+## Task 20.3: My yard concept-layout test blocked by the fixture (climbable_zone)
+
+Test file: `src/applyLayout.myYard.test.ts`. After 3 layout attempts, 4 of 6 tests pass. Two fail, and both failures come from fixture geometry that no layout can change. Assertions were not weakened.
+
+What passes: layout applies; no scorch or sulk warnings; palms and gardenias unchanged; herb beds in winter cells of 6 h or more; original My yard unchanged.
+
+What fails (same cause in both tests): `climbable_zone` site warnings for "New room", "Palm 3", "Palm 4", "Palm 5" and "Palm 6", all on the pool fence in `src/fixtures/myYard.ts`.
+- Palms 3 to 6 (x 8, 11, 14, 17 at y 30.5, spread 2) are kept, so the layout cannot move or remove them. `treeInClimbableZone` uses distance to the fence minus spread / 2. With the fence top edge at y 29.2 that is 1.3 - 1 = 0.3 m, under the 0.9 m limit. The pool top edge is y 28.8, so any fence that encloses the pool has its top edge at 28.8 or more. Then the palms are at most 30.5 - 28.8 - 1 = 0.7 m from it, still under 0.9 m. So Requirement 8.5 (kept palms on y = 30.5, spread about 2) conflicts with Requirement 8.8 (no climbable_zone warning) for any fence.
+- "New room" (y 22.9 to 24.3, not kept) sits 0.05 m from the fence bottom edge at y 24.35. Removing it in the layout would delete the room the brief is built around, so I did not do that. A fence with more clearance on that side would not help the palms.
+
+Layout attempts:
+1. Patio and louvred roof, herb beds placed by guess, gardenia bed beside the house. Failed: kept front gardenias scorch (9.6 h summer), my gardenia bed sulked (0 h winter), herb bed cells below 6 h winter.
+2. Moved herb beds to cells with 6 h or more winter sun (read from the sun map), moved the gardenia bed to the house's north wall with a shade tree. Failed: gardenia did not fit in a 1.2 m wide bed, front gardenias still 7.3 h summer.
+3. Widened the gardenia bed, added a large front shade tree (spread 8, height 8) and a larger north tree. Scorch and sulk warnings gone. Only the climbable_zone failures above remain.
+
+Best guess at the fix (needs your decision, not made by me): either (a) lower the palm spread or move the palms in the fixture and the spec (for example spread 1.2 gives 30.5 - 28.8 - 0.6 = 1.1 m), or (b) decide that kept trees are exempt from the climbable_zone check. The New room also needs the fence moved at least 0.9 m from it, or a different room position. Note that the fixture's own kept gardenias scorch in the "Front yard bed" (9.6 h summer) unless a shade tree is added; my layout adds one.
+
+**Resolved (user decision).** Fixture moved: pool x 7.3-16.8, y 25.4-29.4; pool fence x 7-17, y 25.3-29.5 (1.0 m from the new room at y 24.3); six kept palms at y 31.5 (canopy edge 1.0 m clear of the fence). Requirement 8, design.md, `myYard.export.test.ts` and `docs/my-yard.design.json` updated to match. No layout change was needed: all 6 checks in `src/applyLayout.myYard.test.ts` pass, and the full `npm test` passes (116 files, 1354 tests). The `backyard_west` Area still starts at y 28.8 (not part of the decision); it now overlaps the pool's top 0.6 m.

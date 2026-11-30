@@ -11,7 +11,9 @@ import {
   type ReactNode,
 } from 'react';
 import { INITIAL_SEASON, seasonReducer } from './season';
+import { getSunMap } from '../api/client';
 import type {
+  SunMap,
   Bed,
   Area,
   BedEdging,
@@ -81,6 +83,9 @@ const FENCE_MIN_PX = 3;
 const MARKER_RADIUS_PX = 7;
 const HOVER_CARD_ID = 'plan-hover-card';
 const NORTH_LABEL_OFFSET_PX = 12;
+/** Sun hours at the top of the Sun map colour scale. */
+const SUN_MAP_MAX_HOURS = 12;
+const SUN_MAP_LEGEND_TEXT = 'Sun hours: few (dark blue) to many (gold)';
 /** Wheel zoom: factor = exp(-deltaY * rate). */
 const WHEEL_ZOOM_RATE = 0.0015;
 // Estimated label character widths (px) for the sm and xs label font sizes; the Label_Fitter works from these.
@@ -713,6 +718,26 @@ export function PlanView({
   }, [selection, dialog]);
   // Hover and focus: one Hover_Card at a time, from the focused plant first and the hovered plant second.
   const [gridOn, setGridOn] = useState(false);
+  // Sun map overlay: off by default. While on, fetch the map for the current design and season.
+  const [sunMapOn, setSunMapOn] = useState(false);
+  const [sunMap, setSunMap] = useState<SunMap | null>(null);
+  useEffect(() => {
+    if (!sunMapOn || !designId) {
+      setSunMap(null);
+      return;
+    }
+    let cancelled = false;
+    getSunMap(designId, season)
+      .then((m) => {
+        if (!cancelled) setSunMap(m);
+      })
+      .catch(() => {
+        if (!cancelled) setSunMap(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [sunMapOn, designId, season]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   useLayoutEffect(() => {
@@ -1207,6 +1232,26 @@ export function PlanView({
             )}
           </g>
         )}
+        {sunMapOn && sunMap && (
+          <g className="plan-view__sun-map-layer" data-testid="sun-map-layer" aria-hidden="true" pointerEvents="none">
+            {sunMap.cells.map((c, i) => {
+              const [x0, y0] = toScreen([c.x - sunMap.cellSize / 2, c.y + sunMap.cellSize / 2]);
+              const share = Math.round(Math.max(0, Math.min(1, c.hours / SUN_MAP_MAX_HOURS)) * 100);
+              return (
+                <rect
+                  key={i}
+                  className="plan-view__sun-map-cell"
+                  data-testid="sun-map-cell"
+                  x={x0}
+                  y={y0}
+                  width={sunMap.cellSize * scale}
+                  height={sunMap.cellSize * scale}
+                  fill={`color-mix(in srgb, var(--color-sun-high) ${share}%, var(--color-sun-low))`}
+                />
+              );
+            })}
+          </g>
+        )}
         {groundTiers.map(drawStructure)}
         {(design.windows ?? []).map((w) =>
           renderWindow(w, design.structures.find((s) => s.id === w.structureId), toScreen, scale),
@@ -1619,6 +1664,15 @@ export function PlanView({
           >
             Grid
           </button>
+          <button
+            type="button"
+            className="plan-view__sun-map-pill"
+            data-testid="sun-map-toggle"
+            aria-pressed={sunMapOn}
+            onClick={() => setSunMapOn((on) => !on)}
+          >
+            Sun map
+          </button>
           {((design?.structures.some((s) => s.type === 'louvred_roof') ?? false) || louvreError) && (
             <div className="plan-view__louvres" data-testid="louvre-pills">
               {design?.structures
@@ -1654,7 +1708,7 @@ export function PlanView({
           )}
         </div>
       )}
-      {content && (legendTypes.length > 0 || hasProtected || hasNewLegend || effectEntries.length > 0 || showShadowLegend) && (
+      {content && (legendTypes.length > 0 || hasProtected || hasNewLegend || effectEntries.length > 0 || showShadowLegend || sunMapOn) && (
         <details className="plan-view__legend" open>
           <summary className="plan-view__legend-summary">Legend</summary>
           <div className="plan-view__legend-body">
@@ -1729,6 +1783,12 @@ export function PlanView({
                 <rect className="plan-view__shadow" x="1" y="1" width="14" height="10" />
               </svg>
               <span>21 June, around midday</span>
+            </div>
+          )}
+          {sunMapOn && (
+            <div className="plan-view__legend-item" data-testid="legend-sun-map">
+              <span className="plan-view__sun-map-scale" aria-hidden="true" />
+              <span>{SUN_MAP_LEGEND_TEXT}</span>
             </div>
           )}
           {effectEntries.map((entry) => (

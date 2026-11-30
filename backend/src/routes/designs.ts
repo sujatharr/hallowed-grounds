@@ -188,6 +188,49 @@ export async function handleCheckDesign(c: Context, deps: { mcp: McpClientPort }
   }
 }
 
+/**
+ * GET /api/designs/:id/sun-map?season=summer|winter&cell=0.5..2. Calls get_sun_map directly (no model) and
+ * returns the Sun_Map. Statuses are decided from the error code only, never from message text.
+ */
+export async function handleGetSunMap(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
+  const id = c.req.param('id') ?? '';
+  if (!DESIGN_ID_PATTERN.test(id)) {
+    return c.json(toErrorBody(INVALID_ID_MESSAGE), 400);
+  }
+  const season = c.req.query('season');
+  if (season !== 'summer' && season !== 'winter') {
+    return c.json(toErrorBody('season must be "summer" or "winter"'), 400);
+  }
+  const args: Record<string, unknown> = { design_id: id, season };
+  const rawCell = c.req.query('cell');
+  if (rawCell !== undefined) {
+    const cell = rawCell.trim() === '' ? Number.NaN : Number(rawCell);
+    if (!Number.isFinite(cell) || cell < 0.5 || cell > 2) {
+      return c.json(toErrorBody('cell must be a number from 0.5 to 2 metres'), 400);
+    }
+    args.cell = cell;
+  }
+  if (deps.mcp.available === false) {
+    return c.json(toErrorBody(UNAVAILABLE_MESSAGE), 503);
+  }
+  try {
+    const result = await withTimeout(deps.mcp.callTool('get_sun_map', args), MCP_CALL_TIMEOUT_MS);
+    if (errorCode(result) === 'design_not_found') {
+      return c.json(toErrorBody(`Design not found: ${id}`), 404);
+    }
+    if (result.isError === true) {
+      log('get_sun_map returned an error result');
+      return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+    }
+    const payload = extractPayload(result);
+    if (!isPlainObject(payload)) throw new Error('get_sun_map result is not an object');
+    return c.json(payload, 200);
+  } catch (e) {
+    log(`get_sun_map failed: ${errMessage(e)}`);
+    return c.json(toErrorBody(CALL_FAILED_MESSAGE), 502);
+  }
+}
+
 /** PUT /api/designs/:id/pets. Calls set_pets directly (no model) and returns the updated Design. */
 export async function handleSetPets(c: Context, deps: { mcp: McpClientPort }): Promise<Response> {
   const id = c.req.param('id') ?? '';

@@ -36,6 +36,11 @@ export const DEFAULT_TOOL_ALLOWLIST: readonly string[] = [
   'add_window',
   'set_louvres',
   'set_keep',
+  'set_brief',
+  'get_sun_map',
+  'list_styles',
+  'create_draft',
+  'apply_layout',
 ];
 
 /** The `backend/` directory (parent of `src/` or `dist/`). */

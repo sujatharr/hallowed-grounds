@@ -51,6 +51,11 @@ describe('config defaults (Req 2.2, 2.5)', () => {
       'add_window',
       'set_louvres',
       'set_keep',
+      'set_brief',
+      'get_sun_map',
+      'list_styles',
+      'create_draft',
+      'apply_layout',
     ]);
     expect(r.config.mcpServerPath).toBe(resolve(backendDir, DEFAULT_MCP_SERVER_PATH));
   });

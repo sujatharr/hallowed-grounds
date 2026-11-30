@@ -1,6 +1,6 @@
 import { ApiError, DEFAULT_MESSAGES } from './errors';
 import { mapErrorMessage } from './errorMessage';
-import type { ChatMessage, ChatResponse, CheckResult, Design, DesignSummary } from './types';
+import type { ChatMessage, ChatResponse, CheckResult, Design, DesignSummary, Season, SunMap } from './types';
 
 export interface CreateDesignInput {
   name: string;
@@ -78,6 +78,12 @@ export function getDesign(id: string): Promise<Design> {
 
 export function getCheckResult(id: string): Promise<CheckResult> {
   return request<CheckResult>(`/api/designs/${encodeURIComponent(id)}/check`);
+}
+
+export function getSunMap(designId: string, season: Season, cell?: number): Promise<SunMap> {
+  const query = new URLSearchParams({ season });
+  if (cell !== undefined) query.set('cell', String(cell));
+  return request<SunMap>(`/api/designs/${encodeURIComponent(designId)}/sun-map?${query.toString()}`);
 }
 
 export function createDesign(input: CreateDesignInput): Promise<Design> {

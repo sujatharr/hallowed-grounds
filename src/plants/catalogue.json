@@ -25,7 +25,9 @@
     "verified": true,
     "tags": [
       "fragrant",
-      "edible"
+      "edible",
+      "strong_scent",
+      "style_mediterranean_herb"
     ]
   },
   {
@@ -55,7 +57,10 @@
     "tags": [
       "fragrant",
       "edible",
-      "bee_friendly"
+      "bee_friendly",
+      "strong_scent",
+      "low_maintenance",
+      "style_mediterranean_herb"
     ]
   },
   {
@@ -84,7 +89,9 @@
     "verified": true,
     "tags": [
       "fragrant",
-      "edible"
+      "edible",
+      "strong_scent",
+      "style_tropical_resort"
     ]
   },
   {
@@ -142,7 +149,8 @@
     "tags": [
       "edible",
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "style_cottage"
     ]
   },
   {
@@ -172,7 +180,10 @@
     "tags": [
       "fragrant",
       "edible",
-      "bee_friendly"
+      "bee_friendly",
+      "strong_scent",
+      "low_maintenance",
+      "style_mediterranean_herb"
     ]
   },
   {
@@ -344,7 +355,8 @@
       "fruiting",
       "flowering",
       "edible",
-      "bee_friendly"
+      "bee_friendly",
+      "style_mediterranean_herb"
     ]
   },
   {
@@ -402,7 +414,8 @@
     "verified": true,
     "tags": [
       "fruiting",
-      "edible"
+      "edible",
+      "style_tropical_resort"
     ]
   },
   {
@@ -430,7 +443,9 @@
     "verified": true,
     "tags": [
       "fruiting",
-      "edible"
+      "edible",
+      "low_maintenance",
+      "style_tropical_resort"
     ]
   },
   {
@@ -459,7 +474,8 @@
     "verified": true,
     "tags": [
       "fruiting",
-      "edible"
+      "edible",
+      "style_tropical_resort"
     ]
   },
   {
@@ -488,7 +504,10 @@
     "tags": [
       "fragrant",
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "low_maintenance",
+      "style_tropical_resort",
+      "style_coastal"
     ]
   },
   {
@@ -517,7 +536,8 @@
     "verified": true,
     "tags": [
       "flowering",
-      "bird_friendly"
+      "bird_friendly",
+      "style_tropical_resort"
     ]
   },
   {
@@ -545,7 +565,10 @@
     "verified": true,
     "tags": [
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "low_maintenance",
+      "strong_scent",
+      "style_coastal"
     ]
   },
   {
@@ -575,7 +598,10 @@
     "tags": [
       "fragrant",
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "strong_scent",
+      "style_mediterranean_herb",
+      "style_cottage"
     ]
   },
   {
@@ -606,7 +632,8 @@
       "fruiting",
       "edible",
       "bird_friendly",
-      "flowering"
+      "flowering",
+      "style_modern_native"
     ]
   },
   {
@@ -636,7 +663,10 @@
       "native",
       "flowering",
       "bird_friendly",
-      "bee_friendly"
+      "bee_friendly",
+      "low_maintenance",
+      "style_modern_native",
+      "style_coastal"
     ]
   },
   {
@@ -667,7 +697,10 @@
       "native",
       "flowering",
       "bird_friendly",
-      "bee_friendly"
+      "bee_friendly",
+      "low_maintenance",
+      "style_modern_native",
+      "style_coastal"
     ]
   },
   {
@@ -696,7 +729,8 @@
     "tags": [
       "native",
       "flowering",
-      "bird_friendly"
+      "bird_friendly",
+      "style_modern_native"
     ]
   },
   {
@@ -756,7 +790,10 @@
     "verified": true,
     "tags": [
       "fragrant",
-      "flowering"
+      "flowering",
+      "strong_scent",
+      "style_cottage",
+      "style_tropical_resort"
     ]
   },
   {
@@ -785,7 +822,9 @@
     "verified": true,
     "tags": [
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "style_japanese_calm",
+      "style_cottage"
     ]
   },
   {
@@ -813,7 +852,10 @@
     ],
     "verified": true,
     "tags": [
-      "flowering"
+      "flowering",
+      "low_maintenance",
+      "style_japanese_calm",
+      "style_cottage"
     ]
   },
   {
@@ -841,7 +883,10 @@
     "verified": true,
     "tags": [
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "low_maintenance",
+      "style_cottage",
+      "style_coastal"
     ]
   },
   {
@@ -868,7 +913,9 @@
     ],
     "verified": true,
     "tags": [
-      "native"
+      "native",
+      "low_maintenance",
+      "style_japanese_calm"
     ]
   },
   {
@@ -896,7 +943,8 @@
     "verified": true,
     "tags": [
       "native",
-      "flowering"
+      "flowering",
+      "style_japanese_calm"
     ]
   },
   {
@@ -925,7 +973,9 @@
     "tags": [
       "native",
       "flowering",
-      "bird_friendly"
+      "bird_friendly",
+      "low_maintenance",
+      "style_coastal"
     ]
   },
   {
@@ -954,7 +1004,8 @@
     "tags": [
       "native",
       "flowering",
-      "bee_friendly"
+      "bee_friendly",
+      "style_coastal"
     ]
   },
   {
@@ -981,7 +1032,10 @@
     ],
     "verified": true,
     "tags": [
-      "native"
+      "native",
+      "low_maintenance",
+      "style_tropical_resort",
+      "style_japanese_calm"
     ]
   },
   {
@@ -1008,7 +1062,7 @@
       "https://en.wikipedia.org/wiki/Nephrolepis_exaltata"
     ],
     "verified": true,
-    "tags": []
+    "tags": ["style_tropical_resort"]
   },
   {
     "id": "cast_iron_plant",
@@ -1034,7 +1088,7 @@
       "https://en.wikipedia.org/wiki/Aspidistra_elatior"
     ],
     "verified": true,
-    "tags": []
+    "tags": ["low_maintenance", "style_japanese_calm"]
   },
   {
     "id": "clivia",
@@ -1061,7 +1115,261 @@
     ],
     "verified": true,
     "tags": [
-      "flowering"
+      "flowering",
+      "low_maintenance",
+      "style_japanese_calm"
     ]
+  },
+  {
+    "id": "thyme",
+    "commonName": "Thyme",
+    "botanicalName": "Thymus vulgaris",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 0.4,
+    "matureHeight": 0.25,
+    "water": "low",
+    "edible": true,
+    "toxicToPets": { "status": "non_toxic", "note": "ASPCA: thyme is non-toxic to dogs and cats.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Needs sharp drainage and full sun. Can rot in Brisbane's wet, humid summers, so grow it in a raised, gritty bed or a pot.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/thyme", "https://en.wikipedia.org/wiki/Thymus_vulgaris"],
+    "verified": true,
+    "tags": ["fragrant", "edible", "bee_friendly", "strong_scent", "style_mediterranean_herb"],
+    "form": "herb"
+  },
+  {
+    "id": "sage",
+    "commonName": "Garden sage",
+    "botanicalName": "Salvia officinalis",
+    "category": "herb",
+    "sun": "full",
+    "matureSpread": 0.6,
+    "matureHeight": 0.6,
+    "water": "low",
+    "edible": true,
+    "toxicToPets": { "status": "non_toxic", "note": "ASPCA: garden sage is non-toxic to dogs and cats.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Likes free-draining soil and sun. May sulk in humid wet summers; trim after flowering to keep it bushy.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/sage", "https://en.wikipedia.org/wiki/Salvia_officinalis"],
+    "verified": true,
+    "tags": ["fragrant", "edible", "bee_friendly", "strong_scent", "style_mediterranean_herb", "style_cottage"],
+    "form": "herb"
+  },
+  {
+    "id": "mint",
+    "commonName": "Garden mint",
+    "botanicalName": "Mentha spp.",
+    "category": "herb",
+    "sun": "part",
+    "matureSpread": 0.6,
+    "matureHeight": 0.4,
+    "water": "high",
+    "edible": true,
+    "toxicToPets": { "status": "toxic", "note": "ASPCA: garden mint (Mentha) is toxic to dogs and cats.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Spreads aggressively by runners, so grow it in pots or a sunken container. Likes moisture and afternoon shade in Brisbane.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/mint", "https://en.wikipedia.org/wiki/Mentha"],
+    "verified": true,
+    "tags": ["fragrant", "edible", "strong_scent"],
+    "form": "herb"
+  },
+  {
+    "id": "murraya",
+    "commonName": "Murraya (orange jessamine)",
+    "botanicalName": "Murraya paniculata",
+    "category": "shrub",
+    "sun": "full",
+    "matureSpread": 1.5,
+    "matureHeight": 2.5,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": { "status": "not_listed", "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Classic fragrant Brisbane hedge. Seeds spread by birds and some councils list it as a weed; check Brisbane City Council's weed list or choose a sterile cultivar.",
+    "sources": ["https://en.wikipedia.org/wiki/Murraya_paniculata", "https://weeds.dpi.nsw.gov.au/Weed?id=245"],
+    "verified": true,
+    "tags": ["fragrant", "flowering", "bee_friendly", "strong_scent", "style_cottage"],
+    "form": "flowering"
+  },
+  {
+    "id": "star_jasmine",
+    "commonName": "Star jasmine",
+    "botanicalName": "Trachelospermum jasminoides",
+    "category": "flowering",
+    "sun": "part",
+    "matureSpread": 1.5,
+    "matureHeight": 0.4,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": { "status": "non_toxic", "note": "ASPCA: star jasmine is non-toxic to dogs and cats.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Tough and very fragrant in spring. Grow it as a groundcover, on a fence, or over a pergola or louvred patio frame.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/star-jasmine", "https://en.wikipedia.org/wiki/Trachelospermum_jasminoides"],
+    "verified": true,
+    "tags": ["fragrant", "flowering", "bee_friendly", "strong_scent", "low_maintenance", "style_cottage"],
+    "form": "groundcover"
+  },
+  {
+    "id": "lemon_myrtle",
+    "commonName": "Lemon myrtle",
+    "botanicalName": "Backhousia citriodora",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 3,
+    "matureHeight": 4,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": { "status": "not_listed", "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Native to Queensland rainforests, with intensely lemon-scented leaves. Can be pruned as a small tree (2 to 3 m) or a tall hedge.",
+    "sources": ["https://en.wikipedia.org/wiki/Backhousia_citriodora", "https://apps.des.qld.gov.au/species-search/details/?id=17881"],
+    "verified": true,
+    "tags": ["native", "fragrant", "edible", "flowering", "bee_friendly", "strong_scent", "style_modern_native"],
+    "form": "canopy"
+  },
+  {
+    "id": "tahitian_lime",
+    "commonName": "Dwarf Tahitian lime",
+    "botanicalName": "Citrus x latifolia",
+    "category": "fruit",
+    "sun": "full",
+    "matureSpread": 2,
+    "matureHeight": 2,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": { "status": "toxic", "note": "ASPCA lists lime as toxic to dogs and cats (skin, oils and plant material).", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Grafted dwarf trees suit pots and small yards and fruit much of the year in Brisbane. Feed regularly and watch for citrus leaf miner.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/lime", "https://en.wikipedia.org/wiki/Persian_lime"],
+    "verified": true,
+    "tags": ["fragrant", "fruiting", "flowering", "edible", "bee_friendly", "style_mediterranean_herb"],
+    "form": "canopy"
+  },
+  {
+    "id": "cuban_oregano",
+    "commonName": "Cuban oregano",
+    "botanicalName": "Coleus amboinicus (syn. Plectranthus amboinicus)",
+    "category": "herb",
+    "sun": "part",
+    "matureSpread": 0.8,
+    "matureHeight": 0.5,
+    "water": "low",
+    "edible": true,
+    "toxicToPets": { "status": "toxic", "note": "ASPCA lists Indian borage (Cuban oregano) as toxic to dogs and cats (vomiting, diarrhoea).", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Almost indestructible in Brisbane. Thick, strongly scented leaves; grows in sun or part shade and handles heat, humidity and dry spells. Trim to keep compact.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/indian-borage", "https://gardeningsolutions.ifas.ufl.edu/plants/edibles/vegetables/cuban-oregano"],
+    "verified": true,
+    "tags": ["fragrant", "edible", "strong_scent", "low_maintenance"],
+    "form": "herb"
+  },
+  {
+    "id": "port_wine_magnolia",
+    "commonName": "Port wine magnolia",
+    "botanicalName": "Magnolia figo (syn. Michelia figo)",
+    "category": "shrub",
+    "sun": "part",
+    "matureSpread": 2,
+    "matureHeight": 3,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": { "status": "not_listed", "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Tough, glossy shrub with small flowers that smell of banana or port wine in spring. Happy in part shade, few pests, and can be clipped as a hedge.",
+    "sources": ["https://en.wikipedia.org/wiki/Magnolia_figo", "https://hgic.clemson.edu/banana-shrub/"],
+    "verified": true,
+    "tags": ["fragrant", "flowering", "strong_scent", "low_maintenance", "style_japanese_calm"],
+    "form": "flowering"
+  },
+  {
+    "id": "brunfelsia",
+    "commonName": "Yesterday, today and tomorrow",
+    "botanicalName": "Brunfelsia spp.",
+    "category": "flowering",
+    "sun": "part",
+    "matureSpread": 1.5,
+    "matureHeight": 2,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": { "status": "toxic", "note": "ASPCA: Brunfelsia is toxic to dogs and cats (tremors, seizures, vomiting).", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Fragrant spring flowers open purple and fade to lavender then white. Tough in Brisbane in part shade. Not for yards with dogs: berries and leaves are toxic.",
+    "sources": ["https://www.aspca.org/pet-care/animal-poison-control/toxic-and-non-toxic-plants/yesterday-today-tomorrow", "https://en.wikipedia.org/wiki/Brunfelsia"],
+    "verified": true,
+    "tags": ["fragrant", "flowering", "style_tropical_resort", "style_cottage"],
+    "form": "flowering"
+  },
+  {
+    "id": "blushing_bromeliad",
+    "commonName": "Blushing bromeliad",
+    "botanicalName": "Neoregelia spp.",
+    "category": "shade",
+    "sun": "part",
+    "matureSpread": 0.5,
+    "matureHeight": 0.3,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": { "status": "non_toxic", "note": "ASPCA: blushing bromeliad (Neoregelia) is non-toxic to dogs and cats.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Very low maintenance; mass-plant under palms and trees. Water sits in the centre cup, so flush it in summer to stop mosquitoes breeding.",
+    "sources": ["https://www.aspca.org/node/4655", "https://en.wikipedia.org/wiki/Neoregelia"],
+    "verified": true,
+    "tags": ["low_maintenance", "style_tropical_resort"],
+    "form": "strappy"
+  },
+  {
+    "id": "liriope",
+    "commonName": "Liriope (lilyturf)",
+    "botanicalName": "Liriope muscari",
+    "category": "groundcover",
+    "sun": "part",
+    "matureSpread": 0.4,
+    "matureHeight": 0.35,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": { "status": "non_toxic", "note": "ASPCA: lilyturf (Liriope muscari) is non-toxic to dogs and cats.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Tough edging for beds and paths; copes with shade, dry spells and wet summers. Mauve flower spikes in late summer.",
+    "sources": ["https://www.aspca.org/node/5473", "https://en.wikipedia.org/wiki/Liriope_muscari"],
+    "verified": true,
+    "tags": ["flowering", "low_maintenance", "style_japanese_calm", "style_modern_native"],
+    "form": "strappy"
+  },
+  {
+    "id": "lomandra",
+    "commonName": "Lomandra (mat rush)",
+    "botanicalName": "Lomandra longifolia",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 0.8,
+    "matureHeight": 0.6,
+    "water": "low",
+    "edible": false,
+    "toxicToPets": { "status": "not_listed", "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Tough native that handles drought and wet. Drops little litter, so it suits pool surrounds and planting under palms. Compact forms such as 'Tanika' stay neat.",
+    "sources": ["https://en.wikipedia.org/wiki/Lomandra_longifolia"],
+    "verified": true,
+    "tags": ["native", "low_maintenance", "style_modern_native", "style_coastal"],
+    "form": "strappy"
+  },
+  {
+    "id": "lilly_pilly_resistant",
+    "commonName": "Psyllid-resistant lilly pilly",
+    "botanicalName": "Syzygium australe (resistant cultivars, e.g. 'Resilience')",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 1.5,
+    "matureHeight": 3,
+    "water": "medium",
+    "edible": true,
+    "toxicToPets": { "status": "not_listed", "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.", "checkedAgainst": "ASPCA", "checkedOn": "2026-11-29" },
+    "possumFavourite": false,
+    "brisbaneNotes": "Dense native screen. Choose a cultivar sold as psyllid-resistant to avoid pimply, distorted new leaves. Edible fruit attracts birds.",
+    "sources": ["https://en.wikipedia.org/wiki/Syzygium_australe"],
+    "verified": true,
+    "tags": ["native", "edible", "fruiting", "flowering", "bird_friendly", "low_maintenance", "style_modern_native"],
+    "form": "canopy"
   }
 ]

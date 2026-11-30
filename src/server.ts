@@ -5,6 +5,13 @@ import { z } from 'zod';
 import { isValidDesignId, newDesignId } from './ids.js';
 import { log } from './log.js';
 import { checkDesign } from './checkDesign.js';
+import { setBrief } from './brief.js';
+import { createDraft } from './drafts.js';
+import { applyLayout } from './applyLayout.js';
+import type { LayoutInput } from './applyLayout.js';
+import { fileURLToPath } from 'node:url';
+import { loadStyleCatalogue } from './styles/loader.js';
+import type { Style } from './styles/schema.js';
 import { alongBedRect } from './alongBed.js';
 import { arrangeBed } from './arrangeBed.js';
 import { compassToPage } from './sun/pageDirection.js';
@@ -28,14 +35,20 @@ import type { PlantCatalogue } from './plants/types.js';
 import { bedSunHours } from './sun/sunHours.js';
 import { locationForPostcode } from './sun/location.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
-import { suggestPlants } from './suggestPlants.js';
+import { suggestPlants, suggestPlantsForFootprint } from './suggestPlants.js';
+import { getSunMap } from './sunMap.js';
 import { errorResult, okResult } from './response.js';
 import {
   addBedOutput,
+  applyLayoutOutput,
   checkDesignOutput,
+  createDraftOutput,
+  getSunMapOutput,
   designListOutput,
   designOutput,
+  listStylesOutput,
   placePlantOutput,
+  setBriefOutput,
   suggestPlantsOutput,
 } from './outputSchemas.js';
 import type { DesignStore, LoadResult } from './store.js';
@@ -49,18 +62,21 @@ import {
   validateCheckDesign,
   validateClearPlants,
   validateCreateDesign,
+  validateCreateDraft,
   validateGetDesign,
   validatePlacePlant,
   validateRemoveItem,
   validateSetBedEdging,
+  validateSetBrief,
   validateSetKeep,
   validateSetLouvres,
   validateSetPets,
   validateSuggestPlants,
+  validateGetSunMap,
 } from './validator.js';
 import { DEFAULT_HEIGHTS, MAX_STRUCTURE_HEIGHT, MIN_STRUCTURE_HEIGHT } from './structureHeight.js';
 import { ENCLOSURE_TYPES, NEW_STRUCTURE_TYPES } from './types.js';
-import type { Design } from './types.js';
+import type { Bed, Design, Point } from './types.js';
 
 /** MCP resource-not-found JSON-RPC error code. */
 const RESOURCE_NOT_FOUND = -32002;
@@ -199,10 +215,16 @@ const setKeepInput = {
 };
 const locationNote =
   'The Location is approximate: it is the state capital for the postcode range, and Brisbane for postcodes 4000 to 4179.';
-const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Returns up to 10 suggestions plus the bed's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
+const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points). Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match). When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
 const suggestPlantsInput = {
   design_id: z.unknown().describe('ID of the design.'),
-  bed_id: z.unknown().describe('ID of the bed to suggest plants for.'),
+  bed_id: z.unknown().optional().describe('ID of the bed to suggest plants for. Give exactly one of bed_id or polygon.'),
+  polygon: z
+    .unknown()
+    .optional()
+    .describe('Alternative to bed_id: a footprint of at least 3 [x, y] points in metres (plan coordinates). Give exactly one of bed_id or polygon.'),
+  style_id: z.unknown().optional().describe('Optional Style id from list_styles; plants carrying its preferred tags rank higher.'),
+  limit: z.unknown().optional().describe('Optional maximum number of suggestions, 1 to 50. Default 10.'),
   pet_safe: z.unknown().optional().describe('Optional boolean: only plants with pet status non_toxic (toxic and not_listed are excluded).'),
   edible: z.unknown().optional().describe('Optional boolean: only edible plants.'),
   native: z.unknown().optional().describe('Optional boolean: only native plants.'),
@@ -227,6 +249,12 @@ const placePlantInput = {
 };
 const checkDesignDescription = `Check a design and report, for every bed, the summer and winter sun hours, plus structured warnings (scorch, sulk, crowding, pet_toxic, possum, and pet_unlisted, which appears only when the design has pets) for placed plants. Sun hours include shade from structures and the transmission of enclosures. ${locationNote} Does not change the design.`;
 const checkDesignInput = { design_id: z.unknown().describe('ID of the design to check.') };
+const getSunMapDescription = `Map the sun across the whole lot for one season (winter or summer). Returns a grid of cells (x and y are the cell centre in metres, hours is sun hours that day) over the lot, leaving out house, garage, shed, pool and other solid footprints, plus min, mean, max, sunniest cell and shadiest cell for each named area. Optional cell is the cell size in metres, from 0.5 to 2 (default 1). Sun hours include shade from structures and trees. ${locationNote} Does not change the design.`;
+const getSunMapInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  season: z.unknown().describe('"winter" or "summer".'),
+  cell: z.unknown().optional().describe('Cell size in metres, 0.5 to 2. Default 1.'),
+};
 const removeItemInput = { design_id: z.unknown(), item_id: z.unknown() };
 const clearPlantsDescription =
   'Remove every plant placement from a design in one step, except placements marked keep. Beds and structures are kept. Returns the complete updated design; a design with no placements is returned unchanged.';
@@ -245,8 +273,33 @@ function loadFailure(result: Exclude<LoadResult, { status: 'ok' }>): CallToolRes
     : errorResult(CORRUPT_MESSAGE);
 }
 
-export function createServer(store: DesignStore, catalogue: PlantCatalogue): McpServer {
+const setBriefDescription =
+  'Save the yard Brief on a design: maintenance (low, medium or high, required), optional styles (a list of { styleId, area? } where area is an Area name of the design), uses (list of strings), fragrance (boolean), wishes and keepNotes (text, at most 500 characters each). The brief replaces any earlier brief; hasPets is not part of it (see set_pets). Returns the complete updated design, or the code invalid_brief naming the field that is wrong.';
+const setBriefInput = {
+  design_id: z.unknown().describe('ID of the design.'),
+  brief: z.unknown().describe('The Brief object.'),
+};
+
+const listStylesDescription =
+  'List every design Style in the Style catalogue: id, name, a one-line description, where it suits, preferred structures, path material, edging, lawn share, bed style, preferred and avoided plant tags, and a colour palette. Use the ids in set_brief. Does not change any design.';
+
+export function createServer(
+  store: DesignStore,
+  catalogue: PlantCatalogue,
+  styles?: readonly Style[],
+): McpServer {
   const server = new McpServer({ name: 'hallowed-grounds', version: '0.1.0' });
+
+  // Load the Style catalogue once. A malformed Style is reported at startup and excluded.
+  let loadedStyles: readonly Style[];
+  if (styles) {
+    loadedStyles = styles;
+  } else {
+    const loaded = loadStyleCatalogue(fileURLToPath(new URL('./styles/styles.json', import.meta.url)));
+    for (const e of loaded.errors) log(e.message);
+    loadedStyles = loaded.styles;
+  }
+  const styleIds = (): readonly string[] => loadedStyles.map((s) => s.id);
 
   const notifyListChanged = (): void => {
     try {
@@ -323,6 +376,56 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
   );
 
   server.registerTool(
+    'create_draft',
+    {
+      description:
+        'Copy a design into a new Draft with the given name (beds, structures, plants, trees, areas, windows, pets, brief and keep flags). The Draft has its own id and draftOf set to the original id. Only the new Draft is saved; the original is never changed. Returns the complete new Draft.',
+      inputSchema: {
+        design_id: z.unknown().describe('ID of the design to copy.'),
+        name: z.unknown().describe('Name of the Draft, 1 to 100 characters.'),
+      },
+      outputSchema: createDraftOutput,
+    },
+    guard(async (args: unknown) => {
+      const v = validateCreateDraft(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const loaded = await store.load(v.value.designId);
+      if (loaded.status !== 'ok') return loadFailure(loaded);
+      const { design } = createDraft(loaded.design, v.value.name, newDesignId());
+      const saved = await store.save(design);
+      if (saved.status !== 'ok') return errorResult(saved.message);
+      notifyListChanged();
+      return okResult(design);
+    }),
+  );
+
+  server.registerTool(
+    'apply_layout',
+    {
+      description:
+        'Apply a whole layout to a Draft in one step, all or nothing. Only a Draft (made with create_draft) is accepted; any other design returns the code not_a_draft. layout is an object with optional lists: structures (as add_structure, without design_id), lawns ([{ polygon }]), trees (as add_tree), beds ({ name, polygon or rect { width, depth, along, position }, surface, edging, plants [{ plantId, count }] }) and remove (item ids). Kept items cannot be removed, moved or covered. Bed plants are laid out in rows, tallest to the south. If anything is wrong, nothing is saved and one message names every failing item; if a bed\'s plants do not fit, the message gives how many of each fit. Returns the complete updated design plus check, the check_design result.',
+      inputSchema: {
+        design_id: z.unknown().describe('ID of the Draft.'),
+        layout: z.unknown().describe('The layout object.'),
+      },
+      outputSchema: applyLayoutOutput,
+    },
+    guard(async (args: unknown) => {
+      const v = validateGetDesign(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const layout = (args as { layout?: unknown }).layout;
+      const year = new Date().getFullYear();
+      const { result, saved } = await mutate(
+        v.value.designId,
+        (design) => applyLayout(design, layout as LayoutInput, catalogue, newDesignId),
+        (savedDesign) => ({ check: checkDesign(savedDesign, catalogue, year) }),
+      );
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
     'add_bed',
     {
       description:
@@ -387,6 +490,30 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
       if (saved) notifyListChanged();
       return result;
     }),
+  );
+
+  server.registerTool(
+    'set_brief',
+    { description: setBriefDescription, inputSchema: setBriefInput, outputSchema: setBriefOutput },
+    guard(async (args: unknown) => {
+      const v = validateSetBrief(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const { designId, brief } = v.value;
+      const { result, saved } = await mutate(designId, (design) => setBrief(design, brief, styleIds()));
+      if (saved) notifyListChanged();
+      return result;
+    }),
+  );
+
+  server.registerTool(
+    'list_styles',
+    {
+      description: listStylesDescription,
+      inputSchema: {},
+      outputSchema: listStylesOutput,
+      annotations: { readOnlyHint: true },
+    },
+    guard(async () => okResult({ styles: loadedStyles })),
   );
 
   server.registerTool(
@@ -563,23 +690,50 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
     guard(async (args: unknown) => {
       const v = validateSuggestPlants(args);
       if (!v.ok) return errorResult(v.error.message);
-      const { designId, bedId, ...filters } = v.value;
+      const { designId, bedId, polygon, styleId, limit, ...filters } = v.value;
       const loaded = await store.load(designId);
       if (loaded.status !== 'ok') return loadFailure(loaded);
       const design = loaded.design;
-      const bed = design.beds.find((b) => b.id === bedId);
-      if (!bed) {
-        const ids = design.beds.map((b) => b.id).join(', ') || 'none';
-        return errorResult(`Invalid bed_id: no bed with this id exists in the design. Bed ids: ${ids}`);
+      let style: Style | undefined;
+      if (styleId !== undefined) {
+        style = loadedStyles.find((s) => s.id === styleId);
+        if (!style) {
+          return errorResult(`Invalid style_id: no such style. Valid style ids: ${styleIds().join(', ') || 'none'}`);
+        }
       }
+      let bed: Bed | undefined;
+      if (bedId !== undefined) {
+        bed = design.beds.find((b) => b.id === bedId);
+        if (!bed) {
+          const ids = design.beds.map((b) => b.id).join(', ') || 'none';
+          return errorResult(`Invalid bed_id: no bed with this id exists in the design. Bed ids: ${ids}`);
+        }
+      }
+      const footprint = bed ? bed.polygon : (polygon as Point[]);
       const [summerDate, , winterDate] = defaultAnalysisDates(new Date().getFullYear());
-      const summerHours = bedSunHours(bed.polygon, bed.enclosureId, design, summerDate!);
-      const winterHours = bedSunHours(bed.polygon, bed.enclosureId, design, winterDate!);
-      const suggestions = suggestPlants(bed, summerHours, winterHours, catalogue, filters);
+      const summerHours = bedSunHours(footprint, bed?.enclosureId, design, summerDate!);
+      const winterHours = bedSunHours(footprint, bed?.enclosureId, design, winterDate!);
+      const location = locationForPostcode(design.postcode);
+      // A bed-only call with no style, limit or Brief behaves exactly as before this feature.
+      if (bed && styleId === undefined && limit === undefined && design.brief === undefined) {
+        return okResult({
+          suggestions: suggestPlants(bed, summerHours, winterHours, catalogue, filters),
+          bed: { id: bed.id, name: bed.name, summerHours, winterHours },
+          location,
+        });
+      }
+      const suggestions = suggestPlantsForFootprint({ polygon: footprint, summerHours, winterHours }, catalogue, {
+        ...filters,
+        ...(design.brief ? { brief: design.brief } : {}),
+        ...(style ? { style } : {}),
+        hasPets: design.hasPets,
+        ...(limit !== undefined ? { limit } : {}),
+      });
       return okResult({
         suggestions,
-        bed: { id: bed.id, name: bed.name, summerHours, winterHours },
-        location: locationForPostcode(design.postcode),
+        ...(bed ? { bed: { id: bed.id, name: bed.name, summerHours, winterHours } } : {}),
+        footprint: { summerHours, winterHours },
+        location,
       });
     }),
   );
@@ -633,9 +787,26 @@ export function createServer(store: DesignStore, catalogue: PlantCatalogue): Mcp
   );
 
   server.registerTool(
+    'get_sun_map',
+    {
+      description: getSunMapDescription,
+      inputSchema: getSunMapInput,
+      outputSchema: getSunMapOutput,
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    guard(async (args: unknown) => {
+      const v = validateGetSunMap(args);
+      if (!v.ok) return errorResult(v.error.message);
+      const loaded = await store.load(v.value.designId);
+      if (loaded.status !== 'ok') return loadFailure(loaded);
+      return okResult(getSunMap(loaded.design, v.value.season, v.value.cell, new Date().getFullYear()));
+    }),
+  );
+
+  server.registerTool(
     'list_designs',
     {
-      description: 'List all saved designs as id, name and postcode. Arguments are ignored.',
+      description: 'List all saved designs as id, name and postcode (a Draft also has draftOf, the id of the design it was copied from). Arguments are ignored.',
       inputSchema: {},
       outputSchema: designListOutput,
       annotations: { readOnlyHint: true, idempotentHint: true },

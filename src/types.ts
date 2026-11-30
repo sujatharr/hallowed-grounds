@@ -110,6 +110,20 @@ export interface Window {
   facing: Facing;
 }
 
+export interface StyleChoice {
+  area?: string;
+  styleId: string;
+}
+
+export interface Brief {
+  styles?: StyleChoice[];
+  uses?: string[];
+  maintenance: 'low' | 'medium' | 'high';
+  fragrance?: boolean;
+  wishes?: string; // at most 500 characters
+  keepNotes?: string; // at most 500 characters
+}
+
 export interface Design {
   id: string;
   name: string;
@@ -123,10 +137,13 @@ export interface Design {
   trees?: Tree[];
   areas?: Area[];
   windows?: Window[];
+  brief?: Brief;
+  draftOf?: string; // id of the Design this Draft was copied from
 }
 
 export interface DesignSummary {
   id: string;
   name: string;
   postcode: string;
+  draftOf?: string; // present only for Drafts
 }

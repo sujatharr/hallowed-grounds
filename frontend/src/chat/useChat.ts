@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'reac
 import { getDesign, postChat } from '../api/client';
 import type { ApiError } from '../api/errors';
 import { isFreshResponse, type RequestTag } from '../api/requestGuard';
-import type { ChatMessage, Design } from '../api/types';
+import type { ChatMessage, Design, ToolCallRecord } from '../api/types';
 import { changedDesign } from './designChangeDetection';
 import {
   toWireMessages,
@@ -17,6 +17,10 @@ import {
 export function useChat(
   designId: string | null,
   onDesignUpdated: (d: Design) => void,
+  /** Called for each successful create_draft call in a fresh reply. */
+  onDraftCreated?: (call: ToolCallRecord) => void,
+  /** Called when the design id changes. Returns true when the change is a Draft switch that keeps the conversation. */
+  keepConversationFor?: (designId: string | null) => boolean,
 ): {
   state: ConversationState;
   pending: boolean;
@@ -35,6 +39,8 @@ export function useChat(
 
   // Reset the Conversation whenever the loaded design changes (7.4).
   useLayoutEffect(() => {
+    // A create_draft switch keeps the messages and the counter (7.28, 7.29).
+    if (keepConversationFor?.(designId)) return;
     dispatch({ type: 'reset' });
     setError(null);
     setPending(false);
@@ -70,6 +76,9 @@ export function useChat(
             toolCalls: response.toolCalls,
           });
           setPending(false);
+          for (const call of response.toolCalls) {
+            if (call.name === 'create_draft' && call.status === 'ok') onDraftCreated?.(call);
+          }
           if (response.design !== null) {
             onDesignUpdated(response.design);
           } else if (changedDesign(response.toolCalls)) {
@@ -97,7 +106,7 @@ export function useChat(
         },
       );
     },
-    [designId, pending, state.messages, onDesignUpdated],
+    [designId, pending, state.messages, onDesignUpdated, onDraftCreated],
   );
 
   return { state, pending, error, send };

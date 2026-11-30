@@ -2,7 +2,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { arrangeBed, clearPlants, getDesign, getDesigns, removeItem, setLouvres, setPets } from './api/client';
 import { ApiError } from './api/errors';
 import { isFreshResponse } from './api/requestGuard';
-import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
+import type { CheckResult, Design, DesignSummary, ToolCallRecord, Warning } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
 import { PlanView } from './plan/PlanView';
@@ -19,7 +19,9 @@ function toApiError(e: unknown): ApiError {
 }
 
 function summaryOf(d: Design): DesignSummary {
-  return { id: d.id, name: d.name, postcode: d.postcode };
+  return d.draftOf === undefined
+    ? { id: d.id, name: d.name, postcode: d.postcode }
+    : { id: d.id, name: d.name, postcode: d.postcode, draftOf: d.draftOf };
 }
 
 // Reading window.localStorage can itself throw (blocked storage), so it is read inside try/catch.
@@ -119,6 +121,42 @@ export function App() {
     setHeaderError(null);
     setCurrentDesign(design);
     setDesignSummaries((list) => [...list.filter((s) => s.id !== design.id), summaryOf(design)]);
+  }, []);
+
+  // create_draft switch: the wire tool call carries no result, so reload the list, find the Draft by
+  // (draftOf, name), load it and switch. Only the current design id changes; the conversation is kept.
+  const draftSwitchRef = useRef<string | null>(null);
+  const keepConversationFor = useCallback((id: string | null) => {
+    if (id !== null && draftSwitchRef.current === id) {
+      draftSwitchRef.current = null;
+      return true;
+    }
+    return false;
+  }, []);
+  const handleDraftCreated = useCallback((call: ToolCallRecord) => {
+    const sourceId = call.arguments.design_id;
+    const draftName = call.arguments.name;
+    if (typeof sourceId !== 'string' || typeof draftName !== 'string') return;
+    const seq = ++requestSeq.current;
+    const tagCounter = counterRef.current;
+    const isStale = () =>
+      seq !== requestSeq.current || tagCounter !== counterRef.current || designRef.current?.id !== sourceId;
+    getDesigns()
+      .then((list) => {
+        if (isStale()) return;
+        setDesignSummaries(list);
+        const match = list.find((s) => s.draftOf === sourceId && s.name === draftName);
+        if (!match) return;
+        return getDesign(match.id).then((draft) => {
+          if (isStale()) return;
+          draftSwitchRef.current = draft.id;
+          setCurrentDesign(draft);
+        });
+      })
+      .catch((e: unknown) => {
+        if (isStale()) return;
+        setHeaderError(toApiError(e));
+      });
   }, []);
 
   // Replaces the Design only; the selector selection follows currentDesign.id, which is unchanged.
@@ -258,6 +296,7 @@ export function App() {
       <aside className="app-layout__chat">
         <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated}
           onCounterChange={setCounter} open={panels.chat} onToggle={toggleChat}
+          onDraftCreated={handleDraftCreated} keepConversationFor={keepConversationFor}
         />
       </aside>
       <section className="app-layout__plants" aria-label="Plants">

@@ -10,7 +10,7 @@ import {
   type ClaudeToolDef,
 } from './types.js';
 
-export const MAX_TOKENS = 4096;
+export const MAX_TOKENS = 8192;
 export const CLAUDE_TIMEOUT_MS = 60_000;
 
 /** Minimal slice of the SDK used here, so tests can inject a fake. */

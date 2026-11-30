@@ -51,6 +51,66 @@ function errorMessage(err: unknown): string {
 }
 
 /**
+ * The designId guard: a design tool call may target the Chat_Design, a Draft of it
+ * that existed at request start, or a Draft created earlier in this request.
+ */
+export function isAllowedDesignId(
+  chatDesignId: string,
+  requestedId: unknown,
+  draftsAtRequestStart: ReadonlySet<string>,
+  draftsCreatedInRequest: ReadonlySet<string>,
+): boolean {
+  if (typeof requestedId !== 'string') return false;
+  return (
+    requestedId === chatDesignId ||
+    draftsAtRequestStart.has(requestedId) ||
+    draftsCreatedInRequest.has(requestedId)
+  );
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Reads Drafts of the Chat_Design from list_designs. Failure means no Drafts. */
+async function loadDraftIds(params: AgentLoopParams, offered: Set<string>): Promise<Set<string>> {
+  const ids = new Set<string>(params.draftIdsAtStart ?? []);
+  // Only when the caller's tool list includes list_designs; otherwise there is nothing to read.
+  if (!offered.has('list_designs')) return ids;
+  try {
+    const result = await params.mcp.callTool('list_designs', {});
+    if (result.isError === true) return ids;
+    const data = result.structuredContent ?? parseJson(resultToText(result));
+    const list = Array.isArray(data)
+      ? data
+      : data !== null && typeof data === 'object' && Array.isArray((data as { designs?: unknown }).designs)
+        ? (data as { designs: unknown[] }).designs
+        : [];
+    for (const item of list) {
+      if (item === null || typeof item !== 'object') continue;
+      const s = item as { id?: unknown; draftOf?: unknown };
+      if (typeof s.id === 'string' && s.draftOf === params.designId) ids.add(s.id);
+    }
+  } catch {
+    // Treated as no Drafts at request start.
+  }
+  return ids;
+}
+
+function createdDraftId(result: McpCallResult): string | undefined {
+  const data = result.structuredContent ?? parseJson(resultToText(result));
+  if (data !== null && typeof data === 'object') {
+    const id = (data as { id?: unknown }).id;
+    if (typeof id === 'string') return id;
+  }
+  return undefined;
+}
+
+/**
  * Hand-written agent loop. All I/O goes through the injected ports; the
  * Anthropic SDK tool runner is not used.
  */
@@ -60,6 +120,8 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   const offered = new Set(tools.map((t) => t.name));
   const messages: ClaudeMessage[] = [...params.messages];
   const toolCalls: ToolCallRecord[] = [];
+  const draftsAtStart = await loadDraftIds(params, offered);
+  const draftsCreated = new Set<string>();
 
   for (let round = 1; round <= roundLimit; round++) {
     const response = await claude.send({ system: systemPrompt, messages, tools });
@@ -111,7 +173,7 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
         args !== null &&
         typeof args === 'object' &&
         Object.prototype.hasOwnProperty.call(args, 'design_id') &&
-        args.design_id !== designId
+        !isAllowedDesignId(designId, args.design_id, draftsAtStart, draftsCreated)
       ) {
         content = `You can only change the design in this conversation (${designId}).`;
         isError = true;
@@ -120,6 +182,10 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
           const result = await mcp.callTool(use.name, args);
           isError = result.isError === true;
           content = resultToText(result);
+          if (use.name === 'create_draft' && !isError) {
+            const id = createdDraftId(result);
+            if (id !== undefined) draftsCreated.add(id);
+          }
         } catch (err) {
           logInfo('mcp_call_failed', { tool: use.name, mcp_available: mcp.available !== false });
           content = errorMessage(err);

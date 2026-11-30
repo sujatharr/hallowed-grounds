@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { DesignSummary } from '../api/types';
+import { draftLabel } from './draftLabel';
 import './DesignSelector.css';
 
 export interface DesignSelectorProps {
@@ -41,7 +42,7 @@ export function DesignSelector({ summaries, selectedId, onSelect, disabled = fal
         )}
         {summaries.map((summary) => (
           <option key={summary.id} value={summary.id}>
-            {summary.name}
+            {draftLabel(summary, summaries.find((s) => s.id === summary.draftOf))}
           </option>
         ))}
       </select>

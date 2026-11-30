@@ -19,6 +19,8 @@ export interface AgentLoopParams {
   tools: ClaudeToolDef[];
   /** Defaults to 8. */
   roundLimit?: number;
+  /** Ids of Drafts of the Chat_Design that existed at request start. Defaults to none. */
+  draftIdsAtStart?: readonly string[];
 }
 
 export interface AgentLoopResult {
@@ -28,4 +30,35 @@ export interface AgentLoopResult {
   stopReason?: string;
   /** Number of model calls made. */
   rounds: number;
+}
+
+// Wire types mirrored from the MCP server (src/types.ts DesignSummary, src/sunMap.ts).
+
+/** One entry of the design list. `draftOf` is present only for Drafts. */
+export interface DesignSummary {
+  id: string;
+  name: string;
+  postcode: string;
+  draftOf?: string;
+}
+
+export interface SunMapCell {
+  x: number;
+  y: number;
+  hours: number;
+}
+
+export interface AreaSunSummary {
+  area: string;
+  min: number;
+  mean: number;
+  max: number;
+  sunniestCell: SunMapCell;
+  shadiestCell: SunMapCell;
+}
+
+export interface SunMap {
+  cellSize: number;
+  cells: SunMapCell[];
+  areas: AreaSunSummary[];
 }

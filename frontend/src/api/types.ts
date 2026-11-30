@@ -3,6 +3,7 @@
 //   - backend/src/agent/types.ts: ToolCallRecord
 //   - src/checkDesign.ts and src/plants/types.ts: CheckResult, BedCheck (incl. open-sky fields: openSkySummerHours, openSkyWinterHours, enclosureType, transmission), Warning (incl. detail), WarningKind (incl. pet_unlisted), plants entry (incl. category: Category and form: Form from src/plants/types.ts)
 //   - src/sun/location.ts: Location
+//   - src/types.ts (DesignSummary.draftOf, Design.draftOf) and src/sunMap.ts / backend/src/agent/types.ts: SunMap, SunMapCell, AreaSunSummary
 // Do not import from those files.
 
 export type Point = [number, number]; // metres
@@ -118,12 +119,39 @@ export interface Design {
   trees?: Tree[];
   areas?: Area[];
   windows?: Window[];
+  /** Id of the Design this Draft was copied from. Present only for Drafts. */
+  draftOf?: string;
 }
 
 export interface DesignSummary {
   id: string;
   name: string;
   postcode: string;
+  /** Id of the original Design. Present only for Drafts. */
+  draftOf?: string;
+}
+
+export type Season = 'winter' | 'summer';
+
+export interface SunMapCell {
+  x: number;
+  y: number;
+  hours: number;
+}
+
+export interface AreaSunSummary {
+  area: string;
+  min: number;
+  mean: number;
+  max: number;
+  sunniestCell: SunMapCell;
+  shadiestCell: SunMapCell;
+}
+
+export interface SunMap {
+  cellSize: number;
+  cells: SunMapCell[];
+  areas: AreaSunSummary[];
 }
 
 export interface ToolCallRecord {

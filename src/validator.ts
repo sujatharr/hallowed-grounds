@@ -98,6 +98,18 @@ export function validateGetDesign(args: unknown): ValidationResult<{ designId: s
   return { ok: true, value: { designId: a.design_id as string } };
 }
 
+export function validateCreateDraft(
+  args: unknown,
+): ValidationResult<{ designId: string; name: string }> {
+  const a = asRecord(args);
+  const err = checkDesignId(a);
+  if (err) return { ok: false, error: err };
+  if (typeof a.name !== 'string' || a.name.trim().length === 0 || a.name.length > MAX_BED_NAME) {
+    return fail('name', `Invalid name: must be a non-empty string of at most ${MAX_BED_NAME} characters`);
+  }
+  return { ok: true, value: { designId: a.design_id as string, name: a.name } };
+}
+
 export function validateCreateDesign(
   args: unknown,
 ): ValidationResult<{
@@ -152,6 +164,14 @@ export function validateSetPets(
     return fail('has_pets', 'Invalid has_pets: must be a boolean');
   }
   return { ok: true, value: { designId: a.design_id as string, hasPets: a.has_pets } };
+}
+
+/** Checks only design_id; the brief itself is validated by setBrief, which needs the design. */
+export function validateSetBrief(args: unknown): ValidationResult<{ designId: string; brief: unknown }> {
+  const a = asRecord(args);
+  const idErr = checkDesignId(a);
+  if (idErr) return { ok: false, error: idErr };
+  return { ok: true, value: { designId: a.design_id as string, brief: a.brief } };
 }
 
 const ALONG_SIDES: readonly AlongSide[] = ['north', 'south', 'east', 'west'];
@@ -613,9 +633,14 @@ const SUGGEST_BOOLEAN_FILTERS = [
   ['low_water', 'lowWater'],
 ] as const;
 
+export const MAX_SUGGEST_LIMIT = 50;
+
 export function validateSuggestPlants(args: unknown): ValidationResult<{
   designId: string;
-  bedId: string;
+  bedId?: string;
+  polygon?: Point[];
+  styleId?: string;
+  limit?: number;
   petSafe?: boolean;
   edible?: boolean;
   native?: boolean;
@@ -625,17 +650,48 @@ export function validateSuggestPlants(args: unknown): ValidationResult<{
   const a = asRecord(args);
   const idErr = checkDesignId(a);
   if (idErr) return { ok: false, error: idErr };
-  const bedErr = checkNonEmptyString('bed_id', a.bed_id);
-  if (bedErr) return { ok: false, error: bedErr };
+  const hasBed = a.bed_id !== undefined;
+  const hasPolygon = a.polygon !== undefined;
+  if (hasBed === hasPolygon) {
+    return fail('bed_id', 'Invalid footprint: exactly one of bed_id or polygon is required');
+  }
   const value: {
     designId: string;
-    bedId: string;
+    bedId?: string;
+    polygon?: Point[];
+    styleId?: string;
+    limit?: number;
     petSafe?: boolean;
     edible?: boolean;
     native?: boolean;
     lowWater?: boolean;
     tags?: Tag[];
-  } = { designId: a.design_id as string, bedId: a.bed_id as string };
+  } = { designId: a.design_id as string };
+  if (hasBed) {
+    const bedErr = checkNonEmptyString('bed_id', a.bed_id);
+    if (bedErr) return { ok: false, error: bedErr };
+    value.bedId = a.bed_id as string;
+  } else {
+    const poly = checkPoints('polygon', a.polygon, 3, MAX_BED_POINTS);
+    if (!poly.ok) return poly;
+    value.polygon = poly.value;
+  }
+  if (a.style_id !== undefined) {
+    const sErr = checkNonEmptyString('style_id', a.style_id);
+    if (sErr) return { ok: false, error: sErr };
+    value.styleId = a.style_id as string;
+  }
+  if (a.limit !== undefined) {
+    if (
+      typeof a.limit !== 'number' ||
+      !Number.isInteger(a.limit) ||
+      a.limit < 1 ||
+      a.limit > MAX_SUGGEST_LIMIT
+    ) {
+      return fail('limit', `Invalid limit: must be a whole number from 1 to ${MAX_SUGGEST_LIMIT}`);
+    }
+    value.limit = a.limit;
+  }
   for (const [field, key] of SUGGEST_BOOLEAN_FILTERS) {
     const v = a[field];
     if (v === undefined) continue;
@@ -695,6 +751,25 @@ export function validateCheckDesign(args: unknown): ValidationResult<{ designId:
   const err = checkDesignId(a);
   if (err) return { ok: false, error: err };
   return { ok: true, value: { designId: a.design_id as string } };
+}
+
+export function validateGetSunMap(
+  args: unknown,
+): ValidationResult<{ designId: string; season: 'winter' | 'summer'; cell: number }> {
+  const a = asRecord(args);
+  const idErr = checkDesignId(a);
+  if (idErr) return { ok: false, error: idErr };
+  if (a.season !== 'winter' && a.season !== 'summer') {
+    return fail('season', 'Invalid season: must be "winter" or "summer"');
+  }
+  let cell = 1;
+  if (a.cell !== undefined) {
+    if (typeof a.cell !== 'number' || !Number.isFinite(a.cell) || a.cell < 0.5 || a.cell > 2) {
+      return fail('cell', 'Invalid cell: must be a number from 0.5 to 2 (metres)');
+    }
+    cell = a.cell;
+  }
+  return { ok: true, value: { designId: a.design_id as string, season: a.season, cell } };
 }
 
 export function validateClearPlants(args: unknown): ValidationResult<{ designId: string }> {

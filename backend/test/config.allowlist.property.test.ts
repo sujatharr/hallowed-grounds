@@ -59,6 +59,11 @@ describe('Property 21: Allowlist parsing', () => {
       'add_window',
       'set_louvres',
       'set_keep',
+      'set_brief',
+      'get_sun_map',
+      'list_styles',
+      'create_draft',
+      'apply_layout',
     ];
     expect(parseToolAllowlist(undefined)).toEqual(defaults);
     expect(parseToolAllowlist('')).toEqual(defaults);

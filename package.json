@@ -9,7 +9,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node -e \"require('fs').copyFileSync('src/plants/catalogue.json','dist/plants/catalogue.json')\"",
+    "build": "tsc -p tsconfig.json && node -e \"require('fs').copyFileSync('src/plants/catalogue.json','dist/plants/catalogue.json');require('fs').mkdirSync('dist/styles',{recursive:true});require('fs').copyFileSync('src/styles/styles.json','dist/styles/styles.json')\"",
     "start": "node dist/index.js",
     "typecheck:test": "tsc --noEmit -p tsconfig.test.json",
     "test": "npm run build && npm run typecheck:test && vitest --run",

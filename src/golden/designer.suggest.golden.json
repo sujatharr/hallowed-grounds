@@ -1,0 +1,1980 @@
+{
+  "Open bed": {
+    "suggestions": [
+      {
+        "id": "basil",
+        "commonName": "Sweet basil",
+        "botanicalName": "Ocimum basilicum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.4,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "bottlebrush",
+        "commonName": "Dwarf bottlebrush",
+        "botanicalName": "Callistemon viminalis",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 2,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "cherry_tomato",
+        "commonName": "Cherry tomato",
+        "botanicalName": "Solanum lycopersicum",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.6,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "chilli",
+        "commonName": "Chilli",
+        "botanicalName": "Capsicum annuum",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.6,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "chives",
+        "commonName": "Chives",
+        "botanicalName": "Allium schoenoprasum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.3,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "dwarf_banana",
+        "commonName": "Dwarf banana",
+        "botanicalName": "Musa acuminata",
+        "category": "fruit",
+        "sun": "full",
+        "matureSpread": 2.5,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: banana (Musa acuminata) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "eggplant",
+        "commonName": "Eggplant",
+        "botanicalName": "Solanum melongena",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.7,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "frangipani",
+        "commonName": "Frangipani",
+        "botanicalName": "Plumeria rubra",
+        "category": "flowering",
+        "sun": "full",
+        "matureSpread": 3,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. The milky sap can irritate skin and mouth.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "grevillea",
+        "commonName": "Grevillea Robyn Gordon",
+        "botanicalName": "Grevillea banksii x bipinnatifida",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 2.5,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "hibiscus",
+        "commonName": "Hibiscus",
+        "botanicalName": "Hibiscus rosa-sinensis",
+        "category": "flowering",
+        "sun": "full",
+        "matureSpread": 1.8,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      }
+    ],
+    "limits": {
+      "1": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "3": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "5": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chilli",
+          "commonName": "Chilli",
+          "botanicalName": "Capsicum annuum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chives",
+          "commonName": "Chives",
+          "botanicalName": "Allium schoenoprasum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.3,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "10": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chilli",
+          "commonName": "Chilli",
+          "botanicalName": "Capsicum annuum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chives",
+          "commonName": "Chives",
+          "botanicalName": "Allium schoenoprasum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.3,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "dwarf_banana",
+          "commonName": "Dwarf banana",
+          "botanicalName": "Musa acuminata",
+          "category": "fruit",
+          "sun": "full",
+          "matureSpread": 2.5,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: banana (Musa acuminata) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "eggplant",
+          "commonName": "Eggplant",
+          "botanicalName": "Solanum melongena",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.7,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "frangipani",
+          "commonName": "Frangipani",
+          "botanicalName": "Plumeria rubra",
+          "category": "flowering",
+          "sun": "full",
+          "matureSpread": 3,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. The milky sap can irritate skin and mouth.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "grevillea",
+          "commonName": "Grevillea Robyn Gordon",
+          "botanicalName": "Grevillea banksii x bipinnatifida",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2.5,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "hibiscus",
+          "commonName": "Hibiscus",
+          "botanicalName": "Hibiscus rosa-sinensis",
+          "category": "flowering",
+          "sun": "full",
+          "matureSpread": 1.8,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ]
+    }
+  },
+  "House shade bed": {
+    "suggestions": [
+      {
+        "id": "basil",
+        "commonName": "Sweet basil",
+        "botanicalName": "Ocimum basilicum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.4,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "bottlebrush",
+        "commonName": "Dwarf bottlebrush",
+        "botanicalName": "Callistemon viminalis",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 2,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "cherry_tomato",
+        "commonName": "Cherry tomato",
+        "botanicalName": "Solanum lycopersicum",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.6,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "chilli",
+        "commonName": "Chilli",
+        "botanicalName": "Capsicum annuum",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.6,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "chives",
+        "commonName": "Chives",
+        "botanicalName": "Allium schoenoprasum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.3,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "eggplant",
+        "commonName": "Eggplant",
+        "botanicalName": "Solanum melongena",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.7,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "hibiscus",
+        "commonName": "Hibiscus",
+        "botanicalName": "Hibiscus rosa-sinensis",
+        "category": "flowering",
+        "sun": "full",
+        "matureSpread": 1.8,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "kangaroo_paw",
+        "commonName": "Kangaroo paw",
+        "botanicalName": "Anigozanthos flavidus",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 0.8,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "lavender",
+        "commonName": "Fringed lavender",
+        "botanicalName": "Lavandula dentata",
+        "category": "flowering",
+        "sun": "full",
+        "matureSpread": 1,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: lavender is toxic to dogs and cats (nausea, vomiting). The ASPCA entry is English lavender; treat fringed lavender the same.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "lemongrass",
+        "commonName": "Lemongrass",
+        "botanicalName": "Cymbopogon citratus",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 1,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: toxic to dogs and cats. Causes stomach upset.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      }
+    ],
+    "limits": {
+      "1": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "3": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "5": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chilli",
+          "commonName": "Chilli",
+          "botanicalName": "Capsicum annuum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chives",
+          "commonName": "Chives",
+          "botanicalName": "Allium schoenoprasum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.3,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "10": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chilli",
+          "commonName": "Chilli",
+          "botanicalName": "Capsicum annuum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chives",
+          "commonName": "Chives",
+          "botanicalName": "Allium schoenoprasum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.3,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "eggplant",
+          "commonName": "Eggplant",
+          "botanicalName": "Solanum melongena",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.7,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "hibiscus",
+          "commonName": "Hibiscus",
+          "botanicalName": "Hibiscus rosa-sinensis",
+          "category": "flowering",
+          "sun": "full",
+          "matureSpread": 1.8,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "kangaroo_paw",
+          "commonName": "Kangaroo paw",
+          "botanicalName": "Anigozanthos flavidus",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 0.8,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "lavender",
+          "commonName": "Fringed lavender",
+          "botanicalName": "Lavandula dentata",
+          "category": "flowering",
+          "sun": "full",
+          "matureSpread": 1,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: lavender is toxic to dogs and cats (nausea, vomiting). The ASPCA entry is English lavender; treat fringed lavender the same.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "lemongrass",
+          "commonName": "Lemongrass",
+          "botanicalName": "Cymbopogon citratus",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 1,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Causes stomach upset.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ]
+    }
+  },
+  "Small bed": {
+    "suggestions": [
+      {
+        "id": "basil",
+        "commonName": "Sweet basil",
+        "botanicalName": "Ocimum basilicum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.4,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "bottlebrush",
+        "commonName": "Dwarf bottlebrush",
+        "botanicalName": "Callistemon viminalis",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 2,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "cherry_tomato",
+        "commonName": "Cherry tomato",
+        "botanicalName": "Solanum lycopersicum",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.6,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "chilli",
+        "commonName": "Chilli",
+        "botanicalName": "Capsicum annuum",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.6,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "chives",
+        "commonName": "Chives",
+        "botanicalName": "Allium schoenoprasum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.3,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "eggplant",
+        "commonName": "Eggplant",
+        "botanicalName": "Solanum melongena",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 0.7,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "hibiscus",
+        "commonName": "Hibiscus",
+        "botanicalName": "Hibiscus rosa-sinensis",
+        "category": "flowering",
+        "sun": "full",
+        "matureSpread": 1.8,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "kangaroo_paw",
+        "commonName": "Kangaroo paw",
+        "botanicalName": "Anigozanthos flavidus",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 0.8,
+        "toxicToPets": {
+          "status": "not_listed",
+          "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "lavender",
+        "commonName": "Fringed lavender",
+        "botanicalName": "Lavandula dentata",
+        "category": "flowering",
+        "sun": "full",
+        "matureSpread": 1,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: lavender is toxic to dogs and cats (nausea, vomiting). The ASPCA entry is English lavender; treat fringed lavender the same.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "lemongrass",
+        "commonName": "Lemongrass",
+        "botanicalName": "Cymbopogon citratus",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 1,
+        "toxicToPets": {
+          "status": "toxic",
+          "note": "ASPCA: toxic to dogs and cats. Causes stomach upset.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      }
+    ],
+    "limits": {
+      "1": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "3": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "5": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chilli",
+          "commonName": "Chilli",
+          "botanicalName": "Capsicum annuum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chives",
+          "commonName": "Chives",
+          "botanicalName": "Allium schoenoprasum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.3,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ],
+      "10": [
+        {
+          "id": "basil",
+          "commonName": "Sweet basil",
+          "botanicalName": "Ocimum basilicum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.4,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "bottlebrush",
+          "commonName": "Dwarf bottlebrush",
+          "botanicalName": "Callistemon viminalis",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 2,
+          "toxicToPets": {
+            "status": "non_toxic",
+            "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "cherry_tomato",
+          "commonName": "Cherry tomato",
+          "botanicalName": "Solanum lycopersicum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: leaves and stems are toxic to dogs and cats (solanine). Ripe fruit is non-toxic.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chilli",
+          "commonName": "Chilli",
+          "botanicalName": "Capsicum annuum",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.6,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. ASPCA's 'ornamental pepper' is a different, toxic plant (Solanum pseudocapsicum). Chilli fruit irritates the mouth and stomach.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "chives",
+          "commonName": "Chives",
+          "botanicalName": "Allium schoenoprasum",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 0.3,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Can cause vomiting and anaemia (red blood cell damage).",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "eggplant",
+          "commonName": "Eggplant",
+          "botanicalName": "Solanum melongena",
+          "category": "vegetable",
+          "sun": "full",
+          "matureSpread": 0.7,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. It is a nightshade like tomato, so keep pets off the leaves to be safe.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "hibiscus",
+          "commonName": "Hibiscus",
+          "botanicalName": "Hibiscus rosa-sinensis",
+          "category": "flowering",
+          "sun": "full",
+          "matureSpread": 1.8,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "ASPCA lists Hibiscus syriacus (Rose of Sharon) as non-toxic, but has no entry for Hibiscus rosa-sinensis. Check with your vet.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": true,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "kangaroo_paw",
+          "commonName": "Kangaroo paw",
+          "botanicalName": "Anigozanthos flavidus",
+          "category": "native",
+          "sun": "full",
+          "matureSpread": 0.8,
+          "toxicToPets": {
+            "status": "not_listed",
+            "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "lavender",
+          "commonName": "Fringed lavender",
+          "botanicalName": "Lavandula dentata",
+          "category": "flowering",
+          "sun": "full",
+          "matureSpread": 1,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: lavender is toxic to dogs and cats (nausea, vomiting). The ASPCA entry is English lavender; treat fringed lavender the same.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        },
+        {
+          "id": "lemongrass",
+          "commonName": "Lemongrass",
+          "botanicalName": "Cymbopogon citratus",
+          "category": "herb",
+          "sun": "full",
+          "matureSpread": 1,
+          "toxicToPets": {
+            "status": "toxic",
+            "note": "ASPCA: toxic to dogs and cats. Causes stomach upset.",
+            "checkedAgainst": "ASPCA",
+            "checkedOn": "2026-11-28"
+          },
+          "possumFavourite": false,
+          "verified": true,
+          "score": 100,
+          "fit": {
+            "sunFit": "good",
+            "sizeFit": "fits"
+          }
+        }
+      ]
+    }
+  },
+  "Open bed (pet_safe)": {
+    "suggestions": [
+      {
+        "id": "basil",
+        "commonName": "Sweet basil",
+        "botanicalName": "Ocimum basilicum",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 0.4,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "bottlebrush",
+        "commonName": "Dwarf bottlebrush",
+        "botanicalName": "Callistemon viminalis",
+        "category": "native",
+        "sun": "full",
+        "matureSpread": 2,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: bottlebrush (Callistemon) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "dwarf_banana",
+        "commonName": "Dwarf banana",
+        "botanicalName": "Musa acuminata",
+        "category": "fruit",
+        "sun": "full",
+        "matureSpread": 2.5,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: banana (Musa acuminata) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "rosemary",
+        "commonName": "Rosemary",
+        "botanicalName": "Salvia rosmarinus",
+        "category": "herb",
+        "sun": "full",
+        "matureSpread": 1,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": false,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      },
+      {
+        "id": "sweet_potato",
+        "commonName": "Sweet potato",
+        "botanicalName": "Ipomoea batatas",
+        "category": "vegetable",
+        "sun": "full",
+        "matureSpread": 1.5,
+        "toxicToPets": {
+          "status": "non_toxic",
+          "note": "ASPCA: sweet potato vine (Ipomoea batatas) is non-toxic to dogs and cats.",
+          "checkedAgainst": "ASPCA",
+          "checkedOn": "2026-11-28"
+        },
+        "possumFavourite": true,
+        "verified": true,
+        "score": 100,
+        "fit": {
+          "sunFit": "good",
+          "sizeFit": "fits"
+        }
+      }
+    ]
+  }
+}

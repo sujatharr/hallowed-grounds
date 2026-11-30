@@ -120,7 +120,7 @@ This spec depends on landscape-elements (structures, trees, areas, keep flags, e
 7. THE Style_Schema SHALL reject a `preferredTags` or `avoidTags` entry that is not in `TAGS`.
 8. THE MCP_Server SHALL provide a `suggest_plants` tool that takes `design_id`, either `bed_id` or `polygon`, and optional `style_id` and `limit`.
 9. WHEN `suggest_plants` is called, THE MCP_Server SHALL rank Plants for that footprint using the code-computed winter and summer sun hours, the Plant's sun needs, the Plant's mature size against the footprint, `possumFavourite`, `brief.maintenance`, `brief.fragrance` and the Style tags.
-10. WHILE the Design has `hasPets` true, THE MCP_Server SHALL exclude Plants whose `toxicToPets.status` is toxic from the `suggest_plants` result.
+10. WHILE the Design has `hasPets` true, THE MCP_Server SHALL exclude Plants whose `toxicToPets.status` is toxic from the `suggest_plants` result for polygon calls and for bed calls that use the new path (the Design has a Brief, or the call passes `style_id` or `limit`). Bed-only calls with none of those stay unchanged per 4.15 and are not filtered by `hasPets`; callers use the existing `pet_safe` input for that.
 11. THE MCP_Server SHALL return each suggested Plant with a list of short machine reasons, such as `sun_fit`, `fragrant`, `low_maintenance` and `style_match`.
 12. THE MCP_Server SHALL leave out of the `suggest_plants` result every Plant that would get a scorch or sulk warning at that footprint.
 13. IF neither `bed_id` nor `polygon`, or both, are given to `suggest_plants`, THEN THE MCP_Server SHALL reject the call and say that exactly one is required.
@@ -206,8 +206,8 @@ This spec depends on landscape-elements (structures, trees, areas, keep flags, e
 1. THE project SHALL include a fixture Design named "My yard" with `northAngle` 90 and a lot of 20 m by 32 m, where the bottom of the page is east and the street, the right of the page is north, the top is west and the left is south.
 2. THE My_Yard fixture SHALL contain a house at x 6.9 to 17 and y 5.3 to 22.9, and a garage at x 0 to 6.9 and y 2.3 to 10.6.
 3. THE My_Yard fixture SHALL contain a new room of house type at x 6.9 to 11.5 and y 22.9 to 24.3, with windows facing west towards the pool and south towards the garden.
-4. THE My_Yard fixture SHALL contain a pool at x 7.3 to 16.8 and y 24.4 to 28.8 with a pool fence.
-5. THE My_Yard fixture SHALL contain 6 kept palms in a row along y = 30.5 in the strip behind the pool (y 28.8 to 32), each about 3 m tall with a spread of about 2 m.
+4. THE My_Yard fixture SHALL contain a pool at x 7.3 to 16.8 and y 25.4 to 29.4 with a pool fence at y 25.3 to 29.5 (x 7 to 17), 1.0 m from the new room's edge at y 24.3.
+5. THE My_Yard fixture SHALL contain 6 kept palms in a row along y = 31.5 in the strip behind the pool (y 29.5 to 32; canopies may overhang the lot edge), each about 3 m tall with a spread of about 2 m.
 6. THE My_Yard fixture SHALL contain kept gardenias in the front yard (y 0 to 5.3).
 7. THE My_Yard fixture SHALL contain the Areas `front_yard`, `side_south` (x 0 to 6.5, y 10.6 to 32), `backyard_west` (y 28.8 to 32) and `side_north` (x 17.4 to 20), with pets off.
 8. THE project SHALL include a server test that applies a hand-written concept Layout to a Draft of My_Yard and checks that the Layout_Check has no scorch, sulk or climbable_zone warnings.

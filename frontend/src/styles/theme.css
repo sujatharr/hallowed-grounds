@@ -216,6 +216,11 @@
   /* Winter Shadow_Layer and Season_Toggle */
   --color-winter-shadow: #05070c;
   --winter-shadow-opacity: 0.55;
+
+  /* Sun map overlay: colour scale from few sun hours (low) to many (high) */
+  --color-sun-low: #2a3f6b;
+  --color-sun-high: #e8c35a;
+  --sun-map-opacity: 0.55;
   --color-season-toggle-bg: #1b2130;
   --color-season-toggle-text: #e6e9ef;
   --color-season-toggle-active-bg: #5f9e5a;

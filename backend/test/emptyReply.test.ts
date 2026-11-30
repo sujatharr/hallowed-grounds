@@ -109,7 +109,7 @@ describe('Bug 1: backend returns blank or unhelpful replies', () => {
 });
 
 describe('Bug 1: AnthropicClaudeClient token cap and stop reason', () => {
-  it('sends max_tokens 4096 and forwards stop_reason as stopReason', async () => {
+  it('sends max_tokens 8192 and forwards stop_reason as stopReason', async () => {
     const create = vi.fn(
       async (_body: Record<string, unknown>, _options?: { timeout?: number }) =>
         ({ content: [], stop_reason: 'max_tokens' }) as { content: unknown[] },
@@ -119,7 +119,7 @@ describe('Bug 1: AnthropicClaudeClient token cap and stop reason', () => {
     const res = (await client.send({ system: 's', messages: [], tools: [] })) as ClaudeResponse & {
       stopReason?: string;
     };
-    expect(create.mock.calls[0]![0]).toMatchObject({ max_tokens: 4096 });
+    expect(create.mock.calls[0]![0]).toMatchObject({ max_tokens: 8192 });
     expect(res.stopReason).toBe('max_tokens');
   });
 });

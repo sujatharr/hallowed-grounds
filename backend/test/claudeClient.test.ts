@@ -44,17 +44,17 @@ describe('AnthropicClaudeClient', () => {
     ]);
   });
 
-  it('sends max_tokens 4096, model, system, messages, tools and the 60 s timeout', async () => {
+  it('sends max_tokens 8192, model, system, messages, tools and the 60 s timeout', async () => {
     const { sdk, create } = fakeSdk(async () => ({ content: [] }));
     const client = new AnthropicClaudeClient({ apiKey: API_KEY, model: 'test-model', sdk });
     await client.send(params);
     await client.send(params);
-    expect(MAX_TOKENS).toBe(4096);
+    expect(MAX_TOKENS).toBe(8192);
     expect(CLAUDE_TIMEOUT_MS).toBe(60_000);
     for (const [body, options] of create.mock.calls) {
       expect(body).toMatchObject({
         model: 'test-model',
-        max_tokens: 4096,
+        max_tokens: 8192,
         system: 'sys',
         messages: params.messages,
         tools: params.tools,

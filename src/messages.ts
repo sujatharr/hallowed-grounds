@@ -210,6 +210,28 @@ export function itemKeptMessage(name: string): string {
   return withName('"', name, '" is marked keep and was not removed; use set_keep with keep false first.');
 }
 
+/**
+ * A bed whose plants do not all fit in rows. Names the bed, states for each requested plant how
+ * many fit, and suggests removing plants or enlarging the bed. A plant missing from `fits` counts as 0.
+ */
+export function fitShortfallMessage(
+  bedName: string,
+  requested: Record<string, number>,
+  fits: Record<string, number>,
+): string {
+  const prefix = 'The plants in "';
+  const mid = '" do not all fit. Fit: ';
+  const suffix = '. Remove some plants or enlarge the bed.';
+  const parts = Object.keys(requested)
+    .sort()
+    .map((id) => `${id} ${Math.min(fits[id] ?? 0, requested[id])} of ${requested[id]}`);
+  const list = parts.join(', ') || 'none';
+  // Keep the counts readable: the name gets at most 60 characters, the counts the rest.
+  const name = truncate(bedName, 60);
+  const room = MAX_MESSAGE_LENGTH - prefix.length - name.length - mid.length - suffix.length;
+  return prefix + name + mid + truncate(list, room) + suffix;
+}
+
 export function bedHoldsKeptPlantMessage(bedName: string, placementId: string): string {
   return withName(
     'Bed "',

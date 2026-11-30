@@ -45,6 +45,32 @@ function extractDesign(result: McpCallResult): PromptDesign {
   return payload as unknown as PromptDesign;
 }
 
+/** Ids of Drafts of the chat design, read once per request. A failed call means no Drafts. */
+async function fetchDraftIds(mcp: McpClientPort, designId: string, timeoutMs: number): Promise<string[]> {
+  try {
+    const result = await withTimeout(mcp.callTool('list_designs', {}), timeoutMs);
+    if (result.isError === true) return [];
+    let data: unknown = result.structuredContent;
+    if (data === undefined || data === null) {
+      const block = result.content.find((c) => c.type === 'text' && typeof c.text === 'string');
+      if (!block || typeof block.text !== 'string') return [];
+      data = JSON.parse(block.text) as unknown;
+    }
+    const list = Array.isArray(data)
+      ? data
+      : isPlainObject(data) && Array.isArray(data.designs)
+        ? (data.designs as unknown[])
+        : [];
+    const ids: string[] = [];
+    for (const item of list) {
+      if (isPlainObject(item) && typeof item.id === 'string' && item.draftOf === designId) ids.push(item.id);
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
 async function fetchDesign(
   mcp: McpClientPort,
   designId: string,
@@ -89,6 +115,8 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
     return c.json(toErrorBody('The design lookup failed'), 502);
   }
 
+  const draftIdsAtStart = await fetchDraftIds(mcp, designId, timeoutMs);
+
   let loopResult;
   try {
     loopResult = await runAgentLoop({
@@ -98,6 +126,7 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
       claude,
       mcp,
       tools,
+      draftIdsAtStart,
     });
   } catch (e) {
     // Only ClaudeClientError messages are guaranteed key-free; other errors may echo request details.
