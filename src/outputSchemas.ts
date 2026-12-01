@@ -137,31 +137,61 @@ export const designListOutput = {
 };
 /** place_plant returns the complete design plus the warnings for the new placement. */
 export const placePlantOutput = { ...DesignSchema.shape, warnings: z.array(WarningSchema) };
+const SuggestBedSchema = z.object({ id: z.string(), name: z.string(), summerHours: z.number(), winterHours: z.number() });
+const SuggestFootprintSchema = z.object({ summerHours: z.number(), winterHours: z.number() });
+/**
+ * The single form gives `suggestions`, `bed?`, `footprint?` and `location`; the batch form gives
+ * `results`, one single-form answer per label.
+ */
 export const suggestPlantsOutput = {
-  suggestions: z.array(PlantSuggestionSchema),
-  bed: z.object({ id: z.string(), name: z.string(), summerHours: z.number(), winterHours: z.number() }).optional(),
-  footprint: z.object({ summerHours: z.number(), winterHours: z.number() }).optional(),
-  location: LocationSchema,
+  suggestions: z.array(PlantSuggestionSchema).optional(),
+  bed: SuggestBedSchema.optional(),
+  footprint: SuggestFootprintSchema.optional(),
+  location: LocationSchema.optional(),
+  results: z
+    .array(
+      z.object({
+        label: z.string(),
+        suggestions: z.array(PlantSuggestionSchema),
+        bed: SuggestBedSchema.optional(),
+        footprint: SuggestFootprintSchema.optional(),
+        location: LocationSchema,
+      }),
+    )
+    .optional(),
 };
 export const checkDesignOutput = CheckResultSchema.shape;
 /** apply_layout returns the complete stored design plus the check_design result under `check`. */
 export const applyLayoutOutput = { ...DesignSchema.shape, check: CheckResultSchema };
 
-/** find_spot returns up to `limit` candidate rectangles and, when there is something to say, a reason. */
+const FindSpotCandidateSchema = z.object({
+  x: z.number(),
+  y: z.number(),
+  width: z.number(),
+  depth: z.number(),
+  rotation: z.union([z.literal(0), z.literal(90)]),
+  meanWinterHours: z.number(),
+  meanSummerHours: z.number(),
+  distanceToNear: z.number().nullable(),
+});
+
+/**
+ * find_spot returns up to `limit` candidate rectangles and, when there is something to say, a reason.
+ * The single form gives `candidates` (and `reason`); the batch form gives `results`, one entry per label.
+ */
 export const findSpotOutput = {
-  candidates: z.array(
-    z.object({
-      x: z.number(),
-      y: z.number(),
-      width: z.number(),
-      depth: z.number(),
-      rotation: z.union([z.literal(0), z.literal(90)]),
-      meanWinterHours: z.number(),
-      meanSummerHours: z.number(),
-      distanceToNear: z.number().nullable(),
-    }),
-  ),
+  candidates: z.array(FindSpotCandidateSchema).optional(),
   reason: z.string().optional(),
+  results: z
+    .array(
+      z.object({
+        label: z.string(),
+        candidates: z.array(FindSpotCandidateSchema),
+        reason: z.string().optional(),
+        kept_clear_of: z.array(z.string()),
+      }),
+    )
+    .optional(),
 };
 
 const SunMapCellSchema = z.object({ x: z.number(), y: z.number(), hours: z.number() });

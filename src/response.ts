@@ -11,10 +11,19 @@ export function okResult(
   };
 }
 
-export function errorResult(message: string, code?: string): CallToolResult {
+/**
+ * An error result. `extra.failures` adds the complete, uncut list of failures: as a second text block
+ * (the backend sends all text blocks to the model) and as structuredContent. The first block stays
+ * the short message. Without `extra` the result is exactly what it always was.
+ */
+export function errorResult(message: string, code?: string, extra?: { failures: readonly object[] }): CallToolResult {
   return {
     isError: true,
-    content: [{ type: 'text', text: message }],
+    content: [
+      { type: 'text', text: message },
+      ...(extra === undefined ? [] : [{ type: 'text' as const, text: JSON.stringify({ failures: extra.failures }) }]),
+    ],
+    ...(extra === undefined ? {} : { structuredContent: { failures: extra.failures } as unknown as Record<string, unknown> }),
     ...(code === undefined ? {} : { _meta: { code } }),
   };
 }

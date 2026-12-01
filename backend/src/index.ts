@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
 import { AnthropicClaudeClient } from './claude/client.js';
-import { DEFAULT_TOOL_ALLOWLIST, loadConfig, loadEnvFile } from './config.js';
+import { DEFAULT_TOOL_ALLOWLIST, loadConfig, loadEnvFile, loadMaxAgentRounds } from './config.js';
 import { log } from './log.js';
 import { GroundskeeperMcpClient } from './mcp/client.js';
 import { mcpToolsToClaudeTools } from './mcp/toolConversion.js';
@@ -128,7 +128,11 @@ async function main(): Promise<void> {
       `seeded designs ${seeded.size}`,
   );
 
-  const app = buildApp({ mcp, claude, tools, production: config.production, protection });
+  // MAX_AGENT_ROUNDS comes from the same merged map as the protection settings (env file, then process.env).
+  const maxAgentRounds = loadMaxAgentRounds(process.env, envFile);
+  log(`Agent round limit: ${maxAgentRounds} per chat request`);
+
+  const app = buildApp({ mcp, claude, tools, production: config.production, protection, maxAgentRounds });
 
   const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
     log(`Groundskeeper backend listening on port ${info.port}`);

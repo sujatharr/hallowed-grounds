@@ -42,11 +42,25 @@ export type FindSpotResult =
   | { ok: true; candidates: Candidate[]; reason?: string }
   | { ok: false; kind: 'invalid_input' | 'unknown_area' | 'unknown_near'; message: string };
 
-interface Rect {
+export interface Rect {
   x0: number;
   y0: number;
   x1: number;
   y1: number;
+}
+
+/** Mean sun hours of a rectangle for the two seasons, built from sun maps that are computed once. */
+export interface SunLookups {
+  winter: (r: Rect) => number;
+  summer: (r: Rect) => number;
+}
+
+/** Extra inputs a batch shares between its requests. Both are optional; absent means "as in the single form". */
+export interface FindSpotShared {
+  /** Sun lookups built once for the whole call. */
+  sun?: SunLookups;
+  /** Rectangles that a candidate must also stay clear of (the first candidates of earlier requests). */
+  blocked?: readonly Rect[];
 }
 
 const rectPolygon = (r: Rect): Point[] => [
@@ -185,6 +199,15 @@ function makeSunLookup(map: SunMap, box: Rect): (r: Rect) => number {
   };
 }
 
+/** Builds the winter and summer sun lookups for the lot. This is the only place find_spot computes sun maps. */
+export function createSunLookups(design: Design, year: number): SunLookups {
+  const lotBox = bboxOf(design.lotBoundary);
+  return {
+    winter: makeSunLookup(getSunMap(design, 'winter', FIND_SPOT_SUN_CELL, year), lotBox),
+    summer: makeSunLookup(getSunMap(design, 'summer', FIND_SPOT_SUN_CELL, year), lotBox),
+  };
+}
+
 /**
  * Finds up to `limit` places for a width x depth rectangle (either way round) that lie inside the
  * lot (and the Area), clear of solid structures, beds, kept items, trees and the pool clear zone.
@@ -195,6 +218,7 @@ export function findSpot(
   design: Design,
   input: FindSpotInput,
   year: number = new Date().getFullYear(),
+  shared: FindSpotShared = {},
 ): FindSpotResult {
   const { width, depth } = input;
   if (!isPositiveNumber(width)) return invalid('width', 'must be a number greater than 0');
@@ -271,7 +295,9 @@ export function findSpot(
       return { polygon: s.polygon, reach: { x0: b.x0 - m, y0: b.y0 - m, x1: b.x1 + m, y1: b.y1 + m } };
     });
 
+  const blocked = shared.blocked ?? [];
   const legal = (r: Rect): boolean => {
+    for (const b of blocked) if (rectsOverlap(r, b)) return false;
     if (r.x0 < lotBox.x0 - EPS || r.y0 < lotBox.y0 - EPS || r.x1 > lotBox.x1 + EPS || r.y1 > lotBox.y1 + EPS) return false;
     if (area && (r.x0 < area.x0 - EPS || r.y0 < area.y0 - EPS || r.x1 > area.x1 + EPS || r.y1 > area.y1 + EPS)) return false;
     for (const o of polygonObstacles) {
@@ -291,9 +317,10 @@ export function findSpot(
     return true;
   };
 
-  // The two sun maps are computed once per call and reused for every candidate.
-  const winterLookup = makeSunLookup(getSunMap(design, 'winter', FIND_SPOT_SUN_CELL, year), lotBox);
-  const summerLookup = makeSunLookup(getSunMap(design, 'summer', FIND_SPOT_SUN_CELL, year), lotBox);
+  // The two sun maps are computed once per call (or once per batch) and reused for every candidate.
+  const sun = shared.sun ?? createSunLookups(design, year);
+  const winterLookup = sun.winter;
+  const summerLookup = sun.summer;
 
   const distanceTo = (r: Rect): number | null => {
     if (!near) return null;
@@ -403,6 +430,103 @@ export function parseFindSpotArgs(
     input.limit = a.limit;
   }
   return { ok: true, input };
+}
+
+/** Most requests one batch call may hold. */
+export const FIND_SPOT_MAX_BATCH = 10;
+
+/** One parsed entry of a batch: its label and the same input the single form takes. */
+export interface FindSpotBatchRequest {
+  label: string;
+  input: FindSpotInput;
+}
+
+/** Input fields of the single form; none of them may appear next to `requests`. */
+const SINGLE_FORM_FIELDS = ['width', 'depth', 'area', 'near_id', 'min_winter_hours', 'min_summer_hours', 'limit'] as const;
+
+/**
+ * Reads the batch form (`requests`) of the tool arguments. Call it only when `requests` is present.
+ * The first problem wins and its message names the field with its index, for example `requests[2].width`.
+ */
+export function parseFindSpotBatchArgs(
+  args: unknown,
+): { ok: true; requests: FindSpotBatchRequest[] } | { ok: false; message: string } {
+  const a = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>;
+  for (const field of SINGLE_FORM_FIELDS) {
+    if (a[field] !== undefined) return { ok: false, message: `requests cannot be combined with ${field}; use one form.` };
+  }
+  const list = a.requests;
+  if (!Array.isArray(list) || list.length < 1 || list.length > FIND_SPOT_MAX_BATCH) {
+    return { ok: false, message: `requests must be a list of 1 to ${FIND_SPOT_MAX_BATCH} entries.` };
+  }
+  const seen = new Set<string>();
+  const requests: FindSpotBatchRequest[] = [];
+  for (let i = 0; i < list.length; i++) {
+    const entry: unknown = list[i];
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+      return { ok: false, message: `requests[${i}] must be an object.` };
+    }
+    const label = (entry as Record<string, unknown>).label;
+    if (typeof label !== 'string' || label.trim() === '') {
+      return { ok: false, message: `requests[${i}].label must be a non-empty string.` };
+    }
+    if (seen.has(label)) return { ok: false, message: `requests[${i}].label "${label}" is used more than once.` };
+    seen.add(label);
+    const parsed = parseFindSpotArgs(entry);
+    if (!parsed.ok) return { ok: false, message: `requests[${i}].${parsed.message}` };
+    requests.push({ label, input: parsed.input });
+  }
+  return { ok: true, requests };
+}
+
+/** The result for one label of a batch. */
+export interface FindSpotBatchEntry {
+  label: string;
+  candidates: Candidate[];
+  reason?: string;
+  /** Labels of earlier requests whose first candidate this request was kept clear of, in request order. */
+  keptClearOf: string[];
+}
+
+export type FindSpotBatchResult =
+  | { ok: true; results: FindSpotBatchEntry[] }
+  | { ok: false; kind: 'invalid_input' | 'unknown_area' | 'unknown_near'; message: string };
+
+/**
+ * Runs the requests in order with one pair of sun maps. Candidates for a later request never overlap
+ * the first candidate of an earlier request, so the first candidates can be used together.
+ * A request with no candidate blocks nothing. The first request that errors fails the whole call.
+ */
+export function findSpotBatch(
+  design: Design,
+  requests: readonly FindSpotBatchRequest[],
+  year: number = new Date().getFullYear(),
+): FindSpotBatchResult {
+  const lot = design.lotBoundary;
+  // With fewer than 3 lot points findSpot returns no candidates before it needs any sun map.
+  const sun = lot.length < 3 ? undefined : createSunLookups(design, year);
+  const blocked: Rect[] = [];
+  const primaries: string[] = [];
+  const results: FindSpotBatchEntry[] = [];
+  for (let i = 0; i < requests.length; i++) {
+    const { label, input } = requests[i]!;
+    const found = findSpot(design, input, year, { ...(sun ? { sun } : {}), blocked });
+    if (!found.ok) {
+      return { ok: false, kind: found.kind, message: `requests[${i}] ("${label}"): ${found.message}` };
+    }
+    results.push({
+      label,
+      candidates: found.candidates,
+      ...(found.reason !== undefined ? { reason: found.reason } : {}),
+      keptClearOf: [...primaries],
+    });
+    const first = found.candidates[0];
+    if (first !== undefined) {
+      blocked.push({ x0: first.x, y0: first.y, x1: first.x + first.width, y1: first.y + first.depth });
+      primaries.push(label);
+    }
+  }
+  return { ok: true, results };
 }
 
 function noSpotReason(width: number, depth: number, area: string | undefined): string {

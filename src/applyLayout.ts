@@ -1,11 +1,13 @@
 import { alongBedRect } from './alongBed.js';
 import { arrangeBed } from './arrangeBed.js';
 import { assertIsDraft } from './drafts.js';
+import { sharesInterior } from './geometry.js';
 import { MAX_MESSAGE_LENGTH, plantSunMismatchMessage } from './messages.js';
 import type { SunMismatch } from './messages.js';
 import { addBed, addStructure, addTree, removeItem } from './operations.js';
 import { sunVerdicts } from './plants/sunVerdict.js';
 import type { PlantCatalogue } from './plants/types.js';
+import { suggestPlantsForFootprint } from './suggestPlants.js';
 import { bedSunDetail } from './sun/sunHours.js';
 import { compassToPage } from './sun/pageDirection.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
@@ -36,14 +38,83 @@ export interface LayoutInput {
   remove?: string[];
 }
 
+export type FailureItemType = 'structure' | 'lawn' | 'tree' | 'bed' | 'plant' | 'remove' | 'layout';
+
+/**
+ * One problem of a rejected layout, written for the model: what failed, why, and what to try.
+ * `kind` is a normalised name (overlap, outside_lot, kept_item, does_not_fit, plant_sun_mismatch, ...);
+ * `code` keeps the original code when `kind` renames it.
+ */
+export interface FailureEntry {
+  item: string;
+  itemType: FailureItemType;
+  kind: string;
+  code?: string;
+  message: string;
+  suggestion?: string;
+  details?: Record<string, unknown>;
+}
+
 export type ApplyLayoutResult =
   | { ok: true; design: Design }
-  | { ok: false; kind: string; message: string };
+  /** `failures` lists EVERY failure, uncut; `message` is the short capped text. */
+  | { ok: false; kind: string; message: string; failures?: FailureEntry[] };
 
 interface Failure {
   name: string;
   kind: string;
   message: string;
+  itemType: FailureItemType;
+  suggestion?: string;
+  details?: Record<string, unknown>;
+}
+
+/** Original codes that are renamed in a FailureEntry. */
+const KIND_NAMES: Record<string, string> = {
+  structure_overlap: 'overlap',
+  bed_overlap: 'overlap',
+  bed_partial_cover: 'overlap',
+  item_kept: 'kept_item',
+};
+
+const DEFAULT_SUGGESTIONS: Record<string, string> = {
+  outside_lot: 'Move it fully inside the lot, or make it smaller.',
+  duplicate_name: 'Give it a name that is not used yet.',
+  kept_item: 'Leave the kept item out of the layout, or ask the user before clearing its keep flag.',
+  plant_not_found: 'Choose a plant id that suggest_plants returned.',
+  does_not_fit: 'Use the counts that fit, take some plants out, or make the bed bigger.',
+};
+
+function toEntry(f: Failure): FailureEntry {
+  const kind = KIND_NAMES[f.kind] ?? f.kind;
+  const suggestion = f.suggestion ?? DEFAULT_SUGGESTIONS[kind];
+  return {
+    item: f.name,
+    itemType: f.itemType,
+    kind,
+    ...(kind !== f.kind ? { code: f.kind } : {}),
+    message: f.message,
+    ...(suggestion !== undefined ? { suggestion } : {}),
+    ...(f.details !== undefined ? { details: f.details } : {}),
+  };
+}
+
+/** The name of the structure or bed that `polygon` collides with. Prefers the name the failure message gives. */
+function conflictName(work: Design, polygon: Point[], message: string): string | undefined {
+  const names = [...work.structures.filter((s) => s.type !== 'lawn').map((s) => s.name), ...work.beds.map((b) => b.name)];
+  const quoted = /"([^"]+)"/.exec(message)?.[1];
+  if (quoted !== undefined && names.includes(quoted)) return quoted;
+  for (const s of work.structures) if (s.type !== 'lawn' && sharesInterior(polygon, s.polygon)) return s.name;
+  for (const b of work.beds) if (sharesInterior(polygon, b.polygon)) return b.name;
+  return undefined;
+}
+
+function itemTypeOf(design: Design, id: string): FailureItemType {
+  if (design.structures.some((s) => s.id === id)) return 'structure';
+  if (design.beds.some((b) => b.id === id)) return 'bed';
+  if (design.trees?.some((t) => t.id === id)) return 'tree';
+  if (design.plantPlacements.some((p) => p.id === id)) return 'plant';
+  return 'remove';
 }
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -80,16 +151,23 @@ interface PlantedEntry {
  * finished design (the same bedSunDetail call as check_design) and the shared sunVerdicts rule.
  * A plant the user asked for by name (userRequested true) is not listed. One entry per plant and bed.
  */
+interface SunMismatchDetail extends SunMismatch {
+  bedId: string;
+  plantId: string;
+  summerHours: number;
+  winterHours: number;
+}
+
 function sunMismatches(
   design: Design,
   planted: PlantedEntry[],
   catalogue: PlantCatalogue,
   year: number,
-): SunMismatch[] {
+): SunMismatchDetail[] {
   if (planted.length === 0) return [];
   const [summerDate, , winterDate] = defaultAnalysisDates(year);
   const hours = new Map<string, { summer: number; winter: number }>();
-  const out: SunMismatch[] = [];
+  const out: SunMismatchDetail[] = [];
   const seen = new Set<string>();
   for (const entry of planted) {
     if (entry.userRequested) continue;
@@ -108,10 +186,81 @@ function sunMismatches(
       hours.set(bed.id, h);
     }
     for (const verdict of sunVerdicts(plant.sun, h.summer, h.winter)) {
-      out.push({ plantName: plant.commonName, bedName: entry.bedName, verdict });
+      out.push({
+        plantName: plant.commonName,
+        bedName: entry.bedName,
+        verdict,
+        bedId: bed.id,
+        plantId: entry.plantId,
+        summerHours: h.summer,
+        winterHours: h.winter,
+      });
     }
   }
   return out;
+}
+
+const SUGGESTED_PLANTS = 3;
+const oneDecimal = (n: number): number => Math.round(n * 10) / 10;
+
+/** Up to 3 catalogue plants that suit the bed's sun (the same rule that rejected the plant), best first. */
+function plantsThatFit(
+  design: Design,
+  m: SunMismatchDetail,
+  catalogue: PlantCatalogue,
+  southVector: Point,
+): string[] {
+  const bed = design.beds.find((b) => b.id === m.bedId);
+  if (!bed) return [];
+  const ranked = suggestPlantsForFootprint(
+    { polygon: bed.polygon, summerHours: m.summerHours, winterHours: m.winterHours },
+    catalogue,
+    {
+      hasPets: design.hasPets,
+      southVector,
+      limit: 50,
+      ...(design.brief ? { brief: design.brief } : {}),
+    },
+  );
+  const ids: string[] = [];
+  for (const s of ranked) {
+    if (s.id === m.plantId) continue;
+    if (sunVerdicts(s.sun, m.summerHours, m.winterHours).length > 0) continue;
+    ids.push(s.id);
+    if (ids.length === SUGGESTED_PLANTS) break;
+  }
+  return ids;
+}
+
+function sunEntry(
+  design: Design,
+  m: SunMismatchDetail,
+  catalogue: PlantCatalogue,
+  southVector: Point,
+  provisional: boolean,
+): FailureEntry {
+  const ids = plantsThatFit(design, m, catalogue, southVector);
+  const recheck = provisional ? ' Recheck after fixing the other failures.' : '';
+  const suggestion =
+    ids.length > 0
+      ? `Use plants that fit this bed: ${ids.join(', ')}.${recheck}`
+      : `No catalogue plant suits this bed's sun; move the bed or change what grows there.${recheck}`;
+  return {
+    item: m.bedName,
+    itemType: 'bed',
+    kind: 'plant_sun_mismatch',
+    message: plantSunMismatchMessage([m]),
+    suggestion,
+    details: {
+      plantId: m.plantId,
+      plantName: m.plantName,
+      verdict: m.verdict,
+      bedWinterHours: oneDecimal(m.winterHours),
+      bedSummerHours: oneDecimal(m.summerHours),
+      suggestedPlantIds: ids,
+      ...(provisional ? { provisional: true } : {}),
+    },
+  };
 }
 
 function itemName(design: Design, id: string): string {
@@ -160,8 +309,26 @@ export function applyLayout(
 
   const failures: Failure[] = [];
   let work: Design = design;
-  const fail = (name: string, kind: string, message: string): void => {
-    failures.push({ name, kind, message });
+  /** The kind of item the current step handles; the default `itemType` of a failure. */
+  let section: FailureItemType = 'layout';
+  const fail = (
+    name: string,
+    kind: string,
+    message: string,
+    itemType: FailureItemType = section,
+    extra: { suggestion?: string; details?: Record<string, unknown> } = {},
+  ): void => {
+    failures.push({ name, kind, message, itemType, ...extra });
+  };
+  /** A failure of an item whose polygon may collide with something: an overlap names what it collides with. */
+  const failOverlap = (name: string, kind: string, message: string, itemType: FailureItemType, polygon: Point[]): void => {
+    if (KIND_NAMES[kind] !== 'overlap') return fail(name, kind, message, itemType);
+    const other = conflictName(work, polygon, message);
+    if (other === undefined) return fail(name, kind, message, itemType);
+    return fail(name, kind, message, itemType, {
+      details: { conflictsWith: other },
+      suggestion: `Move "${name}" clear of "${other}" (ask find_spot for a free spot), or make it smaller.`,
+    });
   };
   const itemLabel = (key: string, i: number, item: unknown): string =>
     isObject(item) && typeof item.name === 'string' && item.name.length > 0 ? item.name : `${key}[${i}]`;
@@ -169,60 +336,61 @@ export function applyLayout(
   // 1. Removals, applied to the working copy first so new items may reuse the space.
   for (const id of lists.remove!) {
     if (typeof id !== 'string') {
-      fail('remove', 'invalid_layout', 'Each remove entry must be an item id string.');
+      fail('remove', 'invalid_layout', 'Each remove entry must be an item id string.', 'remove');
       continue;
     }
     const r = removeItem(work, id);
     if (r.ok) work = r.design;
-    else fail(itemName(work, id), r.kind, r.message);
+    else fail(itemName(work, id), r.kind, r.message, itemTypeOf(work, id));
   }
 
   // 2. Structures.
   lists.structures!.forEach((item, i) => {
     const label = itemLabel('structures', i, item);
-    if (!isObject(item)) return fail(label, 'invalid_layout', 'A structure must be an object.');
+    if (!isObject(item)) return fail(label, 'invalid_layout', 'A structure must be an object.', 'structure');
     const v = validateAddStructure({ ...item, design_id: VALIDATOR_ID });
-    if (!v.ok) return fail(label, 'invalid_layout', v.error.message);
+    if (!v.ok) return fail(label, 'invalid_layout', v.error.message, 'structure');
     const { designId: _id, ...input } = v.value;
     const r = addStructure(work, input, idFactory());
     if (r.ok) work = r.design;
-    else fail(label, r.kind, r.message);
+    else failOverlap(label, r.kind, r.message, 'structure', input.polygon);
   });
 
   // 3. Lawns (structures of type lawn).
   let lawnCount = 0;
   lists.lawns!.forEach((item, i) => {
     const label = `lawns[${i}]`;
-    if (!isObject(item)) return fail(label, 'invalid_layout', 'A lawn must be an object with a polygon.');
+    if (!isObject(item)) return fail(label, 'invalid_layout', 'A lawn must be an object with a polygon.', 'lawn');
     let name: string;
     do {
       lawnCount += 1;
       name = `Lawn ${lawnCount}`;
     } while (work.structures.some((s) => s.name === name));
     const v = validateAddStructure({ name, type: 'lawn', polygon: item.polygon, design_id: VALIDATOR_ID });
-    if (!v.ok) return fail(label, 'invalid_layout', v.error.message);
+    if (!v.ok) return fail(label, 'invalid_layout', v.error.message, 'lawn');
     const { designId: _id, ...input } = v.value;
     const r = addStructure(work, input, idFactory());
     if (r.ok) work = r.design;
-    else fail(label, r.kind, r.message);
+    else failOverlap(label, r.kind, r.message, 'lawn', input.polygon);
   });
 
   // 4. Trees.
   lists.trees!.forEach((item, i) => {
     const label = itemLabel('trees', i, item);
-    if (!isObject(item)) return fail(label, 'invalid_layout', 'A tree must be an object.');
+    if (!isObject(item)) return fail(label, 'invalid_layout', 'A tree must be an object.', 'tree');
     const v = validateAddTree({ ...item, design_id: VALIDATOR_ID });
-    if (!v.ok) return fail(label, 'invalid_layout', v.error.message);
+    if (!v.ok) return fail(label, 'invalid_layout', v.error.message, 'tree');
     const { designId: _id, ...input } = v.value;
     const r = addTree(work, input, idFactory());
     if (r.ok) work = r.design;
-    else fail(label, r.kind, r.message);
+    else fail(label, r.kind, r.message, 'tree');
   });
 
   // 5. Beds, their edging and their plants.
   const rad = (compassToPage(180, design.northAngle) * Math.PI) / 180;
   const southVector: Point = [Math.sin(rad), Math.cos(rad)];
 
+  section = 'bed';
   lists.beds!.forEach((item, i) => {
     const label = itemLabel('beds', i, item);
     if (!isObject(item)) return fail(label, 'invalid_layout', 'A bed must be an object.');
@@ -281,7 +449,7 @@ export function applyLayout(
 
     const bedId = idFactory();
     const added = addBed(work, { name: v.value.name, polygon, surface: v.value.surface }, bedId);
-    if (!added.ok) return fail(label, added.kind, added.message);
+    if (!added.ok) return failOverlap(label, added.kind, added.message, 'bed', polygon);
     const edging = item.edging as BedEdging | undefined;
     let next: Design = added.design;
     if (edging !== undefined) {
@@ -307,18 +475,34 @@ export function applyLayout(
     if (arranged.ok) {
       work = arranged.design;
       for (const w of wanted) planted.push({ bedId, bedName: v.value.name, plantId: w.plantId, userRequested: w.userRequested });
-    } else fail(label, arranged.kind, arranged.message);
+    } else {
+      const fitCounts = Object.keys(arranged.requested ?? requested).map((plantId) => ({
+        plantId,
+        requested: (arranged.requested ?? requested)[plantId] ?? 0,
+        fits: arranged.fits?.[plantId] ?? 0,
+      }));
+      fail(label, arranged.kind, arranged.message, 'bed', { details: { fitCounts } });
+    }
   });
 
-  if (failures.length > 0) {
-    return { ok: false, kind: 'invalid_layout', message: failureMessage(failures) };
-  }
-
   // 6. The sun guard. It runs after every item is applied, because a later structure can shade an
-  // earlier bed. It uses the same rule and the same bed sun hours as check_design.
+  // earlier bed. It uses the same rule and the same bed sun hours as check_design. It also runs when
+  // other items failed, so that `failures` is complete; those entries are provisional, because the
+  // items that failed are missing from the design the hours were measured on.
   const mismatches = sunMismatches(work, planted, catalogue, year);
+  const provisional = failures.length > 0;
+  const sunEntries = mismatches.map((m) => sunEntry(work, m, catalogue, southVector, provisional));
+
+  if (failures.length > 0) {
+    return {
+      ok: false,
+      kind: 'invalid_layout',
+      message: failureMessage(failures),
+      failures: [...failures.map(toEntry), ...sunEntries],
+    };
+  }
   if (mismatches.length > 0) {
-    return { ok: false, kind: 'plant_sun_mismatch', message: plantSunMismatchMessage(mismatches) };
+    return { ok: false, kind: 'plant_sun_mismatch', message: plantSunMismatchMessage(mismatches), failures: sunEntries };
   }
   return { ok: true, design: work };
 }

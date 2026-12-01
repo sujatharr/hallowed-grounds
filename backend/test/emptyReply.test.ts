@@ -81,7 +81,8 @@ describe('Bug 1: backend returns blank or unhelpful replies', () => {
     const out = (await res.json()) as { reply: string; toolCalls: unknown[] };
     expect(out.reply).toContain("I ran out of steps before finishing — here's what I did so far:");
     expect(out.reply).not.toContain('Round_Limit');
-    expect(out.toolCalls).toHaveLength(7); // rounds 1..7 execute tools; round 8 hits the limit
+    // designer-efficiency: default Round_Limit raised from 8 to 30 (demo-protection 2.12 superseded).
+    expect(out.toolCalls).toHaveLength(29); // rounds 1..29 execute tools; round 30 hits the limit
   });
 
   it('writes one INFO line per turn with stop reason, rounds and tool-call count, and no content', async () => {

@@ -31,6 +31,8 @@ export interface ChatDeps {
   protection?: ProtectionContext;
   /** Overrides the 5 s design lookup timeout (tests). */
   lookupTimeoutMs?: number;
+  /** Most agent rounds for this request. Absent: the loop falls back to process.env, then 30. */
+  maxAgentRounds?: number;
 }
 
 function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
@@ -179,6 +181,7 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
       mcp,
       tools,
       draftIdsAtStart,
+      ...(deps.maxAgentRounds !== undefined ? { roundLimit: deps.maxAgentRounds } : {}),
       ...(protection ? { seeded: protection.seeded } : {}),
     });
   } catch (e) {

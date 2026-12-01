@@ -4,7 +4,17 @@ import type { McpCallResult } from '../mcp/types.js';
 import { SEEDED_ERROR_CODE, SEEDED_MESSAGE, isChangingTool } from '../protection/seeded.js';
 import type { AgentLoopParams, AgentLoopResult, ToolCallRecord } from './types.js';
 
-export const DEFAULT_ROUND_LIMIT = 8;
+/** Most agent rounds one chat request may use when MAX_AGENT_ROUNDS is not set or not valid. */
+export const DEFAULT_ROUND_LIMIT = 30;
+
+/** A positive whole number written in plain digits ("12"); anything else gives DEFAULT_ROUND_LIMIT. */
+export function resolveRoundLimit(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_ROUND_LIMIT;
+  const text = raw.trim();
+  if (!/^[1-9][0-9]*$/.test(text)) return DEFAULT_ROUND_LIMIT;
+  const n = Number(text);
+  return Number.isSafeInteger(n) ? n : DEFAULT_ROUND_LIMIT;
+}
 
 type ToolUseBlock = Extract<ClaudeContentBlock, { type: 'tool_use' }>;
 type ToolResultBlock = Extract<ClaudeContentBlock, { type: 'tool_result' }>;
@@ -117,7 +127,7 @@ function parseCreatedDraftId(result: McpCallResult): string | undefined {
  */
 export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopResult> {
   const { designId, systemPrompt, claude, mcp, tools } = params;
-  const roundLimit = params.roundLimit ?? DEFAULT_ROUND_LIMIT;
+  const roundLimit = params.roundLimit ?? resolveRoundLimit(process.env.MAX_AGENT_ROUNDS);
   const offered = new Set(tools.map((t) => t.name));
   const messages: ClaudeMessage[] = [...params.messages];
   const toolCalls: ToolCallRecord[] = [];

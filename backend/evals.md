@@ -138,6 +138,33 @@ Pass conditions for D2 (all must hold):
    waits for the user's choice before it applies a layout.
 6. The original My yard design, reloaded, is unchanged. All changes sit in a Draft.
 
+## Designer case: My yard, whole design in one request (designer-efficiency)
+Written procedure. Run by hand against a real model. Nothing in `npm test` runs it.
+It checks that the batch tools and the higher round limit let a whole-yard design finish.
+
+Setup: as for D2 (fresh "My yard" copy; the room named "Bedroom"; lot 20 m by 32 m, north
+angle 90, pets off). The design's brief already holds a Style for each Area (set with
+`set_brief`), so the designer does not stop to offer Styles (rule 64) and the whole design
+can finish in one request. The backend runs with the default `MAX_AGENT_ROUNDS` (30).
+
+| # | Request | Expected |
+|---|---------|----------|
+| D3 | The D2 brief, sent as one chat message: design my backyard. Brief: organised edged beds, low maintenance, strongly scented herbs, fragrant flowers, dwarf fruit trees, a patio with a partial louvred roof beside the bedroom, pool and garden views from the bedroom, keep the palms, no pets. | See the pass conditions below. |
+
+Pass conditions for D3 (all must hold, in a single chat request):
+1. The reply has no round-limit message (it does not say "I ran out of steps").
+2. The response `toolCalls` list has at most 12 entries. Count them and record the number
+   (about 8 is expected: `get_sun_map` for each season, `list_styles`, one batched
+   `find_spot`, one batched `suggest_plants`, `create_draft`, `apply_layout`).
+3. `find_spot` is called once with `requests` and `suggest_plants` once with `footprints`
+   (not once per bed or structure).
+4. The louvred roof is placed over part of the patio's chosen spot and was not requested
+   through `find_spot`.
+5. If the first `apply_layout` is rejected, the second call fixes every entry in `failures`,
+   or the reply names what blocks the layout and asks the user (no third call).
+6. The reply ends with a finished layout and one offer of a next change, in the designer voice.
+7. The original My yard design, reloaded, is unchanged. All changes sit in a Draft.
+
 ## Results log
 | Date | Model | Passed | Notes |
 |------|-------|--------|-------|

@@ -86,7 +86,8 @@ describe('runAgentLoop', () => {
     expect(result.finalText).toBe('sorry');
   });
 
-  it('stops at the Round_Limit of 8 with the limit message', async () => {
+  // designer-efficiency: the default Round_Limit was raised from 8 to 30 (demo-protection 2.12 superseded).
+  it('stops at the default Round_Limit of 30 with the limit message', async () => {
     const claude = new FakeClaudeClient(
       [response(toolUse('loop', 'get_design', { design_id: DESIGN_ID }))],
       true,
@@ -94,12 +95,12 @@ describe('runAgentLoop', () => {
     const mcp = new FakeMcpClient();
     const result = await run(claude, mcp);
 
-    expect(claude.calls).toHaveLength(8);
-    expect(mcp.calls).toHaveLength(7);
+    expect(claude.calls).toHaveLength(30);
+    expect(mcp.calls).toHaveLength(29);
     expect(result.finalText).toBe(roundLimitMessage(result.toolCalls));
     expect(result.finalText).toContain("I ran out of steps before finishing — here's what I did so far:");
     expect(result.finalText).not.toContain('Round_Limit');
-    expect(result.toolCalls).toHaveLength(7);
+    expect(result.toolCalls).toHaveLength(29);
   });
 
   it('rejects a mismatched design_id without calling MCP, and still calls with a matching one', async () => {

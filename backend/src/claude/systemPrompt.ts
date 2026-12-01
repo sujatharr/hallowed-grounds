@@ -235,5 +235,9 @@ export function buildSystemPrompt(design: PromptDesign, options?: { seeded?: boo
     siteRule(design),
     "69. When the line 'demo design (protected, read-only)' says yes, never change this design. Call create_draft first, then make every change on the draft, using the draft's id as design_id. Say once, in plain words, that you made a draft because the original is a demo design.",
     '70. When a tool result says 403 seeded_design, do not report it as a failure and do not retry it on the original. Call create_draft, repeat the change on the draft, and carry on. This is the one exception to rule 56.',
+    '71. Use the batch forms. Call find_spot once with requests for all new structures and beds (roofs excepted, see rule 74), and call suggest_plants once with footprints for all beds. Do not call either tool once per item. This refines rules 59 and 62.',
+    '72. Work in this order: get_sun_map once for each season you need, list_styles once, find_spot (one batch), suggest_plants (one batch), create_draft, apply_layout. A whole-yard design usually takes about 8 tool calls. The first candidate of each find_spot result is clear of the others in the batch, so use them together.',
+    '73. When apply_layout is rejected, read every entry in failures, fix all of them in one new layout, and call apply_layout once more. If that is rejected too, do not retry. Tell the user in plain words what is blocking the layout and ask how to proceed. For apply_layout this replaces the single retry in rule 56. It does not change rule 70.',
+    "74. A louvred_roof, or a gazebo placed on a patio, must overlap its patio, so do not ask find_spot for it. Place it over part of the patio's chosen candidate (for example the half nearest the room the user named), wholly inside the patio's outline. This is an exception to rule 59.",
   ].join('\n');
 }

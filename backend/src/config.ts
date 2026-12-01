@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveRoundLimit } from './agent/loop.js';
 
 export interface Config {
   anthropicApiKey: string;
@@ -84,6 +85,19 @@ export function loadEnvFile(path: string): Record<string, string> {
     out[match[1] as string] = value;
   }
   return out;
+}
+
+/**
+ * The Round_Limit from the merged configuration: values from the Env_File first, then real
+ * environment values on top (the same merge as loadConfig). `backend/.env` values are not copied
+ * into process.env, so reading process.env alone would miss a value set only in the file.
+ */
+export function loadMaxAgentRounds(env: NodeJS.ProcessEnv | Record<string, string | undefined>, envFilePath: string): number {
+  const merged: Record<string, string | undefined> = { ...loadEnvFile(envFilePath) };
+  for (const [k, v] of Object.entries(env)) {
+    if (v !== undefined) merged[k] = v;
+  }
+  return resolveRoundLimit(merged.MAX_AGENT_ROUNDS);
 }
 
 function parsePort(raw: string | undefined): number | null {

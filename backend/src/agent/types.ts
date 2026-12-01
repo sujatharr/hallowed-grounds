@@ -18,7 +18,7 @@ export interface AgentLoopParams {
   mcp: McpClientPort;
   /** Already filtered to the Tool_Allowlist. */
   tools: ClaudeToolDef[];
-  /** Defaults to 8. */
+  /** Defaults to MAX_AGENT_ROUNDS from the environment, then 30. */
   roundLimit?: number;
   /** Ids of Drafts of the Chat_Design that existed at request start. Defaults to none. */
   draftIdsAtStart?: readonly string[];

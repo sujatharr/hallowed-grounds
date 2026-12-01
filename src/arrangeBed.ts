@@ -5,7 +5,14 @@ import type { Design, PlantPlacement, Point } from './types.js';
 
 export type ArrangeBedResult =
   | { ok: true; design: Design }
-  | { ok: false; kind: 'does_not_fit'; message: string };
+  | {
+      ok: false;
+      kind: 'does_not_fit';
+      message: string;
+      /** How many of each plant id were asked for, and how many of each fit (the counts behind the message). */
+      requested?: Record<string, number>;
+      fits?: Record<string, number>;
+    };
 
 // Safety margins used while searching, so that rounding positions to the millimetre
 // (at most ~0.71 mm of movement per circle) cannot break containment or spacing.
@@ -41,6 +48,8 @@ function noFit(
     ok: false,
     kind: 'does_not_fit',
     message: fitShortfallMessage(bedName, requested, fits),
+    requested,
+    fits,
   };
 }
 

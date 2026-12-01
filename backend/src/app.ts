@@ -31,6 +31,8 @@ export interface AppDeps {
   protection?: ProtectionContext;
   /** Overrides the 5 s design lookup timeout in the chat route (tests). */
   lookupTimeoutMs?: number;
+  /** Most agent rounds one chat request may use (MAX_AGENT_ROUNDS, merged config). Absent: the loop's own default. */
+  maxAgentRounds?: number;
   /** True in Production_Mode (NODE_ENV=production): serve the Web_Build. */
   production?: boolean;
   /** Overrides the Web_Build folder (tests). Defaults to `<repositoryRoot>/frontend/dist`. */

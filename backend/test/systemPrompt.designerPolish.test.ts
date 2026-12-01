@@ -108,10 +108,11 @@ const RULES_36_TO_57: string[] = [
   `57. Follow the designer voice: start with one opening line ("Here is a layout for your brief:"), then short bullets, one decision each with its reason. Use plain words, metres and compass directions from the compass table, with no internal tool names in replies.`,
 ];
 
-describe('rules 58 to 70 are appended in order', () => {
-  it('numbers them 58 to 70 with no gaps, after rule 57', () => {
+describe('rules 58 to 74 are appended in order', () => {
+  // designer-efficiency appended rules 71 to 74, so the exact count went from 70 to 74 (spec-mandated change).
+  it('numbers them 58 to 74 with no gaps, after rule 57', () => {
     const rules = rulesOf(withHouse);
-    expect(rules.length).toBe(70);
+    expect(rules.length).toBe(74);
     rules.forEach((r, i) => expect(r.startsWith(`${i + 1}. `), `rule ${i + 1}`).toBe(true));
   });
 });

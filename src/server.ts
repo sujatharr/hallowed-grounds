@@ -36,8 +36,9 @@ import type { PlantCatalogue } from './plants/types.js';
 import { bedSunHours } from './sun/sunHours.js';
 import { locationForPostcode } from './sun/location.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
-import { findSpot, parseFindSpotArgs } from './findSpot.js';
+import { findSpot, findSpotBatch, parseFindSpotArgs, parseFindSpotBatchArgs } from './findSpot.js';
 import { suggestPlants, suggestPlantsForFootprint } from './suggestPlants.js';
+import type { SuggestFilters } from './suggestPlants.js';
 import { getSunMap } from './sunMap.js';
 import { errorResult, okResult } from './response.js';
 import {
@@ -218,9 +219,15 @@ const setKeepInput = {
 };
 const locationNote =
   'The Location is approximate: it is the state capital for the postcode range, and Brisbane for postcodes 4000 to 4179.';
-const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points). Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match, edible), recommendedCount (how many of that plant fit the footprint at a natural fullness; plant a bed to it unless the user asks for another number) and brisbaneNotes (the catalogue's growing notes, as data). When the Brief's uses include vegetables or herbs, edible plants are raised in the ranking; pass edible true to see only edible plants. When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
+const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points), or give footprints, a list of 1 to 10 entries { label, bed_id | polygon }, to get suggestions for every bed in one call (do not mix footprints with a top-level bed_id or polygon). With footprints, style_id, limit and the filters apply to every entry, and the answer is { results: [{ label, suggestions, bed?, footprint?, location }] } in request order. Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match, edible), recommendedCount (how many of that plant fit the footprint at a natural fullness; plant a bed to it unless the user asks for another number) and brisbaneNotes (the catalogue's growing notes, as data). When the Brief's uses include vegetables or herbs, edible plants are raised in the ranking; pass edible true to see only edible plants. When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
 const suggestPlantsInput = {
   design_id: z.unknown().describe('ID of the design.'),
+  footprints: z
+    .unknown()
+    .optional()
+    .describe(
+      'Batch form: a list of 1 to 10 entries { label (unique text), bed_id | polygon }. Do not combine with a top-level bed_id or polygon.',
+    ),
   bed_id: z.unknown().optional().describe('ID of the bed to suggest plants for. Give exactly one of bed_id or polygon.'),
   polygon: z
     .unknown()
@@ -258,11 +265,20 @@ const getSunMapInput = {
   season: z.unknown().describe('"winter" or "summer".'),
   cell: z.unknown().optional().describe('Cell size in metres, 0.5 to 2. Default 1.'),
 };
-const findSpotDescription = `Find where a rectangle of the given width and depth (metres) fits in the yard. Returns up to limit (default 3) candidates { x, y, width, depth, rotation (0 or 90), meanWinterHours, meanSummerHours, distanceToNear }, where x and y are the lower-left corner in plan coordinates. A candidate lies inside the lot (and the area, if given), overlaps no structure, bed or kept item, stays out of the pool clear zone (900 mm outside and 300 mm inside a pool fence), and is never smaller than the requested size. They are ranked: those that meet min_winter_hours and min_summer_hours first, then nearest to near_id (a structure, window or area id), then most winter sun. Use it for every new patio, deck, gazebo, lawn and bed before apply_layout. An empty list comes with a reason. ${locationNote} Does not change the design.`;
+const findSpotDescription = `Find where a rectangle of the given width and depth (metres) fits in the yard. Returns up to limit (default 3) candidates { x, y, width, depth, rotation (0 or 90), meanWinterHours, meanSummerHours, distanceToNear }, where x and y are the lower-left corner in plan coordinates. A candidate lies inside the lot (and the area, if given), overlaps no structure, bed or kept item, stays out of the pool clear zone (900 mm outside and 300 mm inside a pool fence), and is never smaller than the requested size. They are ranked: those that meet min_winter_hours and min_summer_hours first, then nearest to near_id (a structure, window or area id), then most winter sun. Use it for every new patio, deck, lawn and bed before apply_layout. An empty list comes with a reason. Two forms: give width and depth for one rectangle, or give requests, a list of 1 to 10 entries { label, width, depth, area?, min_winter_hours?, min_summer_hours?, near_id?, limit? }, to place everything in one call (do not mix the two forms). With requests, the answer is { results: [{ label, candidates, reason?, kept_clear_of }] } in request order. Candidates for a later request never overlap the FIRST candidate of an earlier request, so the first candidate of every label can be used together in one layout; kept_clear_of lists the earlier labels it was kept clear of. A louvred_roof, or a gazebo placed on a patio, must overlap its patio, so do not ask for it here: place it over part of the patio's chosen spot, inside it. ${locationNote} Does not change the design.`;
 const findSpotInput = {
   design_id: z.unknown().describe('ID of the design.'),
-  width: z.unknown().describe('Width in metres, greater than 0.'),
-  depth: z.unknown().describe('Depth in metres, greater than 0. A candidate may be turned 90 degrees (rotation 90).'),
+  requests: z
+    .unknown()
+    .optional()
+    .describe(
+      'Batch form: a list of 1 to 10 entries { label (unique text), width, depth, area?, min_winter_hours?, min_summer_hours?, near_id?, limit? }. Do not combine with width, depth or the other single-form fields.',
+    ),
+  width: z.unknown().optional().describe('Single form: width in metres, greater than 0.'),
+  depth: z
+    .unknown()
+    .optional()
+    .describe('Single form: depth in metres, greater than 0. A candidate may be turned 90 degrees (rotation 90).'),
   area: z.unknown().optional().describe('Optional area name or id: only candidates wholly inside it.'),
   min_winter_hours: z.unknown().optional().describe('Optional minimum mean winter sun hours.'),
   min_summer_hours: z.unknown().optional().describe('Optional minimum mean summer sun hours.'),
@@ -335,17 +351,144 @@ export function createServer(
       }
     };
 
+  // suggest_plants helpers, shared by the single form and the batch form.
+  const resolveStyle = (styleId: string | undefined): { style?: Style; error?: CallToolResult } => {
+    if (styleId === undefined) return {};
+    const style = loadedStyles.find((s) => s.id === styleId);
+    if (!style) {
+      return { error: errorResult(`Invalid style_id: no such style. Valid style ids: ${styleIds().join(', ') || 'none'}`) };
+    }
+    return { style };
+  };
+  const unknownBedMessage = (design: Design): string => {
+    const ids = design.beds.map((b) => b.id).join(', ') || 'none';
+    return `Invalid bed_id: no bed with this id exists in the design. Bed ids: ${ids}`;
+  };
+  interface SuggestOptions {
+    style?: Style | undefined;
+    styleId?: string | undefined;
+    limit?: number | undefined;
+    filters: SuggestFilters;
+    /** Sun hours per footprint and season, shared by the entries of one batch call. */
+    sunCache?: Map<string, { summer: number; winter: number }> | undefined;
+  }
+  /** The single-form output for one footprint (a bed, or a polygon). */
+  const suggestForFootprint = (design: Design, bed: Bed | undefined, polygon: Point[] | undefined, opts: SuggestOptions): object => {
+    const footprint = bed ? bed.polygon : (polygon as Point[]);
+    const key = bed ? `bed:${bed.id}` : `polygon:${JSON.stringify(polygon)}`;
+    let hours = opts.sunCache?.get(key);
+    if (!hours) {
+      const [summerDate, , winterDate] = defaultAnalysisDates(new Date().getFullYear());
+      hours = {
+        summer: bedSunHours(footprint, bed?.enclosureId, design, summerDate!),
+        winter: bedSunHours(footprint, bed?.enclosureId, design, winterDate!),
+      };
+      opts.sunCache?.set(key, hours);
+    }
+    const summerHours = hours.summer;
+    const winterHours = hours.winter;
+    const location = locationForPostcode(design.postcode);
+    // A bed-only call with no style, limit or Brief behaves exactly as before the batch form existed.
+    if (bed && opts.styleId === undefined && opts.limit === undefined && design.brief === undefined) {
+      return {
+        suggestions: suggestPlants(bed, summerHours, winterHours, catalogue, opts.filters),
+        bed: { id: bed.id, name: bed.name, summerHours, winterHours },
+        location,
+      };
+    }
+    const southRad = (compassToPage(180, design.northAngle) * Math.PI) / 180;
+    const suggestions = suggestPlantsForFootprint({ polygon: footprint, summerHours, winterHours }, catalogue, {
+      ...opts.filters,
+      southVector: [Math.sin(southRad), Math.cos(southRad)] as Point,
+      ...(design.brief ? { brief: design.brief } : {}),
+      ...(opts.style ? { style: opts.style } : {}),
+      hasPets: design.hasPets,
+      ...(opts.limit !== undefined ? { limit: opts.limit } : {}),
+    });
+    return {
+      suggestions,
+      ...(bed ? { bed: { id: bed.id, name: bed.name, summerHours, winterHours } } : {}),
+      footprint: { summerHours, winterHours },
+      location,
+    };
+  };
+  const MAX_FOOTPRINTS = 10;
+  /** The batch form of suggest_plants: `footprints` instead of a top-level bed_id or polygon. */
+  const suggestBatch = async (raw: Record<string, unknown>): Promise<CallToolResult> => {
+    for (const field of ['bed_id', 'polygon'] as const) {
+      if (raw[field] !== undefined) return errorResult(`footprints cannot be combined with ${field}; use one form.`);
+    }
+    const list = raw.footprints;
+    if (!Array.isArray(list) || list.length < 1 || list.length > MAX_FOOTPRINTS) {
+      return errorResult(`footprints must be a list of 1 to ${MAX_FOOTPRINTS} entries.`);
+    }
+    const { footprints: _footprints, ...shared } = raw;
+    type Validated = Extract<ReturnType<typeof validateSuggestPlants>, { ok: true }>['value'];
+    const seen = new Set<string>();
+    const entries: { label: string; bedId: string | undefined; polygon: unknown }[] = [];
+    let common: Validated | undefined;
+    for (let i = 0; i < list.length; i++) {
+      const entry: unknown = list[i];
+      if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
+        return errorResult(`footprints[${i}] must be an object.`);
+      }
+      const e = entry as Record<string, unknown>;
+      if (typeof e.label !== 'string' || e.label.trim() === '') {
+        return errorResult(`footprints[${i}].label must be a non-empty string.`);
+      }
+      if (seen.has(e.label)) return errorResult(`footprints[${i}].label "${e.label}" is used more than once.`);
+      seen.add(e.label);
+      // The single-form validator checks everything else: the design id, exactly one of bed_id or
+      // polygon, the polygon shape, and the shared style, limit and filter fields.
+      const v = validateSuggestPlants({
+        ...shared,
+        ...(e.bed_id !== undefined ? { bed_id: e.bed_id } : {}),
+        ...(e.polygon !== undefined ? { polygon: e.polygon } : {}),
+      });
+      if (!v.ok) return errorResult(`footprints[${i}]: ${v.error.message}`);
+      common ??= v.value;
+      entries.push({ label: e.label, bedId: v.value.bedId, polygon: v.value.polygon });
+    }
+    const { designId, bedId: _bedId, polygon: _polygon, styleId, limit, ...filters } = common!;
+    const loaded = await store.load(designId);
+    if (loaded.status !== 'ok') return loadFailure(loaded);
+    const design = loaded.design;
+    const style = resolveStyle(styleId);
+    if (style.error) return style.error;
+    const sunCache = new Map<string, { summer: number; winter: number }>();
+    const results: object[] = [];
+    for (const [i, entry] of entries.entries()) {
+      let bed: Bed | undefined;
+      if (entry.bedId !== undefined) {
+        bed = design.beds.find((b) => b.id === entry.bedId);
+        if (!bed) return errorResult(`footprints[${i}] ("${entry.label}"): ${unknownBedMessage(design)}`);
+      }
+      results.push({
+        label: entry.label,
+        ...suggestForFootprint(design, bed, entry.polygon as Point[] | undefined, { style: style.style, styleId, limit, filters, sunCache }),
+      });
+    }
+    return okResult({ results });
+  };
+
   /** Load a design, apply a pure operation, save. Runs under the per-design lock. */
   async function mutate(
     designId: string,
-    op: (design: Design) => { ok: true; design: Design } | { ok: false; message: string; kind?: string },
+    op: (design: Design) =>
+      | { ok: true; design: Design }
+      | { ok: false; message: string; kind?: string; failures?: readonly object[] },
     extra?: (saved: Design) => object,
   ): Promise<{ result: CallToolResult; saved: boolean }> {
     return store.withLock(designId, async () => {
       const loaded = await store.load(designId);
       if (loaded.status !== 'ok') return { result: loadFailure(loaded), saved: false };
       const outcome = op(loaded.design);
-      if (!outcome.ok) return { result: errorResult(outcome.message, outcome.kind), saved: false };
+      if (!outcome.ok) {
+        return {
+          result: errorResult(outcome.message, outcome.kind, outcome.failures === undefined ? undefined : { failures: outcome.failures }),
+          saved: false,
+        };
+      }
       const saved = await store.save(outcome.design);
       if (saved.status !== 'ok') return { result: errorResult(saved.message), saved: false };
       return {
@@ -702,55 +845,22 @@ export function createServer(
       annotations: { readOnlyHint: true },
     },
     guard(async (args: unknown) => {
+      const raw = (typeof args === 'object' && args !== null ? args : {}) as Record<string, unknown>;
+      if (raw.footprints !== undefined) return suggestBatch(raw);
       const v = validateSuggestPlants(args);
       if (!v.ok) return errorResult(v.error.message);
       const { designId, bedId, polygon, styleId, limit, ...filters } = v.value;
       const loaded = await store.load(designId);
       if (loaded.status !== 'ok') return loadFailure(loaded);
       const design = loaded.design;
-      let style: Style | undefined;
-      if (styleId !== undefined) {
-        style = loadedStyles.find((s) => s.id === styleId);
-        if (!style) {
-          return errorResult(`Invalid style_id: no such style. Valid style ids: ${styleIds().join(', ') || 'none'}`);
-        }
-      }
+      const style = resolveStyle(styleId);
+      if (style.error) return style.error;
       let bed: Bed | undefined;
       if (bedId !== undefined) {
         bed = design.beds.find((b) => b.id === bedId);
-        if (!bed) {
-          const ids = design.beds.map((b) => b.id).join(', ') || 'none';
-          return errorResult(`Invalid bed_id: no bed with this id exists in the design. Bed ids: ${ids}`);
-        }
+        if (!bed) return errorResult(unknownBedMessage(design));
       }
-      const footprint = bed ? bed.polygon : (polygon as Point[]);
-      const [summerDate, , winterDate] = defaultAnalysisDates(new Date().getFullYear());
-      const summerHours = bedSunHours(footprint, bed?.enclosureId, design, summerDate!);
-      const winterHours = bedSunHours(footprint, bed?.enclosureId, design, winterDate!);
-      const location = locationForPostcode(design.postcode);
-      // A bed-only call with no style, limit or Brief behaves exactly as before this feature.
-      if (bed && styleId === undefined && limit === undefined && design.brief === undefined) {
-        return okResult({
-          suggestions: suggestPlants(bed, summerHours, winterHours, catalogue, filters),
-          bed: { id: bed.id, name: bed.name, summerHours, winterHours },
-          location,
-        });
-      }
-      const southRad = (compassToPage(180, design.northAngle) * Math.PI) / 180;
-      const suggestions = suggestPlantsForFootprint({ polygon: footprint, summerHours, winterHours }, catalogue, {
-        ...filters,
-        southVector: [Math.sin(southRad), Math.cos(southRad)] as Point,
-        ...(design.brief ? { brief: design.brief } : {}),
-        ...(style ? { style } : {}),
-        hasPets: design.hasPets,
-        ...(limit !== undefined ? { limit } : {}),
-      });
-      return okResult({
-        suggestions,
-        ...(bed ? { bed: { id: bed.id, name: bed.name, summerHours, winterHours } } : {}),
-        footprint: { summerHours, winterHours },
-        location,
-      });
+      return okResult(suggestForFootprint(design, bed, polygon as Point[] | undefined, { style: style.style, styleId, limit, filters }));
     }),
   );
 
@@ -830,6 +940,22 @@ export function createServer(
     guard(async (args: unknown) => {
       const v = validateGetDesign(args);
       if (!v.ok) return errorResult(v.error.message);
+      if ((args as { requests?: unknown } | null)?.requests !== undefined) {
+        const batch = parseFindSpotBatchArgs(args);
+        if (!batch.ok) return errorResult(batch.message, 'invalid_input');
+        const loadedForBatch = await store.load(v.value.designId);
+        if (loadedForBatch.status !== 'ok') return loadFailure(loadedForBatch);
+        const batchFound = findSpotBatch(loadedForBatch.design, batch.requests, new Date().getFullYear());
+        if (!batchFound.ok) return errorResult(batchFound.message, batchFound.kind);
+        return okResult({
+          results: batchFound.results.map((r) => ({
+            label: r.label,
+            candidates: r.candidates,
+            ...(r.reason !== undefined ? { reason: r.reason } : {}),
+            kept_clear_of: r.keptClearOf,
+          })),
+        });
+      }
       const parsed = parseFindSpotArgs(args);
       if (!parsed.ok) return errorResult(parsed.message, 'invalid_input');
       const loaded = await store.load(v.value.designId);
