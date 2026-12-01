@@ -130,6 +130,22 @@ describe('App chat-driven redraw', () => {
     expect(select.value).toBe('d1');
   });
 
+  it('shows "Saved" when a reply with design null ran create_draft and apply_layout', async () => {
+    postChatMock.mockResolvedValue(
+      reply({
+        design: null,
+        toolCalls: [
+          { name: 'create_draft', arguments: {}, status: 'ok' },
+          { name: 'apply_layout', arguments: {}, status: 'ok' },
+        ],
+      }),
+    );
+
+    await loadDesignAndSend();
+
+    expect(await screen.findByText('Saved')).toBeTruthy();
+  });
+
   it('shows ok and error markers for tool steps', async () => {
     postChatMock.mockResolvedValue(
       reply({

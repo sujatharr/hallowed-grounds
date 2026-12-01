@@ -12,9 +12,9 @@ const inputArb = fc.record({
 }) as fc.Arbitrary<LabelFitInput>;
 
 describe('fitLabel properties', () => {
-  // Feature: haunted-ui, Property 8: label fitting is deterministic, prefers full over shortened over hidden correctly, and never lengthens
+  // Feature: haunted-ui, Property 8: label fitting is deterministic, prefers full over outside over hidden correctly, and never returns text
   // **Validates: Requirements 11.2, 11.3, 11.4, 11.7, 11.8**
-  it('is deterministic, orders full/shortened/hidden correctly, and never lengthens', () => {
+  it('is deterministic, orders full/outside/hidden correctly, and never returns text', () => {
     fc.assert(
       fc.property(inputArb, (input) => {
         const a = fitLabel(input);
@@ -25,18 +25,13 @@ describe('fitLabel properties', () => {
         const tallEnough = itemSizePx.height >= charWidthPx * 2;
         const maxChars = Math.floor(itemSizePx.width / charWidthPx);
 
-        if (tallEnough && fullLabel.length <= maxChars) {
-          expect(a).toEqual({ text: fullLabel, fit: 'full' });
-        } else if (a.fit === 'shortened') {
-          expect(tallEnough).toBe(true);
-          expect(a.text.length * charWidthPx).toBeLessThanOrEqual(itemSizePx.width);
-          expect(a.text.length).toBeLessThanOrEqual(fullLabel.length);
+        if (itemSizePx.width <= 0 || itemSizePx.height <= 0) {
+          expect(a).toEqual({ fit: 'hidden' });
+        } else if (tallEnough && fullLabel.length <= maxChars) {
+          expect(a).toEqual({ fit: 'full' });
         } else {
-          expect(a.fit).toBe('hidden');
-          expect(a.text).toBe('');
+          expect(a).toEqual({ fit: 'outside' });
         }
-
-        expect(a.text.length).toBeLessThanOrEqual(fullLabel.length);
       }),
       { numRuns: 100 },
     );

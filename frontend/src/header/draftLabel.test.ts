@@ -21,6 +21,16 @@ describe('draftLabel', () => {
     expect(draftLabel(original, undefined)).toBe('My yard');
   });
 
+  it('shows no suffix when the draft name already contains "draft"', () => {
+    expect(draftLabel({ ...draft, name: 'My yard - low maintenance draft' }, original)).toBe(
+      'My yard - low maintenance draft',
+    );
+  });
+
+  it('keeps the suffix for a draft named "Patio idea"', () => {
+    expect(draftLabel({ ...draft, name: 'Patio idea' }, original)).toBe('Patio idea (draft of My yard)');
+  });
+
   it('follows the original name for any names', () => {
     fc.assert(
       fc.property(fc.string({ minLength: 1 }), fc.string({ minLength: 1 }), (draftName, originalName) => {

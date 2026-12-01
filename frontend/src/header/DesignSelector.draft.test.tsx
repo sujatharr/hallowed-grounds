@@ -16,6 +16,19 @@ describe('DesignSelector draft labels', () => {
     expect(screen.getByRole('option', { name: 'My yard' })).toBeTruthy();
   });
 
+  it('shows no suffix when the draft name already contains "draft"', () => {
+    const named: DesignSummary = { ...draft, name: 'My yard - low maintenance draft' };
+    render(<DesignSelector summaries={[original, named]} selectedId="b" onSelect={() => {}} />);
+    expect(screen.getByRole('option', { name: 'My yard - low maintenance draft' })).toBeTruthy();
+    expect(screen.queryByRole('option', { name: /\(draft of/ })).toBeNull();
+  });
+
+  it('keeps the suffix for a draft named "Patio idea"', () => {
+    const named: DesignSummary = { ...draft, name: 'Patio idea' };
+    render(<DesignSelector summaries={[original, named]} selectedId="b" onSelect={() => {}} />);
+    expect(screen.getByRole('option', { name: 'Patio idea (draft of My yard)' })).toBeTruthy();
+  });
+
   it('shows the Draft\'s own name when the original is not loaded', () => {
     render(<DesignSelector summaries={[orphan]} selectedId="c" onSelect={() => {}} />);
     expect(screen.getByRole('option', { name: 'Lost draft' })).toBeTruthy();

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { getDemoInfo } from '../api/demoInfo';
 import type { ApiError } from '../api/errors';
 import type { Design, DesignSummary } from '../api/types';
 import { AccessCodeField } from './AccessCodeField';
@@ -21,14 +23,42 @@ export interface HeaderProps {
   design: Design | null;
   /** Requests a change to the pets setting; rejects on failure. */
   onSetPets: (next: boolean) => Promise<void>;
+  /** Called after the access code is saved. */
+  onAccessCodeSaved?: () => void;
+  /** Save_Status text: '', 'Saving…' or 'Saved'. Nothing is rendered when empty. */
+  saveStatusText?: string;
 }
 
-export function Header({ summaries, selectedId, loading, error, onSelect, onCreated, design, onSetPets }: HeaderProps) {
+export function Header({ summaries, selectedId, loading, error, onSelect, onCreated, design, onSetPets, onAccessCodeSaved, saveStatusText = '' }: HeaderProps) {
+  const [draftHours, setDraftHours] = useState<number | null>(null);
+  useEffect(() => {
+    let active = true;
+    try {
+      getDemoInfo().then(
+        (info) => {
+          if (active && info && info.demoSeed === true && typeof info.draftMaxAgeHours === 'number') {
+            setDraftHours(info.draftMaxAgeHours);
+          }
+        },
+        () => {}, // a failed fetch shows nothing and sets no error
+      );
+    } catch {
+      // ignore
+    }
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <header className="header">
       <h1 className="header__title">Hallowed Grounds</h1>
       <div className="header__controls">
         <DesignSelector summaries={summaries} selectedId={selectedId} onSelect={onSelect} />
+        {saveStatusText !== '' && (
+          <span className="header__save-status" role="status">
+            {saveStatusText}
+          </span>
+        )}
         {loading && (
           <span className="header__loading" role="status" aria-live="polite">
             Loading…
@@ -36,8 +66,13 @@ export function Header({ summaries, selectedId, loading, error, onSelect, onCrea
         )}
         <PetsToggle design={design} onChange={onSetPets} />
         <DayNightToggle />
-        <AccessCodeField />
+        <AccessCodeField onSaved={onAccessCodeSaved} />
       </div>
+      {draftHours !== null && (
+        <p className="header__draft-notice">
+          Drafts are kept for {draftHours} hours
+        </p>
+      )}
       {error && (
         <p className="header__error" role="alert">
           {error.message}

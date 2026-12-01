@@ -6,5 +6,6 @@ export function draftLabel(
   original?: { id?: string; name: string },
 ): string {
   if (design.draftOf === undefined || original === undefined) return design.name;
+  if (/draft/i.test(design.name)) return design.name;
   return `${design.name} (draft of ${original.name})`;
 }

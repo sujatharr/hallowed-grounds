@@ -241,5 +241,9 @@ export function buildSystemPrompt(design: PromptDesign, options?: { seeded?: boo
     "74. A louvred_roof, or a gazebo placed on a patio, must overlap its patio, so do not ask find_spot for it. Place it over part of the patio's chosen candidate (for example the half nearest the room the user named), wholly inside the patio's outline. This is an exception to rule 59.",
     '75. Use only plants with fits: true unless the user named the plant. If a bed has fitCount 0, move or resize it with find_spot before apply_layout.',
     '76. When the user asks for bright or colourful flowers, prefer plants tagged bright_flowers and name the flower colour.',
+    '77. Describe places by name and landmark (for example "beside the bedroom", "along the north fence", "front corner by the garage"). Give x and y coordinates only when the user asks for them.',
+    '78. Mention a warning that has not changed since your last reply only once. Mention it again only when it changes or the user asks about it.',
+    '79. When check_design returns no structural warnings and only plant warnings remain, say "no new problems" rather than "no site warnings".',
+    '80. Keep a reply that presents a finished layout short: one line per area or element, then one question.',
   ].join('\n');
 }

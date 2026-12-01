@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { fitLabel, resolveLabelOverlaps } from './labelFitter';
+import { fitLabel, placeOutsideLabel, resolveLabelOverlaps } from './labelFitter';
 
 describe('fitLabel', () => {
   it('shows the full label when it fits', () => {
     expect(fitLabel({ fullLabel: 'Herbs', itemSizePx: { width: 60, height: 30 }, charWidthPx: 6 })).toEqual({
-      text: 'Herbs',
       fit: 'full',
     });
   });
 
-  it('shortens when only a shorter label fits', () => {
+  it('goes outside, without truncating, when the full label does not fit inside', () => {
     const r = fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: 30, height: 30 }, charWidthPx: 6 });
-    expect(r.fit).toBe('shortened');
-    expect(r.text).toBe('Herb…');
+    expect(r).toEqual({ fit: 'outside' });
+    expect(fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: 6, height: 30 }, charWidthPx: 6 }).fit).toBe('outside');
+    expect(fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: 90, height: 5 }, charWidthPx: 6 }).fit).toBe('outside');
   });
 
-  it('hides when nothing fits', () => {
-    expect(fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: 6, height: 30 }, charWidthPx: 6 }).fit).toBe('hidden');
-    expect(fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: 90, height: 5 }, charWidthPx: 6 }).fit).toBe('hidden');
+  it('hides only when the item size is zero or not finite', () => {
+    expect(fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: 0, height: 30 }, charWidthPx: 6 }).fit).toBe('hidden');
+    expect(fitLabel({ fullLabel: 'Herb bed', itemSizePx: { width: NaN, height: 30 }, charWidthPx: 6 }).fit).toBe('hidden');
   });
 
-  it('is deterministic and never returns a shortened label longer than the full one', () => {
+  it('is deterministic and never returns text', () => {
     fc.assert(
       fc.property(
         fc.string({ maxLength: 40 }),
@@ -32,11 +32,57 @@ describe('fitLabel', () => {
           const input = { fullLabel, itemSizePx: { width, height }, charWidthPx };
           const a = fitLabel(input);
           expect(fitLabel(input)).toEqual(a);
-          if (a.fit === 'shortened') expect(a.text.length).toBeLessThan(fullLabel.length);
+          expect(Object.keys(a)).toEqual(['fit']);
         },
       ),
       { numRuns: 100 },
     );
+  });
+});
+
+describe('placeOutsideLabel', () => {
+  // "Herb" at 6 px per character is 24 px wide and 12 px high.
+  const base = { id: 'x', fullLabel: 'Herb', charWidthPx: 6 };
+
+  it('puts the label above the top-left corner when it fits there', () => {
+    const r = placeOutsideLabel({
+      ...base,
+      shapeBoxPx: { x: 10, y: 50, width: 20, height: 20 },
+      panelSizePx: { width: 200, height: 200 },
+    })!;
+    expect(r.boxPx).toEqual({ x: 10, y: 36, width: 24, height: 12 });
+    expect(r.textPx).toEqual({ x: 10, y: 36 });
+    expect(r.leaderPx).toBeUndefined();
+  });
+
+  it('puts the label left of the top-left corner when above is out of the panel', () => {
+    const r = placeOutsideLabel({
+      ...base,
+      shapeBoxPx: { x: 40, y: 5, width: 20, height: 20 },
+      panelSizePx: { width: 200, height: 200 },
+    })!;
+    expect(r.boxPx).toEqual({ x: 14, y: 5, width: 24, height: 12 });
+    expect(r.leaderPx).toBeUndefined();
+  });
+
+  it('puts the label above the centre with a leader line when above and left are blocked', () => {
+    const r = placeOutsideLabel({
+      ...base,
+      shapeBoxPx: { x: 20, y: 50, width: 10, height: 10 },
+      panelSizePx: { width: 40, height: 200 },
+    })!;
+    expect(r.boxPx).toEqual({ x: 13, y: 32, width: 24, height: 12 });
+    expect(r.leaderPx).toEqual({ fromPx: { x: 25, y: 44 }, toPx: { x: 25, y: 50 } });
+  });
+
+  it('returns null for a 1x1 panel', () => {
+    expect(
+      placeOutsideLabel({
+        ...base,
+        shapeBoxPx: { x: 0, y: 0, width: 1, height: 1 },
+        panelSizePx: { width: 1, height: 1 },
+      }),
+    ).toBeNull();
   });
 });
 

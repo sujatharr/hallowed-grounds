@@ -112,8 +112,8 @@ describe('rules 58 to 74 are appended in order', () => {
   // designer-efficiency appended rules 71 to 74, so the exact count went from 70 to 74 (spec-mandated change).
   it('numbers them 58 to 74 with no gaps, after rule 57', () => {
     const rules = rulesOf(withHouse);
-    // designer-fit appended rules 75 and 76 (spec-mandated): exact count 74 to 76.
-    expect(rules.length).toBe(76);
+    // cosmetic-polish appended rules 77 to 80 (spec-mandated): exact count 76 to 80.
+    expect(rules.length).toBe(80);
     rules.forEach((r, i) => expect(r.startsWith(`${i + 1}. `), `rule ${i + 1}`).toBe(true));
   });
 });

@@ -19,7 +19,9 @@ import {
 } from './routes/designs.js';
 import { accessGuard } from './protection/accessGuard.js';
 import { apiRateGuard } from './protection/apiRateGuard.js';
+import { loadProtectionConfig } from './protection/config.js';
 import { seededGuard } from './protection/seeded.js';
+import { handleGetDemoInfo } from './routes/demoInfo.js';
 import { toErrorBody } from './server.js';
 import { DEFAULT_DIST_DIR, installStaticServing } from './static.js';
 
@@ -57,6 +59,8 @@ export function buildApp(deps: AppDeps): Hono {
     app.use('/api/designs/*', seededGuard(deps.protection.seeded));
   }
 
+  const demoInfoConfig = deps.protection?.config ?? loadProtectionConfig({});
+  app.get('/api/demo-info', (c) => handleGetDemoInfo(c, demoInfoConfig));
   app.post('/api/chat', (c) => handleChat(c, deps));
   app.get('/api/designs', (c) => handleListDesigns(c, deps));
   app.post('/api/designs', (c) => handleCreateDesign(c, deps));

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_MESSAGES } from '../api/errors';
 import {
   conversationReducer,
   initialConversation,
@@ -43,6 +44,50 @@ describe('conversationReducer', () => {
       counter: 3,
     };
     expect(conversationReducer(state, { type: 'reset' })).toEqual({ messages: [], counter: 4 });
+  });
+});
+
+describe('access prompt', () => {
+  const prompt = DEFAULT_MESSAGES.unauthorized;
+  const countPrompt = (s: ConversationState) => s.messages.filter((m) => m.content === prompt).length;
+
+  it('two consecutive blocked attempts leave exactly one access message', () => {
+    let s = initialConversation;
+    s = conversationReducer(s, { type: 'submit_user', content: 'first' });
+    s = conversationReducer(s, { type: 'access_required', content: prompt });
+    s = conversationReducer(s, { type: 'submit_user', content: 'second' });
+    s = conversationReducer(s, { type: 'access_required', content: prompt });
+    expect(countPrompt(s)).toBe(1);
+    expect(s.messages).toEqual([{ role: 'assistant', content: prompt }]);
+  });
+
+  it('access_code_saved removes the prompt and keeps all other messages', () => {
+    const state: ConversationState = {
+      messages: [
+        { role: 'user', content: 'hi' },
+        { role: 'assistant', content: 'welcome' },
+        { role: 'assistant', content: prompt },
+      ],
+      counter: 1,
+    };
+    const next = conversationReducer(state, { type: 'access_code_saved', content: prompt });
+    expect(next.messages).toEqual([
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: 'welcome' },
+    ]);
+    expect(next.counter).toBe(1);
+  });
+
+  it('reset followed by one blocked attempt leaves exactly one access message', () => {
+    let s: ConversationState = {
+      messages: [{ role: 'assistant', content: prompt }],
+      counter: 0,
+    };
+    s = conversationReducer(s, { type: 'reset' });
+    s = conversationReducer(s, { type: 'submit_user', content: 'hello' });
+    s = conversationReducer(s, { type: 'access_required', content: prompt });
+    expect(countPrompt(s)).toBe(1);
+    expect(s.messages).toEqual([{ role: 'assistant', content: prompt }]);
   });
 });
 

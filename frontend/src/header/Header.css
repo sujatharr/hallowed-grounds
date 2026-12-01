@@ -27,6 +27,13 @@
   color: var(--color-text-muted);
 }
 
+.header__save-status,
+.header__draft-notice {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
 .header__error {
   margin: 0;
   padding: var(--space-1) var(--space-2);

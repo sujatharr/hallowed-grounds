@@ -305,6 +305,12 @@
   dominant-baseline: hanging;
   pointer-events: none;
 }
+.plan-view__leader-line {
+  stroke: var(--color-leader-line);
+  stroke-width: var(--ruler-stroke-width);
+  fill: none;
+  pointer-events: none;
+}
 .plan-view__protected-marker {
   fill: var(--color-protected-marker);
   stroke: var(--color-protected-marker-outline);

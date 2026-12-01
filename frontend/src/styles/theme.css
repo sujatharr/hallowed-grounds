@@ -36,6 +36,7 @@
   --color-scale-bar: #e6e9ef;
   --color-compass: #ff7a70;
   --color-plan-label: #ffffff;
+  --color-leader-line: #c9d1e0;
 
   /* Fog behind the lot. Kept faint so labels, scale bar and compass stay above 4.5:1
      (the lightest fog result over --color-panel is about #2f374a; --color-scale-bar on it is above 10:1,
@@ -409,6 +410,7 @@
   --color-ruler: #3a4252;
   --color-grid: #4d5a4d;
   --color-compass: #a8281c;
+  --color-leader-line: #5a6478;
 
   --color-fog: #7d8aa3;
   --fog-opacity: 0.12;

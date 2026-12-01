@@ -1,5 +1,5 @@
 /**
- * designer-fit task 1 (bug condition exploration): the prompt has 76 rules, and rules 75 and 76 are
+ * designer-fit task 1 (bug condition exploration): the prompt has 80 rules, and rules 75 and 76 are
  * the fit rule and the bright-flowers rule. MUST FAIL on unfixed code (74 rules).
  *
  * Feature: designer-fit, Property 1
@@ -45,9 +45,9 @@ const rulesOf = (d: PromptDesign): string[] =>
 
 describe('designer-fit rules 75 and 76', () => {
   for (const [label, design] of designs) {
-    it(`has 76 rules, with rule 75 then rule 76 as written, for a design with ${label}`, () => {
+    it(`has 80 rules, with rule 75 then rule 76 as written, for a design with ${label}`, () => {
       const rules = rulesOf(design);
-      expect(rules).toHaveLength(76);
+      expect(rules).toHaveLength(80);
       expect(rules[74]).toBe(RULE_75);
       expect(rules[75]).toBe(RULE_76);
       const prompt = buildSystemPrompt(design);

@@ -16,6 +16,7 @@ export type ConversationAction =
   | { type: 'submit_user'; content: string }
   | { type: 'receive_reply'; content: string; toolCalls?: ToolCallRecord[] }
   | { type: 'access_required'; content: string }
+  | { type: 'access_code_saved'; content: string }
   | { type: 'reset' };
 
 export const initialConversation: ConversationState = { messages: [], counter: 0 };
@@ -82,8 +83,15 @@ export function conversationReducer(
       // The send was refused: drop the unsent user message (the panel restores its text) and show the prompt.
       const last = state.messages[state.messages.length - 1];
       const kept = last && last.role === 'user' ? state.messages.slice(0, -1) : state.messages;
+      // Idempotent: if the prompt is already the last kept message, add nothing.
+      const tail = kept[kept.length - 1];
+      if (tail && tail.role === 'assistant' && tail.content === action.content) {
+        return { ...state, messages: kept };
+      }
       return { ...state, messages: [...kept, { role: 'assistant', content: action.content }] };
     }
+    case 'access_code_saved':
+      return { ...state, messages: state.messages.filter((m) => m.content !== action.content) };
     case 'reset':
       return { messages: [], counter: state.counter + 1 };
   }

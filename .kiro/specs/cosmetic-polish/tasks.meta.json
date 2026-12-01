@@ -1,0 +1,360 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Append the four New_Rules to `buildSystemPrompt`": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160379520
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160387380
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160410899
+      }
+    ],
+    "1.2 Apply the Spec_Mandated_Test_Updates for the rule count": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160379680
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160414224
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160484609
+      }
+    ],
+    "1.3 Log the updated tests in `KIRO_NOTES.md`": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160379827
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160487986
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160511568
+      }
+    ],
+    "2. Checkpoint - Backend rules": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380016
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160515193
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160561294
+      }
+    ],
+    "3.1 Add `GET /api/demo-info`": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380100
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160565035
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160611266
+      }
+    ],
+    "4.1 Add the leader-line token": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380220
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160619194
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160658503
+      }
+    ],
+    "4.2 Replace `shortened` with `outside` in `labelFitter.ts`": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380335
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160659252
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160888707
+      }
+    ],
+    "4.3 Render Outside_Labels in `PlanView.tsx` and update the existing label tests": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380462
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160889251
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161051781
+      }
+    ],
+    "5. Checkpoint - Labels and backend": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380581
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161055158
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161495988
+      }
+    ],
+    "6.1 Make `access_required` idempotent and add `access_code_saved`": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380719
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161496670
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161540206
+      }
+    ],
+    "6.2 Wire the save of the access code to the chat": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380879
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161540688
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161695690
+      }
+    ],
+    "7.1 Add the pure Save_Status reducer": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160380975
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161696378
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161758745
+      }
+    ],
+    "7.2 Add the Demo_Info wire type and fetch": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160381081
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161759602
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162315705
+      }
+    ],
+    "7.3 Add the \"draft\" name guard to `draftLabel.ts`": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160381185
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162315901
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162361984
+      }
+    ],
+    "7.4 Show Save_Status and Draft_Notice, and report requests to the reducer": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160381311
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162362551
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162491835
+      }
+    ],
+    "8. Final checkpoint - Run the whole suite": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160381415
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162492793
+      },
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162692053
+      }
+    ],
+    "1. Designer rules 77 to 80": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160511730
+      }
+    ],
+    "3. Demo_Info_Route": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796160612813
+      }
+    ],
+    "4. Labels on small beds and structures": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161051918
+      }
+    ],
+    "6. One access-code message": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796161695922
+      }
+    ],
+    "7. Save status, Draft_Notice and draft names": [
+      {
+        "executionId": "9f0e24e5-9958-40b9-91db-8d855e216ec6",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796162492002
+      }
+    ],
+    "3.2 Write tests for the Demo_Info_Route": [
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163500963
+      },
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163573438
+      }
+    ],
+    "4.4 Write tests for labels": [
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163501107
+      },
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163573700
+      }
+    ],
+    "6.3 Write tests for the access-code message": [
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163501230
+      },
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163574559
+      }
+    ],
+    "7.5 Write tests for save status, Draft_Notice and draft names": [
+      {
+        "executionId": "4186257c-3440-4257-99cc-35f1601ef42c",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796163575063
+      },
+      {
+        "executionId": "6f9bfc00-5614-4f80-9b58-d4aa0a0bcff2",
+        "chatSessionId": "sess_02049920-9db6-4fb7-b1ef-761b196d9cf8",
+        "timestamp": 1796164732606
+      }
+    ]
+  }
+}

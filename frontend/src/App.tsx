@@ -5,6 +5,7 @@ import { isFreshResponse } from './api/requestGuard';
 import type { CheckResult, Design, DesignSummary, Warning } from './api/types';
 import { ChatPanel } from './chat/ChatPanel';
 import { Header } from './header/Header';
+import { initialSaveStatus, saveStatusReducer } from './header/saveStatus';
 import { PlanView } from './plan/PlanView';
 import { INITIAL_SEASON, seasonReducer } from './plan/season';
 import { useReducedMotion } from './plan/useReducedMotion';
@@ -54,6 +55,12 @@ export function App() {
   // Conversation_Counter, reported by ChatPanel; tags Check_Result requests.
   const [counter, setCounter] = useState(0);
   const check = useCheckResult(currentDesign, counter);
+  // Saving the access code in the header clears the access message in the chat.
+  const clearAccessPromptRef = useRef<() => void>(() => {});
+  const handleClearAccessPromptReady = useCallback((clear: () => void) => {
+    clearAccessPromptRef.current = clear;
+  }, []);
+  const handleAccessCodeSaved = useCallback(() => clearAccessPromptRef.current(), []);
   // pet_toxic warnings, and so the skulls, are shown only while Pets is on. The server result is unchanged.
   const hasPets = currentDesign?.hasPets;
   const shownResult = useMemo(() => petFilteredResult(check.result, hasPets), [check.result, hasPets]);
@@ -84,6 +91,13 @@ export function App() {
       setReopenMessage(`Warnings panel reopened: ${n} ${n === 1 ? 'warning' : 'warnings'}`);
     }
   }, [shownResult, check.loading, check.error, currentDesign, panels.warnings]);
+
+  // Save_Status shown in the header. A newly loaded design (a new id) clears it.
+  const [saveStatus, dispatchSaveStatus] = useReducer(saveStatusReducer, initialSaveStatus);
+  const loadedId = currentDesign?.id ?? null;
+  useEffect(() => {
+    if (loadedId !== null) dispatchSaveStatus({ type: 'design_loaded' });
+  }, [loadedId]);
 
   // Incremented by every header request or creation; a settled request only applies if it is still the latest.
   const requestSeq = useRef(0);
@@ -173,9 +187,20 @@ export function App() {
   const handleSetPets = useCallback(async (next: boolean) => {
     const target = designRef.current;
     if (!target) return;
-    const response = await setPets(target.id, next);
-    if (designRef.current?.id !== response.id) return; // design switched while in flight: discard
+    dispatchSaveStatus({ type: 'request_started' });
+    let response: Design;
+    try {
+      response = await setPets(target.id, next);
+    } catch (e: unknown) {
+      dispatchSaveStatus({ type: 'request_failed' });
+      throw e;
+    }
+    if (designRef.current?.id !== response.id) {
+      dispatchSaveStatus({ type: 'request_failed' });
+      return; // design switched while in flight: discard
+    }
     setCurrentDesign(response);
+    dispatchSaveStatus({ type: 'request_succeeded', isDesignChange: true });
   }, []);
 
   // Removal and clear requests share one Request_Sequence. A response only applies when its design id equals the
@@ -205,14 +230,20 @@ export function App() {
     const tag = { designId: target.id, sequence: ++editSeq.current };
     setEditBusy(true);
     setEditError(null);
+    dispatchSaveStatus({ type: 'request_started' });
     const isFresh = () =>
       isFreshResponse(tag, { designId: designRef.current?.id ?? '', sequence: editSeq.current });
     try {
       const updated = await send(target.id);
-      if (!isFresh() || updated.id !== tag.designId) return;
+      if (!isFresh() || updated.id !== tag.designId) {
+        dispatchSaveStatus({ type: 'request_failed' });
+        return;
+      }
       setCurrentDesign(updated); // a new design object makes useCheckResult fetch once
       setEditBusy(false);
+      dispatchSaveStatus({ type: 'request_succeeded', isDesignChange: true });
     } catch (e: unknown) {
+      dispatchSaveStatus({ type: 'request_failed' });
       if (!isFresh()) return;
       const err = toApiError(e);
       setEditError(mapError?.(err) ?? err.message);
@@ -265,13 +296,19 @@ export function App() {
     inFlight.add(structureId);
     setLouvreBusy(new Set(inFlight));
     setLouvreError(null);
+    dispatchSaveStatus({ type: 'request_started' });
     try {
       const updated = await setLouvres(target.id, structureId, state);
-      if (isStale() || updated.id !== target.id) return;
+      if (isStale() || updated.id !== target.id) {
+        dispatchSaveStatus({ type: 'request_failed' });
+        return;
+      }
       inFlight.delete(structureId);
       setLouvreBusy(new Set(inFlight));
       setCurrentDesign(updated); // a new design object makes useCheckResult fetch once
+      dispatchSaveStatus({ type: 'request_succeeded', isDesignChange: true });
     } catch (e: unknown) {
+      dispatchSaveStatus({ type: 'request_failed' });
       if (isStale()) return;
       inFlight.delete(structureId);
       setLouvreBusy(new Set(inFlight));
@@ -291,6 +328,8 @@ export function App() {
           onCreated={handleCreated}
           design={currentDesign}
           onSetPets={handleSetPets}
+          onAccessCodeSaved={handleAccessCodeSaved}
+          saveStatusText={saveStatus.text}
         />
       </div>
       <main className="app-layout__plan">
@@ -331,6 +370,8 @@ export function App() {
         <ChatPanel designId={currentDesign?.id ?? null} onDesignUpdated={handleDesignUpdated}
           onCounterChange={setCounter} open={panels.chat} onToggle={toggleChat}
           onDraftCreated={handleDraftCreated} keepConversationFor={keepConversationFor}
+          onClearAccessPromptReady={handleClearAccessPromptReady}
+          onSaveStatus={dispatchSaveStatus}
         />
       </aside>
       <section className="app-layout__plants" aria-label="Plants">

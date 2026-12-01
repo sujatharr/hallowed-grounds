@@ -43,13 +43,13 @@ describe('designer-efficiency rules 71 to 74', () => {
   for (const [label, design] of designs) {
     it(`are numbered 71 to 74, directly after rule 70, for a design with ${label}`, () => {
       const rules = rulesOf(design);
-      expect(rules).toHaveLength(76);
+      expect(rules).toHaveLength(80);
       expect(rules[69]!.startsWith('70. ')).toBe(true);
       for (const n of [71, 72, 73, 74]) expect(rules[n - 1]!.startsWith(`${n}. `)).toBe(true);
       const prompt = buildSystemPrompt(design);
       expect(prompt.indexOf(rules[70]!)).toBeGreaterThan(prompt.indexOf(rules[69]!));
-      // designer-fit appended rules 75 and 76 (spec-mandated): the prompt now ends with the last rule, 76.
-      expect(prompt.endsWith(rules[75]!)).toBe(true);
+      // cosmetic-polish appended rules 77 to 80 (spec-mandated): the prompt now ends with the last rule, 80.
+      expect(prompt.endsWith(rules[79]!)).toBe(true);
     });
   }
 

@@ -76,23 +76,46 @@ describe('PlanView labels', () => {
     expect(label.getAttribute('data-label-fit')).toBe('full');
   });
 
-  it('shortens a bed label that is too wide and keeps the full name in a title and aria-label', () => {
+  it('draws a bed label that is too wide as an outside label with the full name, a title and aria-label', () => {
     const { container } = render(<PlanView design={makeDesign({ beds: [herbBed(rect(2, 2, 1, 1))] })} />);
-    const group = container.querySelector('[data-label-fit="shortened"]')!;
+    const group = container.querySelector('[data-label-fit="outside"]')!;
     expect(group).not.toBeNull();
     const text = group.querySelector('text')!;
-    expect(text.textContent).toBe('Herb…');
+    expect(text.textContent).toBe('Herb Bed');
+    expect(text.textContent).not.toContain('…');
     expect(text.getAttribute('aria-label')).toBe('Herb Bed');
+    expect(group.querySelector('title')!.textContent).toBe('Herb Bed');
+    // Placed just above the shape's top-left corner, so it touches the shape and needs no leader line.
+    expect(group.querySelector('.plan-view__leader-line')).toBeNull();
+  });
+
+  it('draws a very narrow bed label outside with the full name, a title and aria-label', () => {
+    const { container } = render(<PlanView design={makeDesign({ beds: [herbBed(rect(2, 2, 0.1, 1))] })} />);
+    const group = container.querySelector('[data-label-fit="outside"]')!;
+    expect(group).not.toBeNull();
+    expect(container.querySelector('.plan-view__bed-name')!.textContent).toBe('Herb Bed');
+    expect(group.querySelector('text')!.getAttribute('aria-label')).toBe('Herb Bed');
     expect(group.querySelector('title')!.textContent).toBe('Herb Bed');
   });
 
-  it('hides a bed label that cannot fit but keeps the full name in a title and aria-label', () => {
-    const { container } = render(<PlanView design={makeDesign({ beds: [herbBed(rect(2, 2, 0.1, 1))] })} />);
-    const group = container.querySelector('[data-label-fit="hidden"]')!;
+  it('draws a leader line when only the above-centre spot fits in the panel', () => {
+    // A 70-character name is 490 px wide at 7 px per character. The 1 m bed sits near the panel's middle,
+    // so above its corner runs off the right edge and left of it runs off the left edge.
+    const name = 'A'.repeat(70);
+    const bed: Bed = { id: 'b1', name, surface: 'mulch', polygon: rect(10, 5, 1, 1) };
+    const { container } = render(<PlanView design={makeDesign({ beds: [bed] })} />);
+    const group = container.querySelector('[data-label-fit="outside"]')!;
     expect(group).not.toBeNull();
-    expect(container.querySelector('.plan-view__bed-name')).toBeNull();
-    expect(group.getAttribute('aria-label')).toBe('Herb Bed');
-    expect(group.querySelector('title')!.textContent).toBe('Herb Bed');
+    expect(group.querySelector('text')!.textContent).toBe(name);
+    expect(group.querySelector('.plan-view__leader-line')).not.toBeNull();
+  });
+
+  it('renders a bed name containing a script tag as text, not as an element', () => {
+    const name = '<script>alert(1)</script>';
+    const bed: Bed = { id: 'b1', name, surface: 'mulch', polygon: rect(2, 2, 3, 2) };
+    const { container } = render(<PlanView design={makeDesign({ beds: [bed] })} />);
+    expect(container.querySelector('script')).toBeNull();
+    expect(container.querySelector('.plan-view__bed-name')!.textContent).toBe(name);
   });
 
   it('shows no overlapping labels for the herb bed, its enclosure and the Protected marker', () => {

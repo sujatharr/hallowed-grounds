@@ -3,7 +3,24 @@ import fc from 'fast-check';
 import { changedDesign } from './designChangeDetection';
 import type { ToolCallRecord } from '../api/types';
 
-const NAMES = ['create_design', 'add_bed', 'add_structure', 'place_plant', 'remove_item', 'set_pets'];
+const NAMES = [
+  'create_design',
+  'add_bed',
+  'add_structure',
+  'place_plant',
+  'remove_item',
+  'set_pets',
+  'create_draft',
+  'apply_layout',
+  'set_louvres',
+  'arrange_bed',
+  'set_brief',
+  'add_tree',
+  'add_area',
+  'add_window',
+  'set_bed_edging',
+  'set_keep',
+];
 
 const nameArb = fc.oneof(
   fc.constantFrom(...NAMES, 'get_design', 'list_designs', 'check_design', ''),

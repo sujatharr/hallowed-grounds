@@ -7,7 +7,7 @@ import './AccessCodeField.css';
  * code is stored, and "Access code set" with Clear when one is. The code text is
  * never rendered.
  */
-export function AccessCodeField() {
+export function AccessCodeField({ onSaved }: { onSaved?: () => void } = {}) {
   const [isSet, setIsSet] = useState<boolean>(() => hasAccessCode());
   const [draft, setDraft] = useState('');
 
@@ -23,6 +23,7 @@ export function AccessCodeField() {
     if (code === '') return;
     setAccessCode(code);
     setDraft('');
+    onSaved?.();
   }
 
   if (isSet) {

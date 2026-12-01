@@ -389,3 +389,24 @@ Existing tests checked for order or pin conflicts. NOTHING was edited in task 2.
 
 ### Waiting for user
 - Run the D3 eval against the live model and compare with the target of at most 12 tool calls.
+
+## Spec-mandated test updates (cosmetic-polish)
+
+The system prompt grew from 76 to 80 rules (rules 77 to 80 appended). These existing tests asserted the old count and were updated as the spec requires (Requirement 5.6).
+
+1. `backend/test/systemPrompt.designerFit.exploration.test.ts`: exact rule count changed from 76 to 80 (`toHaveLength`). Title and comment updated to match. The word-for-word checks on rules 75 and 76 are kept.
+2. `backend/test/systemPrompt.efficiency.test.ts`: exact rule count changed from 76 to 80. The last-rule check changed from `endsWith(rules[75])` to `endsWith(rules[79])` (rule 76 changed to rule 80).
+3. `backend/test/systemPrompt.designerPolish.test.ts`: exact rule count changed from 76 to 80.
+
+The search in task 1.2 found no other affected files. Task 4.3 adds its own entries to this section.
+
+Task 4.3 (labels on small items: `'shortened'` replaced by `'outside'`, full name never truncated):
+
+4. `frontend/src/plan/PlanView.labels.test.tsx`: the "shortens a bed label" test now asserts `data-label-fit="outside"`, the full text "Herb Bed" (no "…"), title and aria-label, and no leader line (label touches the shape). The "hides a bed label that cannot fit" test (0.1 m wide bed) now asserts an outside label with the full name, title and aria-label, because `fitLabel` only returns `hidden` for zero or non-finite sizes.
+5. `frontend/src/plan/labelFitter.test.ts`: `fitLabel` results no longer carry `text`. The "shortens" case now expects `{ fit: 'outside' }`. The old "hides when nothing fits" cases (narrow or short item) now expect `outside`, and a new case keeps `hidden` for zero or NaN sizes. The determinism property now asserts the result has only a `fit` key.
+6. `frontend/src/plan/fitLabel.property.test.ts`: Property 8 now checks full / outside / hidden (zero size) and no text, instead of full / shortened / hidden with text length.
+
+Design-change detection (spec-mandated): `DESIGN_CHANGING_TOOLS` now covers every design-changing tool in the backend allowlist (`backend/src/config.ts`, 21 names; `clear_plants` is not in it).
+
+7. `frontend/src/chat/designChangeDetection.property.test.ts`: the `NAMES` array now lists the 16 design-changing tools (the original 6 plus create_draft, apply_layout, set_louvres, arrange_bed, set_brief, add_tree, add_area, add_window, set_bed_edging, set_keep). The property itself is unchanged.
+8. `frontend/src/chat/designChangeDetection.allowlist.test.ts` (new): lists the 21 allowlisted names literally and asserts each is classified as changing or read-only.

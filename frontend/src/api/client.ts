@@ -45,7 +45,7 @@ function statusError(status: number, body: unknown, retryAfter?: string | null):
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     let res: Response;
     try {

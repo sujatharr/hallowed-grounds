@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import type { Design } from '../api/types';
 import { PanelHeader } from '../components/PanelHeader';
+import type { SaveStatusAction } from '../header/saveStatus';
 import { EMPTY_REPLY_FALLBACK, isBlank } from './conversation';
 import { MessageText } from './MessageText';
 import { ToolStepsSummary } from './ToolStepsSummary';
@@ -20,12 +21,20 @@ export interface ChatPanelProps {
   onDraftCreated?: (draftId: string) => void;
   /** Returns true when a design id change is a Draft switch that keeps the conversation. */
   keepConversationFor?: (designId: string | null) => boolean;
+  /** Hands the parent a function that removes the Access_Code_Message from the conversation. */
+  onClearAccessPromptReady?: (clear: () => void) => void;
+  /** Receives Save_Status actions for each chat request. */
+  onSaveStatus?: (action: SaveStatusAction) => void;
 }
 
 const NOOP = () => {};
 
-export function ChatPanel({ designId, onDesignUpdated, onCounterChange, open = true, onToggle = NOOP, onDraftCreated, keepConversationFor }: ChatPanelProps) {
-  const { state, pending, error, send, restoredText } = useChat(designId, onDesignUpdated, onDraftCreated, keepConversationFor);
+export function ChatPanel({ designId, onDesignUpdated, onCounterChange, open = true, onToggle = NOOP, onDraftCreated, keepConversationFor, onClearAccessPromptReady, onSaveStatus }: ChatPanelProps) {
+  const { state, pending, error, send, restoredText, clearAccessPrompt } = useChat(designId, onDesignUpdated, onDraftCreated, keepConversationFor, onSaveStatus);
+  useEffect(() => {
+    onClearAccessPromptReady?.(clearAccessPrompt);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clearAccessPrompt]);
   const counter = state.counter;
   useEffect(() => {
     onCounterChange?.(counter);

@@ -249,3 +249,9 @@ export interface CheckResult {
   /** Optional so an older backend build or a cached response is still valid. */
   winterShadows?: StructureShadow[];
 }
+
+// Source: backend/src/protection/config.ts and backend/src/routes/demoInfo.ts (GET /api/demo-info)
+export interface DemoInfo {
+  demoSeed: boolean;
+  draftMaxAgeHours: number;
+}

@@ -47,7 +47,14 @@ import { useReducedMotion } from './useReducedMotion';
 import { legendEntriesFor } from './legendEntries';
 import { northLabelPlacement } from './northLabel';
 import { bedLabelAnchor } from './bedLabel';
-import { fitLabel, resolveLabelOverlaps, type LabelFit, type PlacedLabel } from './labelFitter';
+import {
+  fitLabel,
+  placeOutsideLabel,
+  resolveLabelOverlaps,
+  type LabelFit,
+  type OutsideLabelPlacement,
+  type PlacedLabel,
+} from './labelFitter';
 import { FogLayer } from './FogLayer';
 import { hitTest, selectionStillValid, type SelectionTarget } from './selection';
 import { plantSizeText, sizeText } from './selectionSizeText';
@@ -210,8 +217,9 @@ function structureLabelPosition(
 }
 
 interface FittedLabel {
-  text: string;
   fit: LabelFit;
+  /** Present for 'outside' labels that found a spot inside the panel. */
+  placement?: OutsideLabelPlacement;
 }
 
 interface LabelRequest {
@@ -222,37 +230,63 @@ interface LabelRequest {
   /** When true, `centre` is the label's top-left corner rather than its centre. */
   startAligned?: boolean;
   itemSizePx: { width: number; height: number };
+  /** Screen-pixel bounding box of the item's shape, used to place an outside label. */
+  shapeBoxPx: { x: number; y: number; width: number; height: number };
   charWidthPx: number;
 }
 
-/** Fits every label, then hides the label of the smaller item wherever two visible labels overlap. */
 /** Used for structures that draw no label (fences). */
-const FULL_FIT: FittedLabel = { text: '', fit: 'full' };
+const FULL_FIT: FittedLabel = { fit: 'full' };
 
-function fitAllLabels(requests: LabelRequest[]): Map<string, FittedLabel> {
+/**
+ * Fits every label. Labels that do not fit inside get an outside placement. All visible boxes (inside and
+ * outside) then go through one overlap pass, which hides the label of the smaller item.
+ */
+function fitAllLabels(requests: LabelRequest[], panelSizePx: { width: number; height: number }): Map<string, FittedLabel> {
   const fitted = new Map<string, FittedLabel>();
   const placed: PlacedLabel[] = [];
   for (const r of requests) {
-    const result = fitLabel({ fullLabel: r.fullLabel, itemSizePx: r.itemSizePx, charWidthPx: r.charWidthPx });
-    fitted.set(r.id, result);
-    if (result.fit === 'hidden' || result.text.length === 0) continue;
-    const width = result.text.length * r.charWidthPx;
+    const { fit } = fitLabel({ fullLabel: r.fullLabel, itemSizePx: r.itemSizePx, charWidthPx: r.charWidthPx });
+    const itemAreaPx = r.itemSizePx.width * r.itemSizePx.height;
+    if (fit === 'hidden' || r.fullLabel.length === 0) {
+      fitted.set(r.id, { fit: 'hidden' });
+      continue;
+    }
+    if (fit === 'outside') {
+      const placement = placeOutsideLabel({
+        id: r.id,
+        fullLabel: r.fullLabel,
+        shapeBoxPx: r.shapeBoxPx,
+        charWidthPx: r.charWidthPx,
+        panelSizePx,
+      });
+      if (!placement) {
+        fitted.set(r.id, { fit: 'hidden' });
+        continue;
+      }
+      fitted.set(r.id, { fit: 'outside', placement });
+      placed.push({ id: r.id, itemAreaPx, boxPx: placement.boxPx });
+      continue;
+    }
+    fitted.set(r.id, { fit: 'full' });
+    const width = r.fullLabel.length * r.charWidthPx;
     const height = r.charWidthPx * LABEL_LINE_CHARS;
     placed.push({
       id: r.id,
-      itemAreaPx: r.itemSizePx.width * r.itemSizePx.height,
+      itemAreaPx,
       boxPx: r.startAligned
         ? { x: r.centre[0], y: r.centre[1], width, height }
         : { x: r.centre[0] - width / 2, y: r.centre[1] - height / 2, width, height },
     });
   }
-  for (const id of resolveLabelOverlaps(placed)) fitted.set(id, { text: '', fit: 'hidden' });
+  for (const id of resolveLabelOverlaps(placed)) fitted.set(id, { fit: 'hidden' });
   return fitted;
 }
 
 /**
- * Draws a fitted label. A shortened or hidden label keeps the full name in a tooltip and an accessible name.
- * `fullName` is the complete name; the label counts as reduced whenever the shown text differs from it.
+ * Draws a fitted label. An outside label shows the full name next to the shape (with a leader line when it
+ * does not touch it). A hidden label shows only the Hover_Name. Every reduced label keeps the full name in a
+ * tooltip and an accessible name.
  */
 function renderFittedLabel(
   className: string,
@@ -268,18 +302,28 @@ function renderFittedLabel(
       </g>
     );
   }
-  if (fitted.text === fullName) {
+  if (fitted.fit === 'full' || !fitted.placement) {
     return (
       <text className={className} x={x} y={y} data-label-fit="full">
-        {fitted.text}
+        {fullName}
       </text>
     );
   }
+  const { textPx, leaderPx } = fitted.placement;
   return (
-    <g className="plan-view__label-group plan-view__label-group--reduced" data-label-fit="shortened">
+    <g className="plan-view__label-group plan-view__label-group--reduced" data-label-fit="outside">
       <title>{fullName}</title>
-      <text className={className} x={x} y={y} aria-label={fullName}>
-        {fitted.text}
+      {leaderPx && (
+        <line
+          className="plan-view__leader-line"
+          x1={leaderPx.fromPx.x}
+          y1={leaderPx.fromPx.y}
+          x2={leaderPx.toPx.x}
+          y2={leaderPx.toPx.y}
+        />
+      )}
+      <text className={className} x={textPx.x} y={textPx.y} aria-label={fullName}>
+        {fullName}
       </text>
     </g>
   );
@@ -1117,6 +1161,7 @@ export function PlanView({
         centre: bedLabelPosition(bed, toScreen),
         startAligned: true,
         itemSizePx: itemSize(bed.polygon),
+        shapeBoxPx: screenBox(bed.polygon, toScreen),
         charWidthPx: CHAR_WIDTH_SM_PX,
       });
     }
@@ -1130,10 +1175,11 @@ export function PlanView({
         centre: structureLabelPosition(box, toScreen),
         startAligned: true,
         itemSizePx: itemSize(s.polygon),
+        shapeBoxPx: screenBox(s.polygon, toScreen),
         charWidthPx: CHAR_WIDTH_XS_PX,
       });
     }
-    const fittedLabels = fitAllLabels(labelRequests);
+    const fittedLabels = fitAllLabels(labelRequests, size);
 
     // Rulers and grid come from the plan transform only. They are not label requests, hit-test targets or card anchors.
     const lotBox = boundingBox(design.lotBoundary);
