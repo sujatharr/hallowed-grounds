@@ -480,6 +480,7 @@
   },
   {
     "id": "frangipani",
+    "flowerColour": "white, yellow or pink",
     "form": "flowering",
     "commonName": "Frangipani",
     "botanicalName": "Plumeria rubra",
@@ -512,6 +513,7 @@
   },
   {
     "id": "hibiscus",
+    "flowerColour": "red, pink, orange or yellow",
     "form": "flowering",
     "commonName": "Hibiscus",
     "botanicalName": "Hibiscus rosa-sinensis",
@@ -537,11 +539,13 @@
     "tags": [
       "flowering",
       "bird_friendly",
-      "style_tropical_resort"
+      "style_tropical_resort",
+      "bright_flowers"
     ]
   },
   {
     "id": "society_garlic",
+    "flowerColour": "lilac",
     "form": "strappy",
     "commonName": "Society garlic",
     "botanicalName": "Tulbaghia violacea",
@@ -573,6 +577,7 @@
   },
   {
     "id": "lavender",
+    "flowerColour": "purple",
     "form": "flowering",
     "commonName": "Fringed lavender",
     "botanicalName": "Lavandula dentata",
@@ -638,6 +643,7 @@
   },
   {
     "id": "grevillea",
+    "flowerColour": "red",
     "form": "flowering",
     "commonName": "Grevillea Robyn Gordon",
     "botanicalName": "Grevillea banksii x bipinnatifida",
@@ -666,11 +672,13 @@
       "bee_friendly",
       "low_maintenance",
       "style_modern_native",
-      "style_coastal"
+      "style_coastal",
+      "bright_flowers"
     ]
   },
   {
     "id": "bottlebrush",
+    "flowerColour": "red",
     "form": "flowering",
     "commonName": "Dwarf bottlebrush",
     "botanicalName": "Callistemon viminalis",
@@ -700,11 +708,13 @@
       "bee_friendly",
       "low_maintenance",
       "style_modern_native",
-      "style_coastal"
+      "style_coastal",
+      "bright_flowers"
     ]
   },
   {
     "id": "kangaroo_paw",
+    "flowerColour": "yellow-green",
     "form": "strappy",
     "commonName": "Kangaroo paw",
     "botanicalName": "Anigozanthos flavidus",
@@ -730,7 +740,8 @@
       "native",
       "flowering",
       "bird_friendly",
-      "style_modern_native"
+      "style_modern_native",
+      "bright_flowers"
     ]
   },
   {
@@ -766,6 +777,7 @@
   },
   {
     "id": "gardenia",
+    "flowerColour": "white",
     "form": "flowering",
     "commonName": "Gardenia",
     "botanicalName": "Gardenia augusta",
@@ -798,6 +810,7 @@
   },
   {
     "id": "azalea",
+    "flowerColour": "pink, red or white",
     "form": "flowering",
     "commonName": "Azalea",
     "botanicalName": "Rhododendron indicum",
@@ -860,6 +873,7 @@
   },
   {
     "id": "plumbago",
+    "flowerColour": "pale blue",
     "form": "flowering",
     "commonName": "Plumbago",
     "botanicalName": "Plumbago auriculata",
@@ -949,6 +963,7 @@
   },
   {
     "id": "pigface",
+    "flowerColour": "magenta",
     "form": "groundcover",
     "commonName": "Pigface",
     "botanicalName": "Carpobrotus glaucescens",
@@ -975,11 +990,13 @@
       "flowering",
       "bird_friendly",
       "low_maintenance",
-      "style_coastal"
+      "style_coastal",
+      "bright_flowers"
     ]
   },
   {
     "id": "scaevola",
+    "flowerColour": "purple-blue",
     "form": "groundcover",
     "commonName": "Fan flower",
     "botanicalName": "Scaevola aemula",
@@ -1092,6 +1109,7 @@
   },
   {
     "id": "clivia",
+    "flowerColour": "orange",
     "form": "strappy",
     "commonName": "Clivia",
     "botanicalName": "Clivia miniata",
@@ -1117,7 +1135,8 @@
     "tags": [
       "flowering",
       "low_maintenance",
-      "style_japanese_calm"
+      "style_japanese_calm",
+      "bright_flowers"
     ]
   },
   {
@@ -1194,6 +1213,7 @@
   },
   {
     "id": "star_jasmine",
+    "flowerColour": "white",
     "commonName": "Star jasmine",
     "botanicalName": "Trachelospermum jasminoides",
     "category": "flowering",
@@ -1371,5 +1391,114 @@
     "verified": true,
     "tags": ["native", "edible", "fruiting", "flowering", "bird_friendly", "low_maintenance", "style_modern_native"],
     "form": "canopy"
+  },
+  {
+    "id": "canna_lily",
+    "flowerColour": "red, orange or yellow",
+    "commonName": "Dwarf canna lily",
+    "botanicalName": "Canna x generalis (dwarf hybrids)",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.6,
+    "matureHeight": 1.0,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA lists canna lily (Canna generalis) as non-toxic to dogs, cats and horses.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Bright red, orange or yellow flowers from spring to autumn; thrives in Brisbane heat and humidity. Choose garden hybrids, not Canna indica, which is on Brisbane City Council's weed list. Cut spent stems to the ground; clumps spread slowly.",
+    "sources": [
+      "https://www.aspca.org/node/4709",
+      "https://weeds.brisbane.qld.gov.au/weeds/canna-lily",
+      "https://www.bunnings.com.au/diy-advice/garden/planting-and-growing/how-to-grow-and-care-for-canna"
+    ],
+    "verified": true,
+    "tags": ["flowering", "bright_flowers", "low_maintenance", "style_tropical_resort", "style_cottage"],
+    "form": "strappy"
+  },
+  {
+    "id": "dwarf_ixora",
+    "flowerColour": "orange-red",
+    "commonName": "Dwarf ixora",
+    "botanicalName": "Ixora 'Maui' / 'Compacta'",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.9,
+    "matureHeight": 0.9,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA lists flame of the woods (Ixora coccinea) as non-toxic to dogs, cats and horses.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Bright orange-red (or yellow) flower clusters for much of the year. Dwarf types are hardy in South East Queensland and slow growing, so little pruning. Likes slightly acidic, mulched soil; avoid the hottest, driest spots.",
+    "sources": [
+      "https://www.aspca.org/Pet-care/poison-control/Plants/flame_of_the_woods",
+      "https://calyx.com.au/ixora.html"
+    ],
+    "verified": true,
+    "tags": ["flowering", "bright_flowers", "low_maintenance", "bee_friendly", "style_tropical_resort", "style_cottage"],
+    "form": "flowering"
+  },
+  {
+    "id": "dwarf_golden_penda",
+    "flowerColour": "golden yellow",
+    "commonName": "Dwarf golden penda",
+    "botanicalName": "Xanthostemon chrysanthus 'Little Goldie'",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 1.0,
+    "matureHeight": 1.0,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Bright golden-yellow fluffy flowers through most of the year; a dwarf form of Brisbane's floral emblem. Dense, glossy foliage with bronze new growth. Full sun or semi-shade, well-drained soil.",
+    "sources": [
+      "https://www.plantmark.com.au/xanthostemon-chrysanthus-little-goldie",
+      "https://www.brisbane.qld.gov.au/about-council/your-brisbane/environment-and-sustainability/gardening/best-plants-for-brisbane-gardens"
+    ],
+    "verified": true,
+    "tags": ["native", "flowering", "bright_flowers", "low_maintenance", "bird_friendly", "bee_friendly", "style_modern_native", "style_coastal", "style_tropical_resort"],
+    "form": "flowering"
+  },
+  {
+    "id": "pentas",
+    "flowerColour": "red, pink or white",
+    "commonName": "Pentas (Egyptian star cluster)",
+    "botanicalName": "Pentas lanceolata",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.5,
+    "matureHeight": 0.6,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not found on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Red, hot pink, mauve or white star-shaped flower clusters over a long season; a shrubby perennial in frost-free Brisbane and a butterfly magnet. Trim spent heads to keep it flowering.",
+    "sources": [
+      "https://calyx.com.au/pentas.html",
+      "https://plants.ces.ncsu.edu/plants/pentas-lanceolata"
+    ],
+    "verified": true,
+    "tags": ["flowering", "bright_flowers", "bee_friendly", "style_cottage", "style_tropical_resort"],
+    "form": "flowering"
   }
 ]

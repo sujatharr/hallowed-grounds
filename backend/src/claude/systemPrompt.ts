@@ -239,5 +239,7 @@ export function buildSystemPrompt(design: PromptDesign, options?: { seeded?: boo
     '72. Work in this order: get_sun_map once for each season you need, list_styles once, find_spot (one batch), suggest_plants (one batch), create_draft, apply_layout. A whole-yard design usually takes about 8 tool calls. The first candidate of each find_spot result is clear of the others in the batch, so use them together.',
     '73. When apply_layout is rejected, read every entry in failures, fix all of them in one new layout, and call apply_layout once more. If that is rejected too, do not retry. Tell the user in plain words what is blocking the layout and ask how to proceed. For apply_layout this replaces the single retry in rule 56. It does not change rule 70.',
     "74. A louvred_roof, or a gazebo placed on a patio, must overlap its patio, so do not ask find_spot for it. Place it over part of the patio's chosen candidate (for example the half nearest the room the user named), wholly inside the patio's outline. This is an exception to rule 59.",
+    '75. Use only plants with fits: true unless the user named the plant. If a bed has fitCount 0, move or resize it with find_spot before apply_layout.',
+    '76. When the user asks for bright or colourful flowers, prefer plants tagged bright_flowers and name the flower colour.',
   ].join('\n');
 }

@@ -30,6 +30,9 @@ export function ToolStepsSummary({ steps }: { steps: readonly ToolCallRecord[] }
               <span className="chat-steps__sr-only">
                 {step.status === 'ok' ? ' succeeded' : ' failed'}
               </span>
+              {step.status === 'error' && step.reason ? (
+                <span className="chat-steps__reason">{` - ${step.reason}`}</span>
+              ) : null}
             </li>
           ))}
         </ul>

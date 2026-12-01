@@ -1,0 +1,107 @@
+[
+  {
+    "id": "canna_lily",
+    "commonName": "Dwarf canna lily",
+    "botanicalName": "Canna x generalis (dwarf hybrids)",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.6,
+    "matureHeight": 1.0,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA lists canna lily (Canna generalis) as non-toxic to dogs, cats and horses.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Bright red, orange or yellow flowers from spring to autumn; thrives in Brisbane heat and humidity. Choose garden hybrids, not Canna indica, which is on Brisbane City Council's weed list. Cut spent stems to the ground; clumps spread slowly.",
+    "sources": [
+      "https://www.aspca.org/node/4709",
+      "https://weeds.brisbane.qld.gov.au/weeds/canna-lily",
+      "https://www.bunnings.com.au/diy-advice/garden/planting-and-growing/how-to-grow-and-care-for-canna"
+    ],
+    "verified": true,
+    "tags": ["flowering", "bright_flowers", "low_maintenance", "style_tropical_resort", "style_cottage"],
+    "form": "strappy"
+  },
+  {
+    "id": "dwarf_ixora",
+    "commonName": "Dwarf ixora",
+    "botanicalName": "Ixora 'Maui' / 'Compacta'",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.9,
+    "matureHeight": 0.9,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "non_toxic",
+      "note": "ASPCA lists flame of the woods (Ixora coccinea) as non-toxic to dogs, cats and horses.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Bright orange-red (or yellow) flower clusters for much of the year. Dwarf types are hardy in South East Queensland and slow growing, so little pruning. Likes slightly acidic, mulched soil; avoid the hottest, driest spots.",
+    "sources": [
+      "https://www.aspca.org/Pet-care/poison-control/Plants/flame_of_the_woods",
+      "https://calyx.com.au/ixora.html"
+    ],
+    "verified": true,
+    "tags": ["flowering", "bright_flowers", "low_maintenance", "bee_friendly", "style_tropical_resort", "style_cottage"],
+    "form": "flowering"
+  },
+  {
+    "id": "dwarf_golden_penda",
+    "commonName": "Dwarf golden penda",
+    "botanicalName": "Xanthostemon chrysanthus 'Little Goldie'",
+    "category": "native",
+    "sun": "full",
+    "matureSpread": 1.0,
+    "matureHeight": 1.0,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Bright golden-yellow fluffy flowers through most of the year; a dwarf form of Brisbane's floral emblem. Dense, glossy foliage with bronze new growth. Full sun or semi-shade, well-drained soil.",
+    "sources": [
+      "https://www.plantmark.com.au/xanthostemon-chrysanthus-little-goldie",
+      "https://www.brisbane.qld.gov.au/about-council/your-brisbane/environment-and-sustainability/gardening/best-plants-for-brisbane-gardens"
+    ],
+    "verified": true,
+    "tags": ["native", "flowering", "bright_flowers", "low_maintenance", "bird_friendly", "bee_friendly", "style_modern_native", "style_coastal", "style_tropical_resort"],
+    "form": "flowering"
+  },
+  {
+    "id": "pentas",
+    "commonName": "Pentas (Egyptian star cluster)",
+    "botanicalName": "Pentas lanceolata",
+    "category": "flowering",
+    "sun": "full",
+    "matureSpread": 0.5,
+    "matureHeight": 0.6,
+    "water": "medium",
+    "edible": false,
+    "toxicToPets": {
+      "status": "not_listed",
+      "note": "Not found on the ASPCA list. No toxicity data found, so check with your vet before planting where pets roam.",
+      "checkedAgainst": "ASPCA",
+      "checkedOn": "2026-12-01"
+    },
+    "possumFavourite": false,
+    "brisbaneNotes": "Red, hot pink, mauve or white star-shaped flower clusters over a long season; a shrubby perennial in frost-free Brisbane and a butterfly magnet. Trim spent heads to keep it flowering.",
+    "sources": [
+      "https://calyx.com.au/pentas.html",
+      "https://plants.ces.ncsu.edu/plants/pentas-lanceolata"
+    ],
+    "verified": true,
+    "tags": ["flowering", "bright_flowers", "bee_friendly", "style_cottage", "style_tropical_resort"],
+    "form": "flowering"
+  }
+]

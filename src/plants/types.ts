@@ -27,6 +27,7 @@ export const TAGS = [
   'style_japanese_calm',
   'style_cottage',
   'style_modern_native',
+  'bright_flowers',
 ] as const;
 export type Tag = (typeof TAGS)[number];
 export const SUN_CLASSES = ['full', 'part', 'shade'] as const;
@@ -60,6 +61,7 @@ export interface Plant {
   sources: string[]; // https URLs
   verified: boolean;
   tags: Tag[];
+  flowerColour?: string;
 }
 
 export interface PlantSearchQuery {

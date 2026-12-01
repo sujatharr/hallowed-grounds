@@ -267,3 +267,125 @@ Decisions and things to know:
 - Not run by `npm test`: the manual eval D3 in `backend/evals.md` (whole My yard design in one request, no round-limit message, at most 12 tool calls). It still needs a run against the live model.
 - Backend has no `typecheck` script; `npm run build` (tsc) covers it. Root has no `typecheck` script either; `npm test` runs `build` and `typecheck:test`.
 - Final: root `npm test` 146 files, 1572 tests pass; backend `npm test` 91 files, 755 tests pass; both builds pass.
+
+## designer-fit task 2: search result, STOPPED before writing preservation tests
+Searched for tests and goldens that pin `suggest_plants` order and the catalogue/schema. No test files were written, no production file was edited.
+
+Order-asserting tests that fits-first ranking would break (not edited):
+- `src/suggestPlants.property.test.ts` "Property 31": random summer and winter hours (0 to 24, independent). Asserts score desc then id asc, and that the cap keeps the best by score then id. A marginal plant that fits (for example part-sun plant at 3 h summer, 8 h winter: summer inside the band, winter above it) now ranks before a marginal plant that does not fit (full-sun plant at the same hours, sulk) even when its id is larger.
+- `src/golden.designer.preservation.test.ts` "bed-only suggest_plants equals the golden (same plants, same order, limits are prefixes)", with `src/golden/designer.suggest.golden.json` and the captured limit goldens. Bed-only calls go through `suggestPlants`/`scoreAll`, so any golden bed with mixed fit and non-fit marginal plants changes order. Needs a check on unfixed output once the user decides.
+- `src/suggestPlants.preserve.test.ts` (reference implementation sorts by score then id and compares to `suggestPlants`) and `src/suggestPlants.notes.test.ts` line 42 (sorted by score then id): same risk when a result mixes fit and non-fit at equal score. `src/suggestPlantsSingle.preserve.test.ts` builds its expected value from the library functions, so it follows the new order.
+
+Catalogue pins that the merge of 4 plants plus `flowerColour` and `bright_flowers` would break (not a schema rejection, but a count/hash pin):
+- `test/catalogue.test.ts`: "has 51 entries", the id/category hash, and the "every other field" hash (includes tags, so the `bright_flowers` tag and `flowerColour` change it).
+- `src/plants/catalogue.test.ts`: "has between 36 and 51 plants", "has exactly 51 plants", and "13 non_toxic, 14 toxic and 24 not_listed".
+
+Schema: no existing test rejects `bright_flowers` or `flowerColour` (`designerCatalogue.test.ts` only checks tags are contained; `validatePlant.test.ts` and `jsonPlantCatalogue.test.ts` use their own local tag lists).
+
+### designer-fit task 2: RESOLVED (user decisions), preservation tests written and passing on unfixed code
+
+User decisions applied: fits-first ranking applies only to the footprint and batch results of `suggest_plants`. The bed-only legacy shape keeps today's order and only gains `fits`. No golden changes.
+
+New preservation tests (all run one at a time on UNFIXED code, all pass; fast-check `numRuns` 20):
+- `src/suggestPlants.designerFit.preservation.test.ts` (8 tests): bed-only literal top 10 in literal order and exact field shape; bed-only random-hours property against an independent reference (exact order); footprint literal id set (29 ids), per-id score, fit, reasons, name, notes, and literal `recommendedCount` for four plants (azalea 1, basil 9, rosemary 1, clivia 2, observed on unfixed code); footprint random-hours property compared as sets and per id; `apply_layout` rejects a scorching plant without `userRequested` and still places it with `userRequested: true`. These run on a catalogue wrapper limited to the 51 original ids, so they also pass after the 4-plant merge.
+- `src/plants/designerFit.preservation.test.ts` (52 tests): literal snapshot of id, sun, matureSpread and tags for the 51 existing plants. The six plants that gain `bright_flowers` are compared with that tag removed. (The catalogue has no separate tolerance fields beyond `sun` bands, which are code, not data.)
+- `backend/test/designerFit.preservation.test.ts` (6 tests): a successful call writes no INFO or WARN line; a thrown call keeps the INFO `mcp_call_failed` line; rules 1 to 74 as literals (house, no pets; pets variant of 67; no-house variant of 68); `DEFAULT_TOOL_ALLOWLIST` literal 21 names.
+- `frontend/src/chat/toolLabel.preservation.test.ts` (12 tests): the 10 existing labels, the fallback, `mystery_tool`. No backend import.
+- `styles.json` is not edited by any task; it is checked in task 3.12 (no test needed).
+
+Existing tests checked for order or pin conflicts. NOTHING was edited in task 2. Planned changes, to be made in the task named:
+- `src/suggestPlants.property.test.ts` Property 31: covers ONLY the bed-only path (`suggestPlants`). Bed-only keeps its order. **No change needed.**
+- `src/golden.designer.preservation.test.ts` and `src/golden/designer.suggest.golden.json`: bed-only. **No change.**
+- `src/suggestPlants.preserve.test.ts`, describe "suggestPlantsForFootprint keeps every existing field, score and order": compares the footprint list to a reference sorted by score then id with `toEqual`. Fits-first changes that order when fit and non-fit plants mix. **Task 3.3 change:** compare ids as sets and each entry per id (still exact), and check order as fits group first, then score desc, then id asc, within each group. The bed-only describe in that file needs no change. Reason: spec-mandated fits-first ranking on footprint results. Also, its reference ignores `fits`, `fitCount`, `flowerColour`, so the stripped-field list gains `fits` (and `flowerColour` if returned).
+- `src/suggestPlants.notes.test.ts` "changes neither scores nor order" (line 42): footprint order by score then id. **Task 3.3 change:** same fits-group-then-score-then-id key. Other tests in that file need no change.
+- `src/suggestPlantsSingle.preserve.test.ts`: builds its expectation from library functions, so it follows the new order. No change expected.
+- Catalogue pins, edited in task 3.2 only: `test/catalogue.test.ts` and `src/plants/catalogue.test.ts` to exactly 55 entries, new hashes, and the new toxicity split (4 new plants = 2 non_toxic, 2 not_listed; verify after the merge).
+- Task 3.9 (spec-mandated): `backend/test/systemPrompt.efficiency.test.ts` and `backend/test/systemPrompt.designerPolish.test.ts` rule count 74 to 76 (exact).
+- Note: after the fix, the new `fits` field on bed-only suggestions means the existing exact-key test in `src/suggestPlants.preserve.test.ts` ("returns no recommendedCount, reasons or notes", exact key list) will fail. **Task 3.3 change:** add `fits` to that exact key list. Reason: the user decision that the bed-only shape gains `fits`. My new bed-only shape test strips `fits` before its exact `toEqual`, so it passes before and after.
+
+## designer-fit task 3.2: catalogue merge and backfill (51 -> 55 plants)
+- `src/plants/catalogue.json`: appended canna_lily, dwarf_ixora, dwarf_golden_penda and pentas from `docs/new-plants-bright.json` (unchanged, plus their `flowerColour` from Requirement 2.9). Added `flowerColour` to the 14 named existing plants. Appended the tag `bright_flowers` (at the end of the tag list) to hibiscus, grevillea, bottlebrush, kangaroo_paw, pigface and clivia. No `sun`, `matureSpread` or other value changed; `styles.json` untouched.
+- User-approved test updates (pins only, exact):
+  - `test/catalogue.test.ts`: "has 51 entries" became "has 55 entries" (count). The two sha256 pins became `93a66ffa...367eca` (ids and categories) and `81154b44...fc3c1a` (every other field). Reason: four plants added, `flowerColour` and `bright_flowers` added. The new values are the hashes the test computed from the merged file after I checked its content.
+  - `src/plants/catalogue.test.ts`: "between 36 and 51" became "between 36 and 55" (upper bound only, so the count test below stays the strict one); "exactly 51" became "exactly 55"; toxicity split 13 / 14 / 24 became 15 non_toxic / 14 toxic / 26 not_listed (the new plants are canna_lily and dwarf_ixora non_toxic, dwarf_golden_penda and pentas not_listed).
+- Run one at a time, all passing: `test/catalogue.test.ts` (3), `src/plants/catalogue.test.ts` (20), `src/plants/designerFit.exploration.test.ts` (13, catalogue and schema parts now pass), `src/plants/designerFit.preservation.test.ts` (52), `src/suggestPlants.designerFit.preservation.test.ts` (see task summary). No golden changed.
+
+## designer-fit task 3.3: shared fit rule in suggest_plants (STOPPED, needs user decision)
+- `src/suggestPlants.ts`: imports `sunVerdicts`; `PlantSuggestion` gains `fits` and optional `flowerColour`; `scoreAll` sets `fits` and takes a `fitsFirst` flag. Bed-only (`suggestPlants`) keeps score-then-id order. Footprint path sorts fits, score, id, also after boosts. New `suggestPlantsForFootprintResult` returns `{ suggestions, fitCount, fitNote? }` (fitCount counted after filters, pet exclusion and size check, before limit); `suggestPlantsForFootprint` still returns the array. `flowerColour` is added on the footprint path only.
+- `src/outputSchemas.ts` (needed to compile, drift guard): `PlantSuggestionSchema` gains `fits: z.boolean()` and optional `flowerColour`. The rest of task 3.4 (server pass-through, `fitCount`, `fitNote`) is NOT done.
+- Approved test updates:
+  - `src/suggestPlants.preserve.test.ts`: footprint reference now computes `fits` with `sunVerdicts` and sorts fits, score, id (strict `toEqual` after stripping `fits` and `flowerColour`); `fits` added to the bed-only exact key list. Reason: user decision (footprint fits-first, bed-only gains `fits`).
+  - `src/suggestPlants.notes.test.ts` "changes neither scores nor order": key is now fits, score, id. Reason: footprint fits-first.
+- Exploration tests: `designerFit.exploration` 13/13 pass; `suggestPlants.fit.exploration` 3/3 pass; `suggestPlants.fitCount.exploration` 0/2 (needs task 3.4 server pass-through).
+- Full root `npm test`: 5 failures, 3 files:
+  - `src/golden.designer.preservation.test.ts` bed-only golden: differs because of (a) the new `fits` field and (b) the four merged plants from task 3.2 (canna_lily, dwarf_golden_penda, dwarf_ixora appear in the top lists), so it was already out of date after 3.2. Not edited.
+  - `test/plants.form.test.ts` (2 tests): expects 51 plants and has no form for the 4 merged plants (from task 3.2). Not edited.
+  - `src/suggestPlants.fitCount.exploration.test.ts` (2 tests): expected until task 3.4.
+
+### designer-fit task 3.3: user-approved test updates (continued)
+- `test/plants.form.test.ts`: "has all 51 plants" became 55 (both counts). Added forms matching `catalogue.json` (already present there): canna_lily `strappy`; dwarf_ixora, dwarf_golden_penda, pentas `flowering`. Reason: task 3.2 added four plants.
+- New `src/suggestPlants.newPlants.bedOnly.test.ts` (1 test, passes): with a catalogue of only the four new plants, a bed-only `suggest_plants` call returns each one with a boolean `fits`. Reason: approved update 2.
+- `src/golden.designer.preservation.test.ts` bed-only test: STOPPED. Edited as approved (literal 51-id list `ORIGINAL_51_IDS`, `fits` stripped, own server for that test via `connect()`), but it FAILS on `Open bed (pet_safe)`: the golden has 4 suggestions, the 51-plant catalogue returns 6 (extra: sage, thyme, sweet_potato position moved). The golden was captured on the 37-plant catalogue (before the 14-plant merge of task 7.3), so the 51-id list cannot match it. The `check_design` test keeps its existing 37-plant filter and passes. Golden JSON files untouched. Needs a user decision: use a literal list of the original 37 ids instead.
+
+## designer-fit task 3.3: golden preservation catalogue
+- Change: in `src/golden.designer.preservation.test.ts`, replaced the literal `ORIGINAL_51_IDS` list with `GOLDEN_37_IDS`, a literal list of the 37 plant ids the goldens were captured on (the 51 minus the 14 plants merged earlier). `fits` is still stripped from suggestions. Golden JSON files are untouched.
+- Reason: the bed-only `suggest_plants` golden was captured on 37 plants, so comparing it against 51 plants failed for reasons unrelated to the fit rule. User approved this test update.
+
+## designer-fit task 3.4: `src/suggestPlantsSingle.preserve.test.ts` (additive-only update)
+- Cause: footprint-shape answers now carry `fitCount` (always) and `fitNote` (only when `fitCount` is 0), per bugfix.md 3.1 (outputs are additive). 4 of 7 tests failed only on these keys.
+- Added a small helper `withoutFit` that strips `fitCount` and `fitNote` from the output. Reason: the legacy comparison stays exact on every other key.
+- "bed with a limit ...": exact key list gains `fitCount` and `fitNote`; the final `toEqual` now uses `withoutFit(out)`. This bed gets no fitting plant, so `fitNote` is present.
+- "polygon call ...": key list gains `fitCount` and `fitNote` (fitCount is 0 for this polygon); `toEqual` uses `withoutFit(out)`.
+- "style_id call ...": no key list; `toEqual` uses `withoutFit(r.structuredContent)`.
+- "a design with a brief ...": key list gains `fitCount` and `fitNote` (fitCount 0 for bed-1); `toEqual` uses `withoutFit(out)`.
+- Bed-only tests (1, 2) and the error-message test are unchanged. No other assertion loosened. No golden touched.
+- First run showed `fitNote` present in three of those cases, so I added it to those three key lists after confirming from the failure output.
+- Result: 7/7 pass.
+
+## designer-fit task 3.6: WARN logging for thrown calls logs the error name only
+
+- Conflict: the spec said a thrown call's WARN line carries the first 300 characters of the thrown message. Two existing tests (`backend/test/agentLoop.mcpFailLog.test.ts`, `backend/test/designerFit.preservation.test.ts`) assert the thrown message never appears in logs.
+- Decision (user): a thrown call logs `tool`, `round`, `design_id` and `error_name`, with no message text and no `error=` field. Results with `isError` still log `error=` (JSON of the joined text blocks, first 300 characters). Guard rejections (tool not offered, design id, seeded) are our own text, not thrown, so they keep `error=`.
+- Tests: the two existing tests are unchanged. In `backend/test/agentLoop.warnLog.exploration.test.ts` only the thrown-call case changed: it now expects `error_name=Error`, no `error=` and no message text. All other assertions are unchanged.
+- Docs: `.kiro/specs/designer-fit/design.md` (WARN logging) and requirement 2.4 in `bugfix.md` updated to match.
+
+## designer-fit task 3.7: step reason (done; guard rejections approved)
+
+### Follow-up (user approved): guard rejections carry a `reason`
+- `backend/src/agent/loop.ts`: dropped the `fromTool` condition. Any failed entry that was not a thrown call gets `reason` (first line split on `\r?\n`, trimmed, at most 200 characters). Thrown calls still get no `reason` and expose no message.
+- Two tests updated, only the expected entry (no other assertion changed):
+  - `backend/test/agent/loop.seeded.test.ts` (around line 121): added `reason: '403 seeded_design: This is a demo design; make a draft to change it. Call create_draft for this design, then repeat the change on the draft.'`
+  - `backend/test/agentLoop.test.ts` (around line 150): added `reason: 'Tool create_design is not available'`.
+
+### Original state (before the follow-up)
+- Done: `reason?: string` on the wire type in `backend/src/agent/types.ts` and `frontend/src/api/types.ts`. `backend/src/agent/loop.ts` sets `reason` (first line of the error text, split on `\r?\n`, trimmed, at most 200 characters) only on a failed entry whose text came from the tool itself (an MCP result with `isError`). Successful entries and thrown calls get no `reason`; the thrown message is never exposed.
+
+### Waiting for user
+- Question: should a step rejected by the loop's own guards (tool not offered, design id guard, seeded-design guard) also carry a `reason`? design.md section 4 says "a failed `toolCalls` entry" gets the first line of `content`, which would include these.
+- Why it is open: two existing tests pin the exact entry for a guard rejection and would break by gaining `reason`: `backend/test/agent/loop.seeded.test.ts` ("blocks a changing call, tells the model why, and records an error", line 121) and `backend/test/agentLoop.test.ts` (line 150, `create_design` not offered). Not purely additive for the test, so I did not touch them.
+- Current state: guard rejections get no `reason` (both tests pass).
+- Recommended option: yes, add `reason` for guard rejections (the seeded message "403 seeded_design: This is a demo design; make a draft to change it." is useful to show), and update those two tests by adding `reason` to the expected entries. Needs your approval. The code change is one condition in `loop.ts` (drop `fromTool`).
+
+## designer-fit task 3.9: designer rules 75 and 76 (done)
+
+- `backend/src/claude/systemPrompt.ts`: appended rule 75 (fit rule) and rule 76 (bright-flowers rule) after rule 74, with the exact text from bugfix.md 2.3 and 2.10. No existing rule edited.
+- Tests changed because of this spec-mandated change (user approved 74 to 76), each still an exact check:
+  - `backend/test/systemPrompt.efficiency.test.ts`: `toHaveLength(74)` to `toHaveLength(76)`. Also `prompt.endsWith(rules[73])` to `prompt.endsWith(rules[75])`, because rule 74 is no longer the last rule; the check still asserts the prompt ends with the final rule.
+  - `backend/test/systemPrompt.designerPolish.test.ts`: `rules.length` 74 to 76.
+- Passed: `systemPrompt.designerFit.exploration.test.ts` and `designerFit.preservation.test.ts` (unedited), full backend `npm test` (95 files, 773 tests), `npm run build`. No golden changed.
+
+## designer-fit task 3.10: integration tests
+- New files: `backend/test/designerFit.integration.test.ts` (3 tests) and `test/suggestPlants.flowerColour.integration.test.ts` (1 test). No production code or existing test changed.
+- Backend tests 1 and 2 run the real agent loop with a scripted model against the built MCP server (root `dist`), started and closed inside the test as in `mcp.realServer.integration.test.ts`. Test 3 uses a scripted tool that fails once. The root test uses a stdio client that spawns and closes the built server inside the test.
+- Limitation, 4.6 h / 14.0 h bed: those hours cannot be set by hand through the real server, because the sun engine computes them from structures and the date. The scenario uses a lot (20 x 30 m, north at the top) with a 12 m house along the north edge and a footprint 6 x 3.5 m at y 18 to 21.5 in its winter shadow. The test passes with `fitCount: 0`, and asserts the `fitNote` contains the winter and summer hours the server reports for that footprint (one decimal), not 4.6 and 14.0. The exact bug-report hours are covered by the root unit tests from task 1.
+- Limitation, step label: the step list label ("Applied the layout" and so on) lives in the frontend (`toolLabel.ts`), and the spec limits this task to the root and backend packages. The backend test checks the failed step's name, status and `reason`; the label mapping and reason display are tested in the frontend tests from tasks 1 and 3.8.
+- Full suites: root 154 files, 1655 tests passing; backend 96 files, 776 tests passing.
+
+## designer-fit task 5: checkpoint
+- Root `npm test` (154 files, 1655 tests), root `npm run build`, backend `npm test` (96 files, 776 tests), backend `npm run build`, frontend `npm run typecheck` and `npm run build`: all pass. Frontend `npm test`: 176 files, 1422 tests pass after the fix below.
+- Frontend failure found and fixed (not caused by designer-fit): `frontend/src/api/client.property.test.ts` ("uses the default message for the status when the body has no readable error string") failed in two full runs with counterexample `getDesigns`, status 409, body `"[]"`. Cause: `mapErrorMessage` in `frontend/src/api/errorMessage.ts` returned the does-not-fit message for every 409, even when the body had no `does_not_fit` text. The test draws a 409 only now and then, so it looked like load flakiness (see the task 13.4 note), but it is a real bug.
+- Fix (production only, one line): a 409 returns `DOES_NOT_FIT_MESSAGE` only when the backend text contains `does_not_fit`; otherwise it uses the default message for the status. `client.arrange.test.ts` (body `does_not_fit: Herb Bed`) still gets the does-not-fit message. No test or golden was edited.
+- No golden was regenerated. Spec-mandated test changes (rule count 74 to 76, in `systemPrompt.efficiency.test.ts` and `systemPrompt.designerPolish.test.ts`) are listed under task 3.9.
+
+### Waiting for user
+- Run the D3 eval against the live model and compare with the target of at most 12 tool calls.

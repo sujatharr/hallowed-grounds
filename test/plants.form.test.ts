@@ -11,7 +11,7 @@ import type { Design } from '../src/types.js';
 const FORM_VALUES = ['canopy', 'flowering', 'herb', 'strappy', 'groundcover', 'fern'];
 
 const MAPPING: Record<string, string[]> = {
-  // Entries after the first 37 were added by the designer catalogue merge (14 plants).
+  // Entries after the first 37 were added by the designer catalogue merge (14 plants); designer-fit added 4 more (canna_lily, dwarf_ixora, dwarf_golden_penda, pentas).
   canopy: [
     'lilly_pilly',
     'meyer_lemon',
@@ -34,6 +34,9 @@ const MAPPING: Record<string, string[]> = {
     'azalea',
     'camellia',
     'plumbago',
+    'dwarf_ixora',
+    'dwarf_golden_penda',
+    'pentas',
   ],
   herb: [
     'basil',
@@ -60,6 +63,7 @@ const MAPPING: Record<string, string[]> = {
     'pineapple',
     'cast_iron_plant',
     'clivia',
+    'canna_lily',
   ],
   groundcover: ['star_jasmine', 'dichondra', 'native_violet', 'pigface', 'scaevola', 'sweet_potato'],
   fern: ['boston_fern', 'birds_nest_fern', 'dwarf_banana', 'pawpaw'],
@@ -89,9 +93,9 @@ describe('validatePlant form (2.3b)', () => {
 });
 
 describe('catalogue form (2.3, 2.3c)', () => {
-  it('has all 51 plants in the mapping', () => {
-    expect(plants.length).toBe(51);
-    expect(Object.keys(EXPECTED_FORM).length).toBe(51);
+  it('has all 55 plants in the mapping', () => {
+    expect(plants.length).toBe(55);
+    expect(Object.keys(EXPECTED_FORM).length).toBe(55);
   });
 
   it('gives every plant the form from requirement 2.3', () => {

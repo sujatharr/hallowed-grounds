@@ -96,6 +96,8 @@ const PlantSuggestionSchema = z.object({
   verified: z.boolean(),
   score: z.number(),
   fit: z.object({ sunFit: z.enum(SUN_FITS), sizeFit: z.literal('fits') }),
+  fits: z.boolean(),
+  flowerColour: z.string().optional(),
   reasons: z.array(z.enum(REASON_CODES)).optional(),
   recommendedCount: z.number().int().min(1).optional(),
   brisbaneNotes: z.string().optional(),
@@ -145,6 +147,8 @@ const SuggestFootprintSchema = z.object({ summerHours: z.number(), winterHours: 
  */
 export const suggestPlantsOutput = {
   suggestions: z.array(PlantSuggestionSchema).optional(),
+  fitCount: z.number().int().min(0).optional(),
+  fitNote: z.string().optional(),
   bed: SuggestBedSchema.optional(),
   footprint: SuggestFootprintSchema.optional(),
   location: LocationSchema.optional(),
@@ -153,6 +157,8 @@ export const suggestPlantsOutput = {
       z.object({
         label: z.string(),
         suggestions: z.array(PlantSuggestionSchema),
+        fitCount: z.number().int().min(0).optional(),
+        fitNote: z.string().optional(),
         bed: SuggestBedSchema.optional(),
         footprint: SuggestFootprintSchema.optional(),
         location: LocationSchema,

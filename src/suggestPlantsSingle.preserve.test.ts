@@ -63,6 +63,11 @@ const catalogue = loadCatalogue();
 const styles = loadStyleCatalogue(fileURLToPath(new URL('./styles/styles.json', import.meta.url))).styles;
 const YEAR = new Date().getFullYear();
 const json = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
+/** designer-fit 3.4: footprint answers gain fitCount and fitNote (additive); drop them before the legacy comparison. */
+const withoutFit = (out: Record<string, any>): Record<string, any> => {
+  const { fitCount: _fitCount, fitNote: _fitNote, ...rest } = out;
+  return rest;
+};
 
 /** The output the handler gave before the batch change, built from the same library calls. */
 function legacy(
@@ -154,13 +159,13 @@ describe('suggest_plants single form is unchanged', () => {
     const r = await call({ design_id: PLAIN_ID, bed_id: 'bed-1', limit: 3 });
     expect(r.isError).toBeFalsy();
     const out = r.structuredContent!;
-    expect(Object.keys(out).sort()).toEqual(['bed', 'footprint', 'location', 'suggestions']);
+    expect(Object.keys(out).sort()).toEqual(['bed', 'fitCount', 'fitNote', 'footprint', 'location', 'suggestions']);
     expect(out.suggestions.length).toBeLessThanOrEqual(3);
     for (const s of out.suggestions) {
       expect(s.reasons).toContain('sun_fit');
       expect(typeof s.recommendedCount).toBe('number');
     }
-    expect(out).toEqual(legacy(lot(PLAIN_ID), { bedId: 'bed-1', limit: 3 }));
+    expect(withoutFit(out)).toEqual(legacy(lot(PLAIN_ID), { bedId: 'bed-1', limit: 3 }));
   });
 
   it('polygon call gives the footprint shape without a bed', async () => {
@@ -168,23 +173,23 @@ describe('suggest_plants single form is unchanged', () => {
     const r = await call({ design_id: PLAIN_ID, polygon });
     expect(r.isError).toBeFalsy();
     const out = r.structuredContent!;
-    expect(Object.keys(out).sort()).toEqual(['footprint', 'location', 'suggestions']);
-    expect(out).toEqual(legacy(lot(PLAIN_ID), { polygon }));
+    expect(Object.keys(out).sort()).toEqual(['fitCount', 'fitNote', 'footprint', 'location', 'suggestions']);
+    expect(withoutFit(out)).toEqual(legacy(lot(PLAIN_ID), { polygon }));
   });
 
   it('style_id call raises matching plants and matches the library output', async () => {
     const styleId = styles[0]!.id;
     const r = await call({ design_id: PLAIN_ID, bed_id: 'bed-2', style_id: styleId, limit: 5 });
     expect(r.isError).toBeFalsy();
-    expect(r.structuredContent).toEqual(legacy(lot(PLAIN_ID), { bedId: 'bed-2', styleId, limit: 5 }));
+    expect(withoutFit(r.structuredContent!)).toEqual(legacy(lot(PLAIN_ID), { bedId: 'bed-2', styleId, limit: 5 }));
   });
 
   it('a design with a brief gives the footprint shape for a bed-only call', async () => {
     const r = await call({ design_id: BRIEF_ID, bed_id: 'bed-1' });
     expect(r.isError).toBeFalsy();
     const out = r.structuredContent!;
-    expect(Object.keys(out).sort()).toEqual(['bed', 'footprint', 'location', 'suggestions']);
-    expect(out).toEqual(legacy(lot(BRIEF_ID, { brief: { maintenance: 'low', fragrance: true, uses: ['herbs'] } }), { bedId: 'bed-1' }));
+    expect(Object.keys(out).sort()).toEqual(['bed', 'fitCount', 'fitNote', 'footprint', 'location', 'suggestions']);
+    expect(withoutFit(out)).toEqual(legacy(lot(BRIEF_ID, { brief: { maintenance: 'low', fragrance: true, uses: ['herbs'] } }), { bedId: 'bed-1' }));
   });
 
   it('keeps the existing error messages', async () => {

@@ -37,7 +37,7 @@ import { bedSunHours } from './sun/sunHours.js';
 import { locationForPostcode } from './sun/location.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
 import { findSpot, findSpotBatch, parseFindSpotArgs, parseFindSpotBatchArgs } from './findSpot.js';
-import { suggestPlants, suggestPlantsForFootprint } from './suggestPlants.js';
+import { suggestPlants, suggestPlantsForFootprintResult } from './suggestPlants.js';
 import type { SuggestFilters } from './suggestPlants.js';
 import { getSunMap } from './sunMap.js';
 import { errorResult, okResult } from './response.js';
@@ -219,7 +219,7 @@ const setKeepInput = {
 };
 const locationNote =
   'The Location is approximate: it is the state capital for the postcode range, and Brisbane for postcodes 4000 to 4179.';
-const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points), or give footprints, a list of 1 to 10 entries { label, bed_id | polygon }, to get suggestions for every bed in one call (do not mix footprints with a top-level bed_id or polygon). With footprints, style_id, limit and the filters apply to every entry, and the answer is { results: [{ label, suggestions, bed?, footprint?, location }] } in request order. Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match, edible), recommendedCount (how many of that plant fit the footprint at a natural fullness; plant a bed to it unless the user asks for another number) and brisbaneNotes (the catalogue's growing notes, as data). When the Brief's uses include vegetables or herbs, edible plants are raised in the ranking; pass edible true to see only edible plants. When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
+const suggestPlantsDescription = `Suggest plants from the Catalogue for a bed, ranked by how well they fit the bed's sun (summer and winter hours) and size. Results come from the Catalogue only; plants marked verified false are AI-drafted and not yet checked by a person, and verified true means the plant's pet status was checked against the ASPCA. Setting pet_safe true returns only plants whose pet status is non_toxic; toxic and not_listed plants are excluded. Give exactly one of bed_id or polygon (a footprint of [x, y] points), or give footprints, a list of 1 to 10 entries { label, bed_id | polygon }, to get suggestions for every bed in one call (do not mix footprints with a top-level bed_id or polygon). With footprints, style_id, limit and the filters apply to every entry, and the answer is { results: [{ label, suggestions, bed?, footprint?, location }] } in request order. Optional style_id and the design's Brief (maintenance, fragrance) raise matching plants, and every suggestion in a polygon, style_id or Brief-aware call carries reasons (sun_fit, fragrant, low_maintenance, style_match, edible), recommendedCount (how many of that plant fit the footprint at a natural fullness; plant a bed to it unless the user asks for another number) and brisbaneNotes (the catalogue's growing notes, as data). When the Brief's uses include vegetables or herbs, edible plants are raised in the ranking; pass edible true to see only edible plants. When the design has pets, toxic plants are left out of polygon, style_id and Brief-aware calls. Plants that would scorch or sulk at the footprint are never returned. Each suggestion has fits (true when the sun suits it), and a footprint or batch answer also carries fitCount (how many plants fit, before limit) and, when that is 0, fitNote; fitting plants are listed first. Returns up to limit (default 10) suggestions plus the footprint's summer and winter sun hours and the Location used. ${locationNote} Does not change the design.`;
 const suggestPlantsInput = {
   design_id: z.unknown().describe('ID of the design.'),
   footprints: z
@@ -397,7 +397,7 @@ export function createServer(
       };
     }
     const southRad = (compassToPage(180, design.northAngle) * Math.PI) / 180;
-    const suggestions = suggestPlantsForFootprint({ polygon: footprint, summerHours, winterHours }, catalogue, {
+    const { suggestions, fitCount, fitNote } = suggestPlantsForFootprintResult({ polygon: footprint, summerHours, winterHours }, catalogue, {
       ...opts.filters,
       southVector: [Math.sin(southRad), Math.cos(southRad)] as Point,
       ...(design.brief ? { brief: design.brief } : {}),
@@ -407,6 +407,8 @@ export function createServer(
     });
     return {
       suggestions,
+      fitCount,
+      ...(fitNote !== undefined ? { fitNote } : {}),
       ...(bed ? { bed: { id: bed.id, name: bed.name, summerHours, winterHours } } : {}),
       footprint: { summerHours, winterHours },
       location,

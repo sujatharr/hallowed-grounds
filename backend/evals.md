@@ -165,6 +165,16 @@ Pass conditions for D3 (all must hold, in a single chat request):
 6. The reply ends with a finished layout and one offer of a next change, in the designer voice.
 7. The original My yard design, reloaded, is unchanged. All changes sit in a Draft.
 
+Result for D3, My yard, full brief, Sonnet:
+- 1 Dec: completed only after asking the user; 14 tool calls. There were 7 single
+  `suggest_plants` calls, one of them failed. `suggest_plants` offered port wine
+  magnolia, star jasmine and lilly pilly for a south-side bed with 4.6 h winter sun
+  and 14.0 h summer sun, then `apply_layout` rejected them twice for scorch and sulk.
+- Re-run target (unchanged): at most 12 tool calls.
+- The designer-fit spec (`fits` and `fitCount`, batch guidance, WARN logging, step
+  labels) is meant to fix this. The live re-run is manual, against the real model,
+  and is not part of `npm test`.
+
 ## Results log
 | Date | Model | Passed | Notes |
 |------|-------|--------|-------|

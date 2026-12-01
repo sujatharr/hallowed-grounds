@@ -35,7 +35,7 @@ export function mapErrorMessage(status: number, backendText: string | null | und
       return isItemNotFound(text) ? ITEM_NOT_FOUND_MESSAGE : DEFAULT_MESSAGES.not_found;
     case 409:
       // does_not_fit from the arrange route: the plants do not fit in rows and nothing changed.
-      return DOES_NOT_FIT_MESSAGE;
+      return text !== null && /does_not_fit/i.test(text) ? DOES_NOT_FIT_MESSAGE : defaultHttpMessage(status);
     case 502:
       return DEFAULT_MESSAGES.bad_gateway;
     case 503:

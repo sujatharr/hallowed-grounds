@@ -36,9 +36,13 @@ describe('brisbaneNotes on suggestions', () => {
     for (const s of suggestPlants(bed, 8, 6, catalogue, {})) expect('brisbaneNotes' in s).toBe(false);
   });
 
-  it('changes neither scores nor order', () => {
+  it('changes neither scores nor order (fitting plants first, then score, then id)', () => {
     const polygon = rect(5, 3);
     const a = suggestPlantsForFootprint({ polygon, summerHours: 8, winterHours: 6 }, catalogue, { limit: 50 });
-    expect(a.map((s) => s.id)).toEqual([...a].sort((x, y) => y.score - x.score || (x.id < y.id ? -1 : 1)).map((s) => s.id));
+    expect(a.map((s) => s.id)).toEqual(
+      [...a]
+        .sort((x, y) => Number(y.fits) - Number(x.fits) || y.score - x.score || (x.id < y.id ? -1 : 1))
+        .map((s) => s.id),
+    );
   });
 });

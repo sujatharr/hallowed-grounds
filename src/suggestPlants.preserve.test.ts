@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { loadCatalogue } from './plants/jsonPlantCatalogue.js';
 import { inscribedCircleDiameter } from './plants/overlap.js';
 import { sunFit } from './plants/sunBand.js';
+import { sunVerdicts } from './plants/sunVerdict.js';
 import type { Tag } from './plants/types.js';
 import { suggestPlants, suggestPlantsForFootprint } from './suggestPlants.js';
 import type { PlantSuggestion } from './suggestPlants.js';
@@ -31,8 +32,9 @@ const HOURS: [number, number][] = [
   [14, 9],
 ];
 
-const NEW_FIELDS = ['recommendedCount', 'brisbaneNotes'];
-function stripNew(s: PlantSuggestion): Record<string, unknown> {
+// `fits` and `flowerColour` are the designer-fit additions; `fits` is compared separately in the reference.
+const NEW_FIELDS = ['recommendedCount', 'brisbaneNotes', 'flowerColour', 'fits'];
+function stripNew(s: PlantSuggestion | Record<string, unknown>): Record<string, unknown> {
   const copy: Record<string, unknown> = { ...s };
   for (const k of NEW_FIELDS) delete copy[k];
   return copy;
@@ -86,9 +88,16 @@ function reference(
       score,
       fit: { sunFit: fit, sizeFit: 'fits' },
       reasons,
+      fits: sunVerdicts(p.sun, summer, winter).length === 0,
     });
   }
-  out.sort((a, b) => (b.score as number) - (a.score as number) || ((a.id as string) < (b.id as string) ? -1 : (a.id as string) > (b.id as string) ? 1 : 0));
+  // designer-fit: fitting plants first, then score, then id (strict, within each fits group).
+  out.sort(
+    (a, b) =>
+      Number(b.fits) - Number(a.fits) ||
+      (b.score as number) - (a.score as number) ||
+      ((a.id as string) < (b.id as string) ? -1 : (a.id as string) > (b.id as string) ? 1 : 0),
+  );
   return out.slice(0, options.limit ?? 10);
 }
 
@@ -118,7 +127,7 @@ describe('suggestPlantsForFootprint keeps every existing field, score and order'
                   ...(style ? { style } : {}),
                   hasPets,
                   limit: 50,
-                });
+                }).map(stripNew);
                 expect(actual).toEqual(expected);
                 compared += actual.length;
               }
@@ -145,6 +154,7 @@ describe('suggestPlants for a bed is unchanged', () => {
             'category',
             'commonName',
             'fit',
+            'fits',
             'id',
             'matureSpread',
             'possumFavourite',

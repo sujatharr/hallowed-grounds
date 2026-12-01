@@ -31,9 +31,9 @@ describe('catalogue.json (Requirement 1)', () => {
     expect(() => loadCatalogue()).not.toThrow();
   });
 
-  it('has between 36 and 51 plants (1.1)', () => {
+  it('has between 36 and 55 plants (1.1)', () => {
     expect(plants.length).toBeGreaterThanOrEqual(36);
-    expect(plants.length).toBeLessThanOrEqual(51);
+    expect(plants.length).toBeLessThanOrEqual(55);
   });
 
   it.each(Object.entries(CATEGORY_MINIMUMS))('has at least the minimum plants in category %s (1.2)', (category, min) => {
@@ -62,15 +62,15 @@ describe('catalogue.json (Requirement 1)', () => {
     }
   });
 
-  it('has exactly 51 plants (1.2)', () => {
-    expect(plants.length).toBe(51);
+  it('has exactly 55 plants (1.2)', () => {
+    expect(plants.length).toBe(55);
   });
 
-  it('has 13 non_toxic, 14 toxic and 24 not_listed plants (1.4)', () => {
+  it('has 15 non_toxic, 14 toxic and 26 not_listed plants (1.4)', () => {
     const count = (s: string) => plants.filter((p) => p.toxicToPets.status === s).length;
-    expect(count('non_toxic')).toBe(13);
+    expect(count('non_toxic')).toBe(15);
     expect(count('toxic')).toBe(14);
-    expect(count('not_listed')).toBe(24);
+    expect(count('not_listed')).toBe(26);
   });
 
   it('gives every toxic or non_toxic plant an aspca.org source (1.13)', () => {

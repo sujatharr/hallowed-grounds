@@ -118,7 +118,13 @@ describe('runAgentLoop on a seeded design', () => {
     expect(results[0]!.content).toContain('seeded_design');
     expect(results[0]!.content).toContain('make a draft');
     expect(result.toolCalls).toEqual([
-      { name: 'place_plant', arguments: { design_id: S }, status: 'error' },
+      {
+        name: 'place_plant',
+        arguments: { design_id: S },
+        status: 'error',
+        reason:
+          '403 seeded_design: This is a demo design; make a draft to change it. Call create_draft for this design, then repeat the change on the draft.',
+      },
     ]);
   });
 

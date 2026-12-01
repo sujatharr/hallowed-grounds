@@ -66,11 +66,30 @@ const MERGED_IDS = new Set([
 const fullCatalogue = loadCatalogue();
 const catalogue = new JsonPlantCatalogue(fullCatalogue.searchPlants({}).filter((p) => !MERGED_IDS.has(p.id)));
 
+// designer-fit task 3.3: bed-only comparison catalogue, a LITERAL list of the 37 plant ids the
+// goldens were captured on (the 51 minus the 14 merged plants), so catalogue order and later
+// additions cannot change what is compared.
+const GOLDEN_37_IDS = [
+  'basil', 'rosemary', 'lemongrass', 'vietnamese_mint', 'chives', 'oregano', 'cherry_tomato', 'chilli',
+  'eggplant', 'sweet_potato', 'silverbeet', 'meyer_lemon', 'passionfruit', 'pawpaw', 'pineapple',
+  'dwarf_banana', 'frangipani', 'hibiscus', 'society_garlic', 'lavender', 'lilly_pilly', 'grevillea',
+  'bottlebrush', 'kangaroo_paw', 'finger_lime', 'gardenia', 'azalea', 'camellia', 'plumbago', 'dichondra',
+  'native_violet', 'pigface', 'scaevola', 'birds_nest_fern', 'boston_fern', 'cast_iron_plant', 'clivia',
+];
+const golden37 = new Set(GOLDEN_37_IDS);
+const suggestCatalogue = new JsonPlantCatalogue(
+  fullCatalogue.searchPlants({}).filter((p) => golden37.has(p.id)),
+);
+
 beforeEach(async () => {
   dir = await mkdtemp(path.join(os.tmpdir(), 'hg-preserve-designer-'));
   store = new DesignStore(dir);
   await store.init();
-  const server = createServer(store, catalogue);
+  await connect(catalogue);
+});
+
+async function connect(cat: JsonPlantCatalogue) {
+  const server = createServer(store, cat);
   const [ct, st] = InMemoryTransport.createLinkedPair();
   client = new Client({ name: 'test', version: '0.0.0' });
   await Promise.all([server.connect(st), client.connect(ct)]);
@@ -78,7 +97,7 @@ beforeEach(async () => {
     await client.close();
     await server.close();
   };
-});
+}
 
 afterEach(async () => {
   await closeAll();
@@ -125,6 +144,10 @@ async function buildDesign(): Promise<string> {
   return id;
 }
 
+/** Removes the new `fits` field from each suggestion; everything else is compared strictly. */
+const stripFits = (list: unknown): unknown[] =>
+  ((list ?? []) as Array<Record<string, unknown>>).map(({ fits: _fits, ...rest }) => rest);
+
 describe('designer goldens (current behaviour preserved)', () => {
   it('check_design output equals the golden, field by field and in order', async () => {
     const design = await loadDesign(await buildDesign());
@@ -165,11 +188,14 @@ describe('designer goldens (current behaviour preserved)', () => {
     const id = await buildDesign();
     const design = await loadDesign(id);
     const golden = readGolden('designer.suggest.golden.json');
+    // Compare against the literal 37 golden plants (see GOLDEN_37_IDS).
+    await closeAll();
+    await connect(suggestCatalogue);
 
     const actual: Record<string, unknown> = {};
     for (const bed of design.beds) {
       const r = await call('suggest_plants', { design_id: id, bed_id: bed.id });
-      const suggestions = (r.structuredContent!.suggestions ?? []) as unknown[];
+      const suggestions = stripFits(r.structuredContent!.suggestions);
       actual[bed.name] = {
         suggestions,
         limits: {
@@ -181,7 +207,7 @@ describe('designer goldens (current behaviour preserved)', () => {
       };
     }
     const petSafe = await call('suggest_plants', { design_id: id, bed_id: design.beds[0]!.id, pet_safe: true });
-    actual['Open bed (pet_safe)'] = { suggestions: petSafe.structuredContent!.suggestions ?? [] };
+    actual['Open bed (pet_safe)'] = { suggestions: stripFits(petSafe.structuredContent!.suggestions) };
 
     const norm = normalise(actual);
     expect(Object.keys(norm)).toEqual(Object.keys(golden));

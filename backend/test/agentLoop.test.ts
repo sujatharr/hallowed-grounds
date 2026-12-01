@@ -147,7 +147,12 @@ describe('runAgentLoop', () => {
 
     expect(mcp.calls).toHaveLength(0);
     expect(result.toolCalls).toEqual([
-      { name: 'create_design', arguments: { name: 'new' }, status: 'error' },
+      {
+        name: 'create_design',
+        arguments: { name: 'new' },
+        status: 'error',
+        reason: 'Tool create_design is not available',
+      },
     ]);
     const last = claude.calls[1].messages.at(-1)!.content as Array<Record<string, unknown>>;
     expect(last[0]).toMatchObject({ tool_use_id: 'c1', is_error: true });

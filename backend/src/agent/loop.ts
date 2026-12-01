@@ -1,4 +1,4 @@
-import { logInfo } from '../log.js';
+import { logInfo, logWarn } from '../log.js';
 import type { ClaudeContentBlock, ClaudeMessage } from '../claude/types.js';
 import type { McpCallResult } from '../mcp/types.js';
 import { SEEDED_ERROR_CODE, SEEDED_MESSAGE, isChangingTool } from '../protection/seeded.js';
@@ -196,6 +196,7 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
       const args = use.input;
       let content: string;
       let isError: boolean;
+      let thrownName: string | undefined;
 
       if (!offered.has(use.name)) {
         content = `Tool ${use.name} is not available`;
@@ -239,10 +240,32 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
           });
           content = errorMessage(err);
           isError = true;
+          thrownName = safeErrorName(err);
         }
       }
 
-      toolCalls.push({ name: use.name, arguments: args, status: isError ? 'error' : 'ok' });
+      if (isError) {
+        // A thrown call logs the error name only, never its message. Other error text
+        // (tool result or our own guard message) is logged as JSON, cut to 300 characters.
+        if (thrownName !== undefined) {
+          logWarn('tool_failed', { tool: use.name, round, design_id: designId, error_name: thrownName });
+        } else {
+          logWarn('tool_failed', {
+            tool: use.name,
+            round,
+            design_id: designId,
+            error: JSON.stringify(content.slice(0, 300)),
+          });
+        }
+      }
+
+      const record: ToolCallRecord = { name: use.name, arguments: args, status: isError ? 'error' : 'ok' };
+      // Tool-written and guard rejection text. A thrown call's message is not exposed.
+      if (isError && thrownName === undefined) {
+        const reason = (content.split(/\r?\n/)[0] ?? '').trim().slice(0, 200);
+        if (reason.length > 0) record.reason = reason;
+      }
+      toolCalls.push(record);
       const block: ToolResultBlock = { type: 'tool_result', tool_use_id: use.id, content };
       if (isError) block.is_error = true;
       results.push(block);

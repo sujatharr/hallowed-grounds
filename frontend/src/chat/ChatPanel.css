@@ -152,6 +152,11 @@
   font-weight: var(--font-weight-bold);
 }
 
+.chat-steps__reason {
+  font-weight: var(--font-weight-normal);
+  overflow-wrap: anywhere;
+}
+
 .chat-steps__sr-only {
   position: absolute;
   width: 1px;

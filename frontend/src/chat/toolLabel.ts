@@ -13,6 +13,19 @@ const TOOL_LABELS: ReadonlyMap<string, string> = new Map([
   ['place_plant', 'Placed a plant'],
   ['check_design', 'Checked the design'],
   ['list_designs', 'Listed designs'],
+  ['get_sun_map', 'Read the sun'],
+  ['list_styles', 'Looked at styles'],
+  ['find_spot', 'Found spots'],
+  ['create_draft', 'Made a draft'],
+  ['set_brief', 'Saved your brief'],
+  ['apply_layout', 'Applied the layout'],
+  ['set_louvres', 'Set the louvres'],
+  ['arrange_bed', 'Arranged a bed'],
+  ['add_tree', 'Added a tree'],
+  ['add_area', 'Added an area'],
+  ['add_window', 'Added a window'],
+  ['set_bed_edging', 'Set the bed edging'],
+  ['set_keep', 'Marked what to keep'],
 ]);
 
 /** Total and deterministic. Map lookup, so 'constructor' and '__proto__' fall back. */

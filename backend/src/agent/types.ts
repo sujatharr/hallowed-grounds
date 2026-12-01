@@ -6,6 +6,8 @@ export interface ToolCallRecord {
   name: string;
   arguments: Record<string, unknown>;
   status: 'ok' | 'error';
+  /** First line of the tool's error text (at most 200 characters). Only on failed steps, never for thrown calls. */
+  reason?: string;
 }
 
 export interface AgentLoopParams {

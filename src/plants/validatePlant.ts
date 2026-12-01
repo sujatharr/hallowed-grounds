@@ -93,6 +93,10 @@ export function validatePlant(candidate: unknown): PlantValidationResult {
   if (!isPositiveFinite(p.matureSpread)) return fail('matureSpread', 'must be a finite number greater than 0');
   if (!isPositiveFinite(p.matureHeight)) return fail('matureHeight', 'must be a finite number greater than 0');
 
+  if (p.flowerColour !== undefined && !isNonEmptyString(p.flowerColour)) {
+    return fail('flowerColour', 'must be a non-empty string when present');
+  }
+
   if (typeof p.edible !== 'boolean') return fail('edible', 'must be a boolean');
 
   const tox = p.toxicToPets;
