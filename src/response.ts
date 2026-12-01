@@ -12,9 +12,11 @@ export function okResult(
 }
 
 /**
- * An error result. `extra.failures` adds the complete, uncut list of failures: as a second text block
- * (the backend sends all text blocks to the model) and as structuredContent. The first block stays
- * the short message. Without `extra` the result is exactly what it always was.
+ * An error result. `extra.failures` adds the complete, uncut list of failures as a second text block
+ * (the backend sends all text blocks to the model). The first block stays the short message.
+ * There is no structuredContent: a client that has the tool's outputSchema (any client that called
+ * listTools) rejects an error result whose structuredContent does not match it, and the model then
+ * never sees the failures.
  */
 export function errorResult(message: string, code?: string, extra?: { failures: readonly object[] }): CallToolResult {
   return {
@@ -23,7 +25,6 @@ export function errorResult(message: string, code?: string, extra?: { failures: 
       { type: 'text', text: message },
       ...(extra === undefined ? [] : [{ type: 'text' as const, text: JSON.stringify({ failures: extra.failures }) }]),
     ],
-    ...(extra === undefined ? {} : { structuredContent: { failures: extra.failures } as unknown as Record<string, unknown> }),
     ...(code === undefined ? {} : { _meta: { code } }),
   };
 }

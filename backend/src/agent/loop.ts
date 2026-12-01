@@ -56,6 +56,12 @@ function resultToText(result: McpCallResult): string {
   }
 }
 
+/** The class name of a thrown value, kept to plain identifier characters so it is safe to log. */
+function safeErrorName(err: unknown): string {
+  const name = err instanceof Error ? err.name : typeof err;
+  return /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(name) ? name : 'Error';
+}
+
 function errorMessage(err: unknown): string {
   if (err instanceof Error) return err.message;
   return String(err);
@@ -225,7 +231,12 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
             }
           }
         } catch (err) {
-          logInfo('mcp_call_failed', { tool: use.name, mcp_available: mcp.available !== false });
+          // The error name only (for example McpError), never the message text.
+          logInfo('mcp_call_failed', {
+            tool: use.name,
+            mcp_available: mcp.available !== false,
+            error_name: safeErrorName(err),
+          });
           content = errorMessage(err);
           isError = true;
         }

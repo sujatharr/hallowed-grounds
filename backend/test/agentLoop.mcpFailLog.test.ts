@@ -46,6 +46,7 @@ describe('runAgentLoop MCP failure logging', () => {
     const line = lines.find((l) => l.includes('INFO mcp_call_failed'));
     expect(line).toBeDefined();
     expect(line).toContain('tool=add_bed');
+    expect(line).toContain('error_name=Error');
     expect(lines.join('')).not.toContain('ERROR-DETAIL-zzz');
   });
 });

@@ -7,7 +7,6 @@ import type { SunMismatch } from './messages.js';
 import { addBed, addStructure, addTree, removeItem } from './operations.js';
 import { sunVerdicts } from './plants/sunVerdict.js';
 import type { PlantCatalogue } from './plants/types.js';
-import { suggestPlantsForFootprint } from './suggestPlants.js';
 import { bedSunDetail } from './sun/sunHours.js';
 import { compassToPage } from './sun/pageDirection.js';
 import { defaultAnalysisDates } from './sun/sunPosition.js';
@@ -203,32 +202,34 @@ function sunMismatches(
 const SUGGESTED_PLANTS = 3;
 const oneDecimal = (n: number): number => Math.round(n * 10) / 10;
 
-/** Up to 3 catalogue plants that suit the bed's sun (the same rule that rejected the plant), best first. */
+/**
+ * Up to 3 catalogue plants that suit the bed's sun (the same sun rule that rejected the plant) and
+ * are not wider than the bed. A plain scan of the catalogue: no ranking, no counts, no arrangeBed,
+ * so it costs microseconds per mismatch. `cache` shares the scan between mismatches in one bed.
+ */
 function plantsThatFit(
   design: Design,
   m: SunMismatchDetail,
   catalogue: PlantCatalogue,
-  southVector: Point,
+  cache: Map<string, string[]>,
 ): string[] {
   const bed = design.beds.find((b) => b.id === m.bedId);
   if (!bed) return [];
-  const ranked = suggestPlantsForFootprint(
-    { polygon: bed.polygon, summerHours: m.summerHours, winterHours: m.winterHours },
-    catalogue,
-    {
-      hasPets: design.hasPets,
-      southVector,
-      limit: 50,
-      ...(design.brief ? { brief: design.brief } : {}),
-    },
-  );
+  const key = `${m.bedId}|${m.plantId}`;
+  const cached = cache.get(key);
+  if (cached) return cached;
+  const xs = bed.polygon.map((p) => p[0]);
+  const ys = bed.polygon.map((p) => p[1]);
+  const minSide = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
   const ids: string[] = [];
-  for (const s of ranked) {
-    if (s.id === m.plantId) continue;
-    if (sunVerdicts(s.sun, m.summerHours, m.winterHours).length > 0) continue;
-    ids.push(s.id);
+  for (const p of catalogue.searchPlants({})) {
+    if (p.id === m.plantId || p.matureSpread > minSide) continue;
+    if (design.hasPets && p.toxicToPets.status === 'toxic') continue;
+    if (sunVerdicts(p.sun, m.summerHours, m.winterHours).length > 0) continue;
+    ids.push(p.id);
     if (ids.length === SUGGESTED_PLANTS) break;
   }
+  cache.set(key, ids);
   return ids;
 }
 
@@ -236,10 +237,10 @@ function sunEntry(
   design: Design,
   m: SunMismatchDetail,
   catalogue: PlantCatalogue,
-  southVector: Point,
+  cache: Map<string, string[]>,
   provisional: boolean,
 ): FailureEntry {
-  const ids = plantsThatFit(design, m, catalogue, southVector);
+  const ids = plantsThatFit(design, m, catalogue, cache);
   const recheck = provisional ? ' Recheck after fixing the other failures.' : '';
   const suggestion =
     ids.length > 0
@@ -491,7 +492,8 @@ export function applyLayout(
   // items that failed are missing from the design the hours were measured on.
   const mismatches = sunMismatches(work, planted, catalogue, year);
   const provisional = failures.length > 0;
-  const sunEntries = mismatches.map((m) => sunEntry(work, m, catalogue, southVector, provisional));
+  const fitCache = new Map<string, string[]>();
+  const sunEntries = mismatches.map((m) => sunEntry(work, m, catalogue, fitCache, provisional));
 
   if (failures.length > 0) {
     return {

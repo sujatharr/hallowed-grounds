@@ -97,4 +97,32 @@ describe('real MCP server through the backend McpClient', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'a rejected apply_layout is an error result (not a thrown error) with the failures list, within the timeout',
+    async () => {
+      const created = await mcp.callTool('create_design', {
+        name: 'Rejected layout',
+        postcode: '4000',
+        lot_boundary: square(0, 0, 20),
+      });
+      const draft = await mcp.callTool('create_draft', {
+        design_id: (created.structuredContent as { id: string }).id,
+        name: 'Draft',
+      });
+      const draftId = (draft.structuredContent as { id: string }).id;
+      const layout = { beds: [{ name: 'Tiny', polygon: square(1, 1, 1), plants: [{ plantId: 'chives', count: 40 }] }] };
+
+      const started = Date.now();
+      const r = await statusOf(mcp, 'apply_layout', { design_id: draftId, layout });
+      expect(r.message, `apply_layout threw: ${r.message}`).toBeUndefined();
+      expect(Date.now() - started).toBeLessThan(10_000);
+      expect(r.status).toBe('error');
+      const blocks = r.result!.content ?? [];
+      expect(blocks).toHaveLength(2);
+      const listed = JSON.parse(blocks[1]!.text as string) as { failures: Array<{ kind: string }> };
+      expect(listed.failures.map((f) => f.kind)).toEqual(['does_not_fit']);
+    },
+    TIMEOUT_MS,
+  );
 });

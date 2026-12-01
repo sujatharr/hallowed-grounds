@@ -273,6 +273,9 @@ describe('apply_layout tool result', () => {
     const [ct, st] = InMemoryTransport.createLinkedPair();
     client = new Client({ name: 'test', version: '0.0.0' });
     await Promise.all([server.connect(st), client.connect(ct)]);
+    // As the backend does at startup: this caches the output schemas, so the client validates
+    // structuredContent of every result, error results included.
+    await client.listTools();
     closeAll = async () => {
       await client.close();
       await server.close();
@@ -295,6 +298,7 @@ describe('apply_layout tool result', () => {
     expect(blocks[0]!.text).toBe(pure.message);
     expect(blocks[0]!.text!.length).toBeLessThanOrEqual(MAX_MESSAGE_LENGTH);
     expect(blocks).toHaveLength(2);
+    expect(r.structuredContent).toBeUndefined();
     const listed = JSON.parse(blocks[1]!.text!) as { failures: Failure[] };
     expect(listed.failures.map((f) => f.item)).toEqual(['Front bed', 'Bad shed', 'Overlapper', 'Shed', 'Tiny herbs', 'Sun bed']);
     expect(blocks.map((b) => b.text).join('\n')).toContain('"failures"');
