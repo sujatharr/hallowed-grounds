@@ -93,12 +93,20 @@ describe('Bug 1: backend returns blank or unhelpful replies', () => {
     const { post } = setup([withStop(response(textBlock('SECRET-REPLY-TEXT')), 'end_turn')]);
     await post();
     const info = writes.filter((l) => l.includes('INFO'));
-    expect(info).toHaveLength(1);
-    expect(info[0]).toMatch(/end_turn/);
-    expect(info[0]).toMatch(/rounds/i);
-    expect(info[0]).toMatch(/tool_calls/i);
-    expect(info[0]).not.toContain('SECRET-REPLY-TEXT');
-    expect(info[0]).not.toContain('hello');
+    expect(info).toHaveLength(2);
+    const turn = info.find((l) => l.includes('INFO chat turn'));
+    expect(turn).toBeDefined();
+    expect(turn).toMatch(/end_turn/);
+    expect(turn).toMatch(/rounds/i);
+    expect(turn).toMatch(/tool_calls/i);
+    expect(turn).not.toContain('SECRET-REPLY-TEXT');
+    expect(turn).not.toContain('hello');
+    const chatLog = info.find((l) => l.includes('INFO chat ') && !l.includes('INFO chat turn'));
+    expect(chatLog).toBeDefined();
+    expect(chatLog).toContain('time=');
+    expect(chatLog).toContain('ip=');
+    expect(chatLog).toContain('design=');
+    expect(chatLog).toContain('rounds=');
   });
 
   it('still returns 502 (never an empty 200) when the model call fails', async () => {

@@ -3,7 +3,7 @@ import type { ClaudeClientPort, ClaudeToolDef } from './claude/types.js';
 import { log } from './log.js';
 import type { McpClientPort } from './mcp/types.js';
 import { requestLog } from './requestLog.js';
-import { handleChat } from './routes/chat.js';
+import { handleChat, type ProtectionContext } from './routes/chat.js';
 import {
   handleArrangeBed,
   handleCheckDesign,
@@ -17,6 +17,9 @@ import {
   handleSetLouvres,
   handleSetPets,
 } from './routes/designs.js';
+import { accessGuard } from './protection/accessGuard.js';
+import { apiRateGuard } from './protection/apiRateGuard.js';
+import { seededGuard } from './protection/seeded.js';
 import { toErrorBody } from './server.js';
 import { DEFAULT_DIST_DIR, installStaticServing } from './static.js';
 
@@ -24,6 +27,8 @@ export interface AppDeps {
   mcp: McpClientPort;
   claude: ClaudeClientPort;
   tools: ClaudeToolDef[];
+  /** Demo protection (access code, rate limits, seeded designs). Off when absent. */
+  protection?: ProtectionContext;
   /** Overrides the 5 s design lookup timeout in the chat route (tests). */
   lookupTimeoutMs?: number;
   /** True in Production_Mode (NODE_ENV=production): serve the Web_Build. */
@@ -42,6 +47,13 @@ export function buildApp(deps: AppDeps): Hono {
   // onError inside the compose step, so next() resolves with the error response
   // and the logger records the final status exactly once.
   app.use('*', requestLog);
+
+  // Order is fixed: access code (401), API rate (429), seeded designs (403).
+  if (deps.protection) {
+    app.use('/api/*', accessGuard(deps.protection.config));
+    app.use('/api/*', apiRateGuard(deps.protection.config, deps.protection.apiLimiter));
+    app.use('/api/designs/*', seededGuard(deps.protection.seeded));
+  }
 
   app.post('/api/chat', (c) => handleChat(c, deps));
   app.get('/api/designs', (c) => handleListDesigns(c, deps));

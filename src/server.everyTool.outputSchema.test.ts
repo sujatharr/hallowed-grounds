@@ -271,6 +271,15 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
     expect(none.res!.structuredContent!.candidates).toEqual([]);
   });
 
+  it('get_demo_info success result conforms to its output schema', async () => {
+    expect(schemas.has('get_demo_info'), 'get_demo_info has no output schema').toBe(true);
+    const r = await call('get_demo_info', {});
+    expect(r.thrown, r.thrown).toBeUndefined();
+    expect(r.res!.isError, JSON.stringify(r.res!.content)).toBeFalsy();
+    expect(r.errors, JSON.stringify(r.errors)).toBeUndefined();
+    expect(Array.isArray(r.res!.structuredContent!.seededIds)).toBe(true);
+  });
+
   it('every registered tool with an output schema has a case in this suite', async () => {
     const covered = new Set([
       'find_spot',
@@ -297,6 +306,7 @@ describe('Bug 4: place_plant output must match its declared schema', () => {
       'set_louvres',
       'set_bed_edging',
       'set_keep',
+      'get_demo_info',
     ]);
     const missing = [...schemas.keys()].filter((n) => !covered.has(n));
     expect(missing, `tools without a conformance case: ${missing.join(', ')}`).toEqual([]);

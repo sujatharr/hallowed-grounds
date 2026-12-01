@@ -15,8 +15,8 @@ function isItemNotFound(backendText: string | null): boolean {
  * 404 never shows the backend text, so raw ids and status tokens cannot leak. 400 appends the
  * backend text only when it adds information the Frontend phrase does not already contain.
  */
-export function mapErrorMessage(status: number, backendText: string | null): string {
-  const text = backendText !== null && backendText.trim() !== '' ? backendText.trim() : null;
+export function mapErrorMessage(status: number, backendText: string | null | undefined): string {
+  const text = backendText != null && backendText.trim() !== '' ? backendText.trim() : null;
   switch (status) {
     case 400: {
       const base = DEFAULT_MESSAGES.bad_request;
@@ -25,6 +25,12 @@ export function mapErrorMessage(status: number, backendText: string | null): str
       if (text.toLowerCase().includes(baseStem)) return base;
       return `The request was not accepted: ${text}`;
     }
+    case 401:
+      return DEFAULT_MESSAGES.unauthorized;
+    case 403:
+      return text ?? DEFAULT_MESSAGES.forbidden;
+    case 429:
+      return text ?? DEFAULT_MESSAGES.rate_limited;
     case 404:
       return isItemNotFound(text) ? ITEM_NOT_FOUND_MESSAGE : DEFAULT_MESSAGES.not_found;
     case 409:

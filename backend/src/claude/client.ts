@@ -19,7 +19,7 @@ export interface AnthropicLike {
     create(
       body: Record<string, unknown>,
       options?: { timeout?: number },
-    ): Promise<{ content: unknown[]; stop_reason?: string | null }>;
+    ): Promise<{ content: unknown[]; stop_reason?: string | null; usage?: unknown }>;
   };
 }
 
@@ -49,7 +49,7 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
     messages: ClaudeMessage[];
     tools: ClaudeToolDef[];
   }): Promise<ClaudeResponse> {
-    let res: { content: unknown[]; stop_reason?: string | null };
+    let res: { content: unknown[]; stop_reason?: string | null; usage?: unknown };
     try {
       res = await this.sdk.messages.create(
         {
@@ -77,6 +77,10 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
     });
     const out: ClaudeResponse = { content };
     if (typeof res.stop_reason === 'string') out.stopReason = res.stop_reason;
+    const u = (res.usage ?? {}) as { input_tokens?: unknown; output_tokens?: unknown };
+    if (Number.isFinite(u.input_tokens) && Number.isFinite(u.output_tokens)) {
+      out.usage = { inputTokens: u.input_tokens as number, outputTokens: u.output_tokens as number };
+    }
     return out;
   }
 }

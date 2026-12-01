@@ -12,6 +12,8 @@ export interface ClaudeResponse {
   content: ClaudeContentBlock[];
   /** Why the model stopped (e.g. "end_turn", "tool_use", "max_tokens"). */
   stopReason?: string;
+  /** Token counts for this call; absent when the API did not report numbers. */
+  usage?: { inputTokens: number; outputTokens: number };
 }
 
 export interface ClaudeToolDef {

@@ -91,6 +91,7 @@ describe('Preservation: system prompt', () => {
     fc.assert(
       fc.property(designArb, (d) => {
         const angle = d.qa * 90;
+        const seeded = false; // task 10.6: the extra header line is 'yes' or 'no'; no seeded option here, so 'no'
         const b = { x0: d.x0, x1: d.x0 + d.w, y0: d.y0, y1: d.y0 + d.h };
         const design = {
           id: d.id,
@@ -115,6 +116,7 @@ describe('Preservation: system prompt', () => {
           `- id: ${d.id}`,
           `- name: ${d.name}`,
           `- northAngle: ${angle} degrees`,
+          `- demo design (protected, read-only): ${seeded ? 'yes' : 'no'}`,
           '',
           'Compass-to-page table (units are metres; left, right, top and bottom always mean the page, never the compass):',
           `northAngle is ${angle} degrees, clockwise from the top of the page to true north.`,

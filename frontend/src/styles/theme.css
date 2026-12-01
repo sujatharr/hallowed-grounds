@@ -376,6 +376,7 @@
   --stacked-plan-height: max(50vh, 20rem);
   --stacked-chat-height: max(60vh, 24rem);
   --radius: 6px;
+  --radius-pill: 999px;
   --border-width: 1px;
   --stroke-width-plan: 2;
 }

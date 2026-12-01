@@ -4,6 +4,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import { isValidDesignId, newDesignId } from './ids.js';
 import { log } from './log.js';
+import { seededIds } from './demoSeed.js';
 import { checkDesign } from './checkDesign.js';
 import { setBrief } from './brief.js';
 import { createDraft } from './drafts.js';
@@ -848,6 +849,17 @@ export function createServer(
       annotations: { readOnlyHint: true, idempotentHint: true },
     },
     guard(async () => okResult({ designs: await store.listSummaries() })),
+  );
+
+  server.registerTool(
+    'get_demo_info',
+    {
+      description: 'Returns the ids of the protected demo designs (empty unless DEMO_SEED is true). Arguments are ignored.',
+      inputSchema: {},
+      outputSchema: { seededIds: z.array(z.string()) },
+      annotations: { readOnlyHint: true, idempotentHint: true },
+    },
+    guard(async () => okResult({ seededIds: process.env.DEMO_SEED === 'true' ? seededIds() : [] })),
   );
 
   server.registerResource(

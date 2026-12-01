@@ -26,10 +26,13 @@ export function useChat(
   pending: boolean;
   error: ApiError | null;
   send: (text: string) => void;
+  restoredText: { text: string } | null;
 } {
   const [state, dispatch] = useReducer(conversationReducer, initialConversation);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  /** Text of a send refused with 401, for the panel to put back in its input. */
+  const [restoredText, setRestoredText] = useState<{ text: string } | null>(null);
   const counterRef = useRef(state.counter);
   // Design_Id_Guard: the current design id and one Request_Sequence per request kind.
   const designIdRef = useRef(designId);
@@ -100,12 +103,18 @@ export function useChat(
         (err: unknown) => {
           if (!isChatFresh()) return;
           setPending(false);
-          setError(err as ApiError);
+          const apiErr = err as ApiError;
+          if (apiErr.info?.kind === 'unauthorized') {
+            dispatch({ type: 'access_required', content: apiErr.message });
+            setRestoredText({ text });
+            return;
+          }
+          setError(apiErr);
         },
       );
     },
     [designId, pending, state.messages, onDesignUpdated, onDraftCreated],
   );
 
-  return { state, pending, error, send };
+  return { state, pending, error, send, restoredText };
 }

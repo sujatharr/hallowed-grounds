@@ -43,3 +43,55 @@ describe('system prompt instructions', () => {
     expect(prompt).toContain('Tool results show the latest state of the Design');
   });
 });
+
+describe('demo protection: Seeded_Flag line and rules 69, 70', () => {
+  const FLAG_NO = 'demo design (protected, read-only): no';
+  const FLAG_YES = 'demo design (protected, read-only): yes';
+  const seededPrompt = buildSystemPrompt(design, { seeded: true });
+  const explicitFalse = buildSystemPrompt(design, { seeded: false });
+
+  const snapshotOf = (text: string): string => {
+    const start = text.indexOf('<design_snapshot>');
+    const end = text.indexOf('</design_snapshot>');
+    return text.slice(start, end + '</design_snapshot>'.length);
+  };
+
+  it('3.18: no options gives the line with "no" and keeps existing wording', () => {
+    expect(prompt).toContain(FLAG_NO);
+    expect(prompt).not.toContain(FLAG_YES);
+    expect(prompt).toContain('thoughtful garden designer');
+    expect(explicitFalse).toContain(FLAG_NO);
+    expect(explicitFalse).toBe(prompt);
+  });
+
+  it('3.18: seeded true gives the line with "yes"', () => {
+    expect(seededPrompt).toContain(FLAG_YES);
+    expect(seededPrompt).not.toContain(FLAG_NO);
+  });
+
+  it('3.19: rule 69 says make a draft first and change only the draft', () => {
+    for (const text of [prompt, seededPrompt]) {
+      expect(text).toContain('69. ');
+      expect(text).toContain('never change this design');
+      expect(text).toContain('Call create_draft first');
+      expect(text).toContain("using the draft's id as design_id");
+      expect(text).toContain('because the original is a demo design');
+    }
+  });
+
+  it('3.20, 5.7a: rule 70 handles "403 seeded_design" by making a draft, an exception to rule 56', () => {
+    for (const text of [prompt, seededPrompt]) {
+      expect(text).toContain('70. ');
+      expect(text).toContain('403 seeded_design');
+      expect(text).toContain('Call create_draft, repeat the change on the draft, and carry on');
+      expect(text).toContain('the one exception to rule 56');
+    }
+  });
+
+  it('the design_snapshot is identical with and without the option', () => {
+    const base = snapshotOf(prompt);
+    expect(base).toContain('design-abc-123');
+    expect(snapshotOf(seededPrompt)).toBe(base);
+    expect(base).not.toContain('demo design');
+  });
+});

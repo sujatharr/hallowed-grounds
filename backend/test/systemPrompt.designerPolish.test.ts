@@ -1,5 +1,5 @@
 /**
- * designer-polish: rules 58 to 68 of the System_Prompt, and the preservation of rules 1 to 57.
+ * designer-polish: rules 58 to 70 of the System_Prompt, and the preservation of rules 1 to 57.
  *
  * Feature: designer-polish, Property 18: Prompt rules are present and stable
  * **Validates: Requirements 4.1 to 4.12, 9.7, 15.14, 16.1 to 16.6, 16.10, 16.12 to 16.16**
@@ -108,10 +108,10 @@ const RULES_36_TO_57: string[] = [
   `57. Follow the designer voice: start with one opening line ("Here is a layout for your brief:"), then short bullets, one decision each with its reason. Use plain words, metres and compass directions from the compass table, with no internal tool names in replies.`,
 ];
 
-describe('rules 58 to 68 are appended in order', () => {
-  it('numbers them 58 to 68 with no gaps, after rule 57', () => {
+describe('rules 58 to 70 are appended in order', () => {
+  it('numbers them 58 to 70 with no gaps, after rule 57', () => {
     const rules = rulesOf(withHouse);
-    expect(rules.length).toBe(68);
+    expect(rules.length).toBe(70);
     rules.forEach((r, i) => expect(r.startsWith(`${i + 1}. `), `rule ${i + 1}`).toBe(true));
   });
 });

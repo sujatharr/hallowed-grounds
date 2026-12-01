@@ -1,5 +1,6 @@
 import { ApiError, DEFAULT_MESSAGES } from './errors';
 import { mapErrorMessage } from './errorMessage';
+import { ACCESS_HEADER, getAccessCode } from '../access/accessCode';
 import type { ChatMessage, ChatResponse, CheckResult, Design, DesignSummary, Season, SunMap } from './types';
 
 export interface CreateDesignInput {
@@ -18,9 +19,19 @@ function errorText(body: unknown): string | null {
   return null;
 }
 
-function statusError(status: number, body: unknown): ApiError {
+function statusError(status: number, body: unknown, retryAfter?: string | null): ApiError {
   const message = mapErrorMessage(status, errorText(body));
   switch (status) {
+    case 401:
+      return new ApiError({ kind: 'unauthorized', message });
+    case 403:
+      return new ApiError({ kind: 'forbidden', message });
+    case 429: {
+      const seconds = retryAfter != null && retryAfter.trim() !== '' ? Number(retryAfter) : NaN;
+      return Number.isFinite(seconds) && seconds >= 0
+        ? new ApiError({ kind: 'rate_limited', message, retryAfterSeconds: seconds })
+        : new ApiError({ kind: 'rate_limited', message });
+    }
     case 400:
       return new ApiError({ kind: 'bad_request', message });
     case 404:
@@ -51,7 +62,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       parsed = false;
     }
 
-    if (!res.ok) throw statusError(res.status, parsed ? body : undefined);
+    if (!res.ok) throw statusError(res.status, parsed ? body : undefined, res.headers.get('Retry-After'));
     if (!parsed) throw new ApiError({ kind: 'unreadable', message: DEFAULT_MESSAGES.unreadable });
     return body as T;
   } catch (e) {
@@ -60,12 +71,27 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
 }
 
+/** Adds the stored access code as X-Access-Code. Used only by write calls, never by GETs. */
+function withAccess(init: RequestInit): RequestInit {
+  const code = getAccessCode();
+  if (code === '') return init;
+  return { ...init, headers: { ...(init.headers as Record<string, string> | undefined), [ACCESS_HEADER]: code } };
+}
+
 function jsonPost(body: unknown): RequestInit {
-  return {
+  return withAccess({
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
-  };
+  });
+}
+
+function jsonPut(body: unknown): RequestInit {
+  return withAccess({
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 }
 
 export function getDesigns(): Promise<DesignSummary[]> {
@@ -92,50 +118,38 @@ export function createDesign(input: CreateDesignInput): Promise<Design> {
 }
 
 export function setPets(id: string, hasPets: boolean): Promise<Design> {
-  return request<Design>(`/api/designs/${encodeURIComponent(id)}/pets`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ hasPets }),
-  });
+  return request<Design>(`/api/designs/${encodeURIComponent(id)}/pets`, jsonPut({ hasPets }));
 }
 
 export function removeItem(designId: string, itemId: string): Promise<Design> {
   return request<Design>(
     `/api/designs/${encodeURIComponent(designId)}/items/${encodeURIComponent(itemId)}`,
-    { method: 'DELETE' },
+    withAccess({ method: 'DELETE' }),
   );
 }
 
 export function clearPlants(designId: string): Promise<Design> {
-  return request<Design>(`/api/designs/${encodeURIComponent(designId)}/clear-plants`, { method: 'POST' });
+  return request<Design>(`/api/designs/${encodeURIComponent(designId)}/clear-plants`, withAccess({ method: 'POST' }));
 }
 
 export function arrangeBed(designId: string, bedId: string): Promise<Design> {
   return request<Design>(
     `/api/designs/${encodeURIComponent(designId)}/beds/${encodeURIComponent(bedId)}/arrange`,
-    { method: 'POST' },
+    withAccess({ method: 'POST' }),
   );
 }
 
 export function setLouvres(designId: string, structureId: string, state: 'open' | 'closed'): Promise<Design> {
   return request<Design>(
     `/api/designs/${encodeURIComponent(designId)}/structures/${encodeURIComponent(structureId)}/louvres`,
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ state }),
-    },
+    jsonPut({ state }),
   );
 }
 
 export function setKeep(designId: string, itemId: string, keep: boolean): Promise<Design> {
   return request<Design>(
     `/api/designs/${encodeURIComponent(designId)}/items/${encodeURIComponent(itemId)}/keep`,
-    {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ keep }),
-    },
+    jsonPut({ keep }),
   );
 }
 

@@ -1,5 +1,6 @@
 import type { ClaudeClientPort, ClaudeMessage, ClaudeToolDef } from '../claude/types.js';
 import type { McpClientPort } from '../mcp/types.js';
+import type { SeededRegistry } from '../protection/seeded.js';
 
 export interface ToolCallRecord {
   name: string;
@@ -21,6 +22,8 @@ export interface AgentLoopParams {
   roundLimit?: number;
   /** Ids of Drafts of the Chat_Design that existed at request start. Defaults to none. */
   draftIdsAtStart?: readonly string[];
+  /** Demo designs that changing tool calls may not touch. Absent means nothing is protected. */
+  seeded?: SeededRegistry;
 }
 
 export interface AgentLoopResult {
@@ -32,6 +35,8 @@ export interface AgentLoopResult {
   rounds: number;
   /** Id from the last successful create_draft in this request; absent if none. */
   createdDraftId?: string;
+  /** Token usage summed over all rounds; absent when no round reported usage. */
+  usage?: { inputTokens: number; outputTokens: number };
 }
 
 // Wire types mirrored from the MCP server (src/types.ts DesignSummary, src/sunMap.ts).

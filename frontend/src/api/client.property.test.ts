@@ -19,6 +19,9 @@ const nonOkStatus = fc.oneof(
 function expectedKind(status: number): string {
   switch (status) {
     case 400: return 'bad_request';
+    case 401: return 'unauthorized';
+    case 403: return 'forbidden';
+    case 429: return 'rate_limited';
     case 404: return 'not_found';
     case 502: return 'bad_gateway';
     case 503: return 'unavailable';
@@ -46,6 +49,9 @@ async function rejection(p: Promise<unknown>): Promise<unknown> {
 
 const defaultMessageFor: Record<number, string> = {
   400: 'The request was not accepted.',
+  401: 'Enter the access code to chat or edit',
+  403: 'This is a demo design; make a draft to change it',
+  429: 'Too many requests. Try again later.',
   404: 'The design was not found.',
   502: 'The groundskeeper or the design service failed. You can try again.',
   503: 'The design service is unavailable. Try again later.',

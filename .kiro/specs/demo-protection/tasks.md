@@ -1,0 +1,291 @@
+# Implementation Plan: demo-protection
+
+## Overview
+
+The work follows the design document: backend building blocks first (each with its tests), then the MCP server seed, then the wiring in the chat route and `buildApp`, then startup, then the Frontend. Each group ends with a checkpoint.
+
+Source of truth: `requirements.md` (Requirements 1 to 6) and `design.md` (components, Properties 1 to 15).
+
+## Run rules (apply to every task)
+
+- Do one task at a time, never in parallel. Do not start a task before the one before it is finished and its checkpoint, if any, has passed.
+- Run one `npm test`, one `npm run typecheck` or one `npm run build` at a time. Set `cwd` to the package that the task touched: the repository root (MCP server), `backend/` or `frontend/`. A command may be followed by `--` and one file path, for example `npm test -- test/protection/accessGuard.test.ts`.
+- Tests that need `backend/test/helpers/fakes.ts` live under `backend/test/` (not in `backend/src/`), because the backend `tsconfig.json` has `rootDir` set to `src` and a test in `src/` that imports from `test/` breaks `npm run build` with TS6059. Backend test files for this spec go in `backend/test/protection/`, `backend/test/routes/` and `backend/test/agent/`. Import source modules as `../../src/...` and the fakes as `../helpers/fakes.js`. Do not change `backend/tsconfig.json`.
+- The terminal is for those three commands only. Read, search and edit files with the built-in file tools. Do not edit files through the shell.
+- Do not use git. Do not run `npm install`. Add no dependency without asking the user.
+- Never read, print or search `backend/.env` or any other `.env` file. Do not open `.env.example` either (the name matches the pattern). Where a task needs a value or a line in an env file, give the exact text to the user and ask them to add it.
+- Tests read no `.env` file. They pass env values as plain objects.
+- Write tests first. A new test for a behaviour must fail for the right reason before the code is written, except where a task says it is a regression test that may already pass.
+- Property tests use fast-check with `numRuns: 20`.
+- Never weaken, skip or delete a test. Never regenerate a golden file. If an existing test or golden fails because of this work, stop and ask the user. Do not edit that test.
+- Disk-touching tests follow the project's Windows temp-dir conventions (see the `disk-touching-tests-windows-conventions` memory).
+- Nothing may write the access code, the API key or message text to a log, an error body or a test snapshot.
+- If a task still fails after 3 honest attempts, stop and write the problem to `KIRO_NOTES.md`.
+- When every check of a checkpoint passes, continue to the next task without waiting.
+- Tasks marked with `*` are optional property tests. Everything else is required, including all example and preservation tests.
+
+## Tasks
+
+- [x] 1. Baseline
+  - Run `npm test` in `backend/`, in the repository root and in `frontend/`, one at a time. Note any test that already fails. Do not change it.
+  - _Requirements: 6.1, 6.2, 6.10_
+
+- [x] 2. Protection configuration
+  - [x] 2.1 Write tests in `backend/test/protection/config.test.ts`
+    - `parsePositiveInt`: `'5'` gives 5; `undefined`, `''`, `'0'`, `'-3'`, `'abc'`, `'1.5'`, `' 7 '` give the fallback.
+    - `loadProtectionConfig({})` gives every default: `apiRatePerMinute` 300, `chatRatePerHour` 20, `chatDailyCap` 200, `maxMessageChars` 2000, `maxHistoryMessages` 40, `maxTotalChars` 20000, `trustedHops` 1, `draftMaxAgeHours` 24, `trustProxy` false, `demoSeed` false, `accessCode` undefined.
+    - A blank or whitespace `DEMO_ACCESS_CODE` gives `accessCode` undefined. `TRUST_PROXY` is true only for the exact string `'true'`; same for `DEMO_SEED`.
+    - `DEMO_DRAFT_MAX_AGE_HOURS` `'0.5'` gives 0.5; `'0'` and `'x'` give 24.
+    - _Requirements: 1.1, 2.10, 2.11, 2.15, 3.9_
+  - [x] 2.2 Write `backend/src/protection/config.ts` as in the design
+    - Exports `ProtectionConfig`, `parsePositiveInt`, `parsePositiveNumber`, `loadProtectionConfig`. Do not change `backend/src/config.ts`.
+    - _Requirements: 1.1, 2.1, 2.2, 2.3, 2.11, 2.15, 3.8_
+  - [ ]* 2.3 Property test: env fallback
+    - For any string `s`, `parsePositiveInt(s, d)` is `Number(s)` when `s` is a positive whole number, otherwise `d`.
+    - **Property 10: Env fallback**
+    - _Requirements: 2.10_
+  - [x] 2.4 Ask the user to add the env lines
+    - In the final report of this task, list the lines for `backend/.env.example`: `DEMO_ACCESS_CODE=change-me`, `TRUST_PROXY=false`, `TRUST_PROXY_HOPS=1`, `API_RATE_PER_MINUTE=300`, `CHAT_RATE_PER_HOUR=20`, `CHAT_DAILY_CAP=200`, `CHAT_MAX_MESSAGE_CHARS=2000`, `CHAT_MAX_HISTORY_MESSAGES=40`, `CHAT_MAX_TOTAL_CHARS=20000`, `DEMO_SEED=false`, `DEMO_DRAFT_MAX_AGE_HOURS=24`. Ask the user to add them. Do not open the file.
+    - _Requirements: 1.3_
+
+- [x] 3. Access guard
+  - [x] 3.1 Write tests in `backend/test/protection/accessGuard.test.ts`
+    - **Table-driven test over every protected route (required).** Build the real app with `buildApp` and fake MCP and Claude ports, with `protection` set and an access code. The table lists every non-GET route registered in `backend/src/app.ts`: `POST /api/chat`, `POST /api/designs`, `PUT /api/designs/:id/pets`, `PUT /api/designs/:id/structures/:sid/louvres`, `DELETE /api/designs/:id/items/:itemId`, `PUT /api/designs/:id/items/:itemId/keep`, `POST /api/designs/:id/clear-plants` and `POST /api/designs/:id/beds/:bedId/arrange`. Use a valid v4 design id. For each row assert: no header gives 401, a wrong header gives 401, the right header does not give 401, and the fake MCP port was not called for the 401 cases.
+    - The same table also includes one unlisted method and path (for example `PATCH /api/designs/:id` and `POST /api/other`) and asserts 401, to prove it fails closed.
+    - Open routes without a code are not 401: `GET /api/designs`, `GET /api/designs/:id`, `GET /api/designs/:id/check`, `GET /api/designs/:id/sun-map?season=summer`.
+    - Dev_Mode: with no `accessCode`, every row above is not 401 without a header.
+    - No echo: the 401 body and every response header contain neither the supplied value nor the real code.
+    - Unit: `codesEqual` is true for equal strings, false for different ones, for the empty string, and for strings of different length; `isProtectedRequest` for GET, HEAD, OPTIONS (false) and POST, PUT, DELETE, PATCH (true) under `/api/`, and false outside `/api/`.
+    - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 5.1, 5.2, 5.3_
+  - [x] 3.2 Write `backend/src/protection/accessGuard.ts` as in the design
+    - `isProtectedRequest`, `codesEqual` (SHA-256 of both values, then `crypto.timingSafeEqual`), `accessGuard`. The 401 message is the constant "Enter the access code to chat or edit."
+    - _Requirements: 1.4, 1.5, 1.6, 1.7, 1.9_
+  - [ ]* 3.3 Property tests
+    - `codesEqual(s, e)` is true if and only if `s === e`. For any non-GET method and any path under `/api/`, `isProtectedRequest` is true. For any supplied code, the 401 body and headers do not contain it.
+    - **Properties 1, 2 and 3**
+    - _Requirements: 1.4, 1.6, 1.7_
+
+- [x] 4. Visitor key and IP hash
+  - [x] 4.1 Write tests in `backend/test/protection/visitor.test.ts`
+    - `trustProxy` false: the key is the socket address and `X-Forwarded-For` is ignored.
+    - `trustProxy` true, hops 1: the key is the last entry. `X-Forwarded-For: a, b, c` gives `c`. Entries are trimmed and empty entries dropped.
+    - Hops 2: `a, b, c` gives `b`.
+    - Fewer entries than hops, or a missing header: the key is the socket address.
+    - **Spoof test (required).** Two requests with the same last entry and different first entries (`1.1.1.1, real` and `9.9.9.9, 8.8.8.8, real`) give the same key. A route test builds the app with an hourly chat limit of 2 (or an API limit of 2) and sends requests from one real client with a different spoofed first entry each time. The third request is 429 in every case, and the fake Claude port is not called for the rejected request. Pass the socket address through the third argument of `app.request`.
+    - `hashVisitor`: same input gives the same 12-character hex output, different inputs differ, and the output does not contain the input.
+    - _Requirements: 2.1, 2.1a, 2.1b, 2.1c, 4.4, 4.9, 5.5_
+  - [x] 4.2 Write `backend/src/protection/visitor.ts` as in the design
+    - `visitorKey` takes the entry `entries.length - trustedHops` from the end. `hashVisitor` uses HMAC-SHA256 with a per-process random salt, truncated to 12 hex characters.
+    - _Requirements: 2.1, 2.1a, 2.1b, 2.1c, 4.9_
+  - [ ]* 4.3 Property tests
+    - For any prefix of extra entries, the key is unchanged. For `n >= hops` entries the key is entry `n - hops`.
+    - **Properties 7 and 8**
+    - _Requirements: 2.1c, 5.5_
+  - Note: the route part of the spoof test needs the guards from tasks 5 and 6. Write the unit part now and finish the route part in task 11.4, where the test is named in that task as well.
+
+- [x] 5. Chat limiter (hourly and daily)
+  - [x] 5.1 Write tests in `backend/test/protection/chatLimiter.test.ts` with a controllable clock
+    - With `perHour` 3: the first 3 calls from one key are ok, the 4th is not, with scope `hour` and a `retryAfterSeconds` equal to the time until the oldest call is one hour old (rounded up). After advancing the clock past that, a call is ok again. A different key is not affected.
+    - With `dailyCap` 5 and many keys: the 6th call in total is rejected with scope `day`. The hourly check comes first when both are exceeded.
+    - **Brisbane midnight reset (required).** Use fixed UTC instants: the cap is reached at 2025-06-10T13:59:00Z (23:59 Brisbane), the next call is rejected with `retryAfterSeconds` of 60 and the message names midnight Brisbane time; at 2025-06-10T14:00:00Z (00:00 Brisbane on 11 June) a call is ok and the daily count has restarted. Also check that 2025-06-10T13:59:59.999Z is still the old day. Also check a date in January and a date in July, to show there is no daylight-saving shift.
+    - A rejected call changes no counter: calling again immediately gives the same `retryAfterSeconds`.
+    - Messages are plain and mention minutes (hour) or hours (day); they contain no key.
+    - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.9, 5.4_
+  - [x] 5.2 Write `backend/src/protection/chatLimiter.ts` as in the design
+    - `ChatLimiter` with an injectable clock, a fixed UTC+10 day key, the 10,000-key memory bound.
+    - _Requirements: 2.2, 2.3, 2.4, 2.5, 2.6, 2.9_
+  - [ ]* 5.3 Property tests
+    - Hourly: the accepted count in any one-hour window is at most `perHour`. Daily: the accepted count in one Brisbane day is at most `dailyCap`. A rejected call leaves state unchanged.
+    - **Properties 4, 5 and 6**
+    - _Requirements: 2.2, 2.3_
+
+- [x] 6. API rate guard (per minute, all `/api/` requests)
+  - [x] 6.1 Write tests in `backend/test/protection/apiRateGuard.test.ts`
+    - `WindowLimiter` with limit 3 and a 60,000 ms window, controllable clock: 3 ok, 4th rejected with `retryAfterSeconds` rounded up and at least 1; after the oldest call is a minute old a call is ok; a rejected call does not use a slot; separate keys are separate.
+    - Route tests with `buildApp` and a fake MCP port, limit 2: the 3rd request is 429 with a `Retry-After` header and a plain message, on `GET /api/designs` and on a write route with the right code. The route handler and the fake MCP port are not called for the rejected request.
+    - A request without the code gets 401 and uses no allowance: send 5 requests without the code, then 2 with the code; both with the code are not 429.
+    - Different Visitor_Keys (different `X-Forwarded-For` last entry with `trustProxy` true) have separate counts.
+    - A path outside `/api/` (for example `/` in production mode with a fake dist folder, or any non-`/api/` path) is not limited.
+    - `API_RATE_PER_MINUTE` fallback to 300 is covered in task 2.1.
+    - _Requirements: 2.15, 2.16, 2.17, 2.18, 2.19, 5.4a_
+  - [x] 6.2 Write `backend/src/protection/apiRateGuard.ts` as in the design
+    - `WindowLimiter` and `apiRateGuard`. The 429 body is `toErrorBody("You are sending requests too quickly. Try again in about N seconds.")` with the `Retry-After` header.
+    - _Requirements: 2.15, 2.16, 2.17, 2.18, 2.19_
+
+- [x] 7. Chat request caps
+  - [x] 7.1 Write tests in `backend/test/protection/chatCaps.test.ts`
+    - Defaults 40, 2000 and 20000 (use small caps in most cases). Exactly at each cap is ok; one over is rejected: message count, a single user message, total characters.
+    - An assistant message longer than the per-message cap is not rejected by the per-message check, but counts toward the total.
+    - The error text for count and total says to start a new conversation. The per-message text names the limit.
+    - _Requirements: 2.11, 2.11a, 5.6_
+  - [x] 7.2 Write `backend/src/protection/chatCaps.ts` as in the design
+    - `checkChatCaps`. Do not change `backend/src/validation/chatRequest.ts` or its constants.
+    - _Requirements: 2.11, 2.11a, 2.11b_
+  - [ ]* 7.3 Property test: caps
+    - `checkChatCaps` accepts exactly the lists that satisfy all three caps.
+    - **Property 9: Caps**
+    - _Requirements: 2.11, 2.11a_
+
+- [x] 8. Seeded registry and the route guard
+  - [x] 8.1 Write tests in `backend/test/protection/seeded.test.ts`
+    - `SeededRegistry`: `has` true for a given id, false for another, `EMPTY_REGISTRY` has nothing.
+    - `isChangingTool`: false for each name in `READ_ONLY_TOOLS` (`get_design`, `check_design`, `get_sun_map`, `list_styles`, `suggest_plants`, `find_spot`, `list_designs`, `create_draft`); true for `place_plant`, `add_bed`, `remove_item`, `apply_layout`, `set_brief`, `clear_plants` and for an unknown name `brand_new_tool`.
+    - **Seeded 403 route tests (required).** Build the app with `protection` set, a code, and a registry holding one id. For each non-GET route in the table of task 3.1 with the seeded id and the right code: status 403, body `{ error: "This is a demo design; make a draft to change it" }`, and the fake MCP port is not called. With an unseeded id and the right code the route runs (not 403). `POST /api/designs` (create) is not 403. GET routes on the seeded id are not 403. Without the code on a seeded id the answer is 401, not 403.
+    - With an empty registry (seeding off) nothing is 403.
+    - _Requirements: 3.2, 3.11, 3.12, 3.14, 5.7_
+  - [x] 8.2 Write `backend/src/protection/seeded.ts` as in the design
+    - `SeededRegistry`, `EMPTY_REGISTRY`, `SEEDED_MESSAGE`, `SEEDED_ERROR_CODE`, `READ_ONLY_TOOLS`, `isChangingTool`, `seededGuard`.
+    - _Requirements: 3.11, 3.12, 3.14, 3.17, 3.21_
+
+- [x] 9. MCP server: seed, cleanup and `get_demo_info` (repository root)
+  - [x] 9.1 Check what exists
+    - Read `src/fixtures/myYard.ts` to the end and find its exported builder or constant. If the fixture does not export a builder that returns a fresh `Design`, plan to add one export without changing the output. Read `src/server.ts` to see how tools are registered and how their errors and `structuredContent` are written. Do not change any golden.
+    - _Requirements: 3.3, 3.4_
+  - [x] 9.2 Write store tests in `src/store.demo.test.ts`
+    - `modifiedAt(id)` returns the file's modification time in ms and `undefined` for a missing or invalid id. `delete(id)` removes the file and returns true; false for a missing id; an invalid id never touches the disk. Use a temp dir under the project's conventions.
+    - _Requirements: 3.8_
+  - [x] 9.3 Add `modifiedAt` and `delete` to `DesignStore` in `src/store.ts`
+    - Both build paths only through `pathFor`. `delete` runs under `withLock`. Do not change the existing methods.
+    - _Requirements: 3.8_
+  - [x] 9.4 Write tests in `src/demoSeed.test.ts`
+    - Missing My yard is created with id `00000000-0000-4000-8000-000000000000` and equals the fixture. A changed My yard (renamed, an item removed) is restored with the same id. An unchanged My yard is not written (spy on `store.save`: 0 calls). A corrupt file at that id is replaced.
+    - Only My yard is seeded: a design with another id (including one named "Home") is never restored, changed or deleted by the seed, whatever its content.
+    - Drafts: a design with `draftOf` and a modification time older than the limit is deleted; one younger is kept; one exactly at the limit is kept; a design without `draftOf` and old is kept. Set the time with `utimes` or by injecting `now`. A draft of My yard older than the limit is deleted, and My yard itself is not.
+    - With `draftMaxAgeHours` 0.5 the limit is 30 minutes.
+    - Running the seed twice leaves the same store contents and the second run writes nothing.
+    - A seed failure (save returns `write_error`) throws a clear error.
+    - Seed log lines contain the design id and no design content.
+    - `get_demo_info` returns `{ seededIds: ['00000000-0000-4000-8000-000000000000'] }` when `DEMO_SEED` is `true`, and `{ seededIds: [] }` when it is not.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9, 3.10, 3.15, 3.17, 5.8, 5.9_
+  - [x] 9.5 Write `src/demoSeed.ts` and the `get_demo_info` tool
+    - `SEED_ENTRIES` holds My yard only. `runDemoSeed` restores and cleans up as in the design (canonical JSON compare). `get_demo_info` is added in `src/server.ts` with no input, reading the flag from the environment. Run the seed from `src/index.ts` after `store.init()` and before `server.connect`, only when `DEMO_SEED` is `true`; read `DEMO_DRAFT_MAX_AGE_HOURS` with the positive-number fallback of 24; log and exit 1 on failure.
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.10, 3.15, 3.17_
+  - [ ]* 9.6 Property tests
+    - Idempotence, restore after any change to My yard, cleanup by age.
+    - **Properties 11, 12 and 13**
+    - _Requirements: 3.6, 3.7, 3.8_
+  - [x] 9.7 Checkpoint: root
+    - Run `npm test`, `npm run typecheck` and `npm run build` in the repository root, one at a time. Goldens must be unchanged.
+    - _Requirements: 6.10_
+
+- [x] 10. Backend: agent loop, usage, prompt and MCP child env
+  - [x] 10.1 Write tests for token usage
+    - In the existing Claude client test file or a new `backend/src/claude/client.usage.test.ts`: `send` returns `usage` when the SDK response has numeric `input_tokens` and `output_tokens`, and no `usage` otherwise.
+    - In a new `backend/src/agent/loop.usage.test.ts`: `runAgentLoop` sums usage across rounds into `result.usage`, and leaves it absent when no round reported usage.
+    - _Requirements: 4.2, 4.3_
+  - [x] 10.2 Add usage to `ClaudeResponse`, `AnthropicLike`, `AnthropicClaudeClient.send`, `AgentLoopResult` and `runAgentLoop`
+    - Additions only. Existing behaviour and existing tests are unchanged.
+    - _Requirements: 4.2, 4.3_
+  - [x] 10.3 Write the agent-loop seeded tests in `backend/test/agent/loop.seeded.test.ts` (required)
+    - With `seeded` holding id S and the chat design S: a `place_plant` call with `design_id` S is not sent to the fake MCP port, the tool result given to the model is an error that contains "403", `seeded_design` and "make a draft", and the `ToolCallRecord` has status `error`.
+    - Every tool in `READ_ONLY_TOOLS` with `design_id` S is sent to the fake MCP port.
+    - A tool not on the list (`brand_new_tool`, if offered) with `design_id` S is blocked.
+    - Recovery: a scripted fake model calls `place_plant` on S (blocked), then `create_draft` on S (runs, returns draft id D), then `place_plant` on D (runs). The result has `createdDraftId` D and the MCP port saw `create_draft` and the call on D but never a changing call on S.
+    - Without `seeded` in the params, a changing call on S runs as before.
+    - A tool call without `design_id` (for example `list_designs`) is not affected.
+    - _Requirements: 3.12, 3.21, 3.22, 5.7a_
+  - [x] 10.4 Add the seeded check to `runAgentLoop`
+    - Optional `seeded?: SeededRegistry` in `AgentLoopParams`. The check goes after the existing `offered` and `design_id` guards and before `mcp.callTool`, as in the design.
+    - _Requirements: 3.21, 3.22_
+  - [x] 10.5 Write system prompt tests (add cases to the existing system prompt test file)
+    - `buildSystemPrompt(design)` with no options gives the same text as before for every existing assertion, plus the line "demo design (protected, read-only): no" and the two new rules.
+    - `buildSystemPrompt(design, { seeded: true })` has the line with "yes", rule 69 (make a draft first, change only the draft) and rule 70 (on "403 seeded_design" create a draft and carry on, an exception to rule 56).
+    - The embedded `design_snapshot` is identical with and without the option.
+    - _Requirements: 3.18, 3.19, 3.20, 5.7a_
+  - [x] 10.6 Add the Seeded_Flag line and rules 69 and 70 to `backend/src/claude/systemPrompt.ts`
+    - Second parameter `options?: { seeded?: boolean }`. Do not change rules 1 to 68.
+    - _Requirements: 3.18, 3.19, 3.20_
+  - [x] 10.7 Write the MCP child env test and change `GroundskeeperMcpClient.connect`
+    - Extract a small pure function in `backend/src/mcp/childEnv.ts`: `buildChildEnv(base, { dataDir, extraEnv })` returns `undefined` when neither is given, otherwise `{ ...base, DATA_DIR?, ...extraEnv }`. Test it (neither; dataDir only; extraEnv only; both). Use it in `connect` through a new `options.extraEnv`. Existing behaviour without `extraEnv` is unchanged.
+    - _Requirements: 3.1, 3.8_
+  - [x] 10.8 Checkpoint: backend so far
+    - Run `npm test` and `npm run typecheck` in `backend/`, one at a time.
+    - _Requirements: 6.10_
+
+- [x] 11. Backend: wire the chat route and `buildApp`
+  - [x] 11.1 Write the chat route tests in `backend/test/routes/chat.protection.test.ts`
+    - Build the app with `protection` set (config with small caps, a controllable limiter clock, a registry), a fake MCP port and a fake Claude port that counts calls.
+    - Order and effects: no code gives 401 with 0 Claude calls and no chat limit used; a message over `maxMessageChars` gives 400 with 0 Claude calls and no limit used; more than `maxHistoryMessages` messages gives 400; total over `maxTotalChars` gives 400; the 21st request in an hour (with `chatRatePerHour` 20) gives 429 with `Retry-After` and the plain message, with 0 Claude calls for it; the daily cap gives 429 with the day message. The frontend text for 429 and 400 comes from the body, so assert the body.
+    - A chat on a seeded design: the system prompt passed to the fake Claude port carries the Seeded_Flag "yes"; on an unseeded design "no".
+    - With `protection` not set, behaviour equals today's (a 101st message is still the existing 400, a long conversation is accepted, no limits).
+    - _Requirements: 1.10, 2.2, 2.3, 2.5, 2.8, 2.11, 2.11a, 2.11c, 3.18, 5.4, 5.6_
+  - [x] 11.2 Add `protection` to `ChatDeps` and `AppDeps` and wire `handleChat` and `buildApp`
+    - `ProtectionContext` has `config`, `limiter`, `apiLimiter` and `seeded`. In `buildApp`: after `requestLog`, `accessGuard`, then `apiRateGuard`, then `seededGuard` (for `/api/designs/*`), only when `protection` is set. In `handleChat`: caps, then `limiter.tryAcquire(visitorKey(...))` (429 with `Retry-After`), then the existing steps, with `seeded` passed to the prompt and the loop.
+    - _Requirements: 1.4, 1.10, 2.5, 2.7, 2.8, 2.11c, 3.12, 3.18, 3.21_
+  - [x] 11.3 Write the Chat_Log_Line tests in `backend/test/routes/chat.log.test.ts`
+    - One line per request that reaches the agent loop, with `time`, `ip` (the 12-hex hash, not the raw address), `design`, `rounds`, and `input_tokens` and `output_tokens` when usage is present, and without them when it is not. The line is written even when the loop fails. No line for a request rejected earlier (401, 400, 429).
+    - _Requirements: 4.1, 4.2, 4.3, 4.4_
+  - [x] 11.4 Add the Chat_Log_Line to `handleChat`, then complete the spoof route test
+    - Use `logInfo('chat', { time, ip, design, rounds, input_tokens?, output_tokens? })`. Keep the existing `chat turn` line. Then finish the route part of the spoof test from task 4.1.
+    - _Requirements: 2.1c, 4.1, 4.2, 4.3, 4.4, 5.5_
+  - [x] 11.5 **No secrets in logs test (required)** in `backend/test/protection/noSecrets.test.ts`
+    - Spy on `process.stderr.write` (which `log` and `logInfo` use) and on `console` methods. Use a recognisable access code, a recognisable API key string (set on the fake Claude client, not read from any file) and a recognisable message text.
+    - Drive these cases through the real app: a good chat; a chat with a wrong code (401); a chat with no code; a chat that hits the hourly limit (429); a chat that hits the API limit (429); a message that is too long (400); a Claude failure (the fake Claude port throws an error whose message contains the API key string, and `ClaudeClientError` and a plain `Error` variants); an MCP failure; a write on a seeded design (403); a route that throws, so `onError` runs.
+    - After each case assert that the joined log output contains none of the code, the key string, the wrong code that was sent, or the message text. Also assert the 401 response body and headers contain neither code.
+    - Also run the seed (task 9) log lines through the same spy: they hold the design id only.
+    - _Requirements: 1.2, 1.6, 3.15, 4.5, 4.6, 5.10_
+  - [x] 11.6 Checkpoint: backend
+    - Run `npm test`, `npm run typecheck` and `npm run build` in `backend/`, one at a time.
+    - _Requirements: 6.10_
+
+- [x] 12. Backend startup
+  - [x] 12.1 Write the production start guard tests in `backend/test/protection/productionGuard.test.ts` (required)
+    - `assertProductionProtected({ NODE_ENV: 'production' }, config)` with no code returns an error string that names `DEMO_ACCESS_CODE` and contains no value. With a code it returns undefined. With `NODE_ENV` unset, `development` or `test` and no code it returns undefined. A blank code counts as missing. `NODE_ENV=production` with the code `'x'` is accepted.
+    - _Requirements: 4.7, 4.8, 5.11_
+  - [x] 12.2 Write `assertProductionProtected` in `backend/src/protection/config.ts`
+    - Pure. Not called from `loadConfig`.
+    - _Requirements: 4.7, 4.8_
+  - [x] 12.3 Wire `backend/src/index.ts`
+    - After `loadConfig`: merge the env file and `process.env` the same way `loadConfig` does (use `loadEnvFile` and `process.env`; do not read or print any value), build `ProtectionConfig`, call `assertProductionProtected` and exit 1 with its message. Pass `extraEnv` (`DEMO_SEED`, `DEMO_DRAFT_MAX_AGE_HOURS`) to `mcp.connect`. When `demoSeed` is true, call `get_demo_info` once after connect and build the registry; on failure log and exit 1. Build `ChatLimiter` and `WindowLimiter`, pass `protection` to `buildApp`. Log one line saying whether protection is on (never the code), the limits, and the number of seeded designs.
+    - No test starts the real process. The wiring is covered by the pure parts, the route tests and the typecheck.
+    - _Requirements: 1.4, 3.1, 3.17, 4.7_
+  - [x] 12.4 Checkpoint: backend and root
+    - Run `npm test`, `npm run typecheck` and `npm run build` in `backend/` and then in the repository root, one at a time.
+    - _Requirements: 6.10_
+
+- [x] 13. Frontend: access code store and Api_Client
+  - [x] 13.1 Read the files to change
+    - Read `frontend/src/api/errors.ts`, `frontend/src/api/errorMessage.ts`, `frontend/src/api/types.ts` (the error part), `frontend/src/chat/conversation.ts`, `frontend/src/chat/useChat.ts`, `frontend/src/chat/ChatPanel.tsx`, `frontend/src/header/` and the places in `frontend/src/App.tsx` and the panels that call `removeItem`, `clearPlants`, `arrangeBed`, `setLouvres`, `setKeep` and `setPets`. Note how each handles an `ApiError`. Do not change anything in this task.
+    - _Requirements: 1.15, 3.16, 2.20_
+  - [x] 13.2 Write tests in `frontend/src/access/accessCode.test.ts`
+    - Set, get, clear and `hasAccessCode` with a working `sessionStorage`. The key is `hg.accessCode`.
+    - **Memory fallback:** when `sessionStorage.getItem`, `setItem` and `removeItem` throw, `setAccessCode` does not throw and `getAccessCode` returns the code for the rest of the page's life; `clearAccessCode` clears it.
+    - When storage holds a code from an earlier page load, `getAccessCode` returns it.
+    - `subscribeAccessCode` calls the listener on set and clear, and the returned function unsubscribes.
+    - The code is never written to `console`.
+    - _Requirements: 1.12, 1.13, 1.17, 5.13a_
+  - [x] 13.3 Write `frontend/src/access/accessCode.ts` as in the design
+    - Pure TypeScript, no React.
+    - _Requirements: 1.12, 1.13, 1.17_
+  - [x] 13.4 Write tests for the Api_Client in `frontend/src/api/client.access.test.ts`
+    - With a code stored, a mocked `fetch` sees `X-Access-Code` on each of `postChat`, `createDesign`, `setPets`, `removeItem`, `clearPlants`, `arrangeBed`, `setLouvres` and `setKeep`, and does not see it on `getDesigns`, `getDesign`, `getCheckResult` and `getSunMap`.
+    - With no code stored, no write call sends the header and no GET does.
+    - Status mapping: 401 gives an `ApiError` of kind `unauthorized` whose message is "Enter the access code to chat or edit"; 403 gives `forbidden` with the backend's message; 429 gives `rate_limited` with the backend's message and the `Retry-After` seconds when present. The existing 400, 404, 502 and 503 mappings are unchanged (run the existing client tests).
+    - _Requirements: 1.14, 1.15, 2.13, 2.20, 3.16, 5.12, 5.13_
+  - [x] 13.5 Change the Api_Client
+    - Add the three error kinds to `ApiError` and `statusError`. Add the header through a helper `withAccess(init)` for the eight write calls. Do not add the header to a GET. Update `errorMessage.ts` only as needed for the three statuses.
+    - _Requirements: 1.14, 1.15, 2.13, 3.16_
+
+- [x] 14. Frontend: header field, chat and edit controls
+  - [x] 14.1 Write tests in `frontend/src/header/AccessCodeField.test.tsx`
+    - Shows a field with the placeholder "Enter access code". Typing a code and pressing Save stores it (check `getAccessCode()`). After saving it shows "Access code set" and a Clear button, and never shows the code text. Clear removes the code. Works when `sessionStorage` throws.
+    - _Requirements: 1.11, 1.12, 1.13, 5.12_
+  - [x] 14.2 Write `frontend/src/header/AccessCodeField.tsx` and place it in the header
+    - Uses only `var(--name)` styles from `theme.css`. Add a theme variable only if one is missing and put it in `theme.css`.
+    - _Requirements: 1.11_
+  - [x] 14.3 Write tests for chat and edit messages
+    - Chat: a 401 from `postChat` adds an assistant-side message "Enter the access code to chat or edit" and does not drop the typed text; a 429 shows the backend message; a 400 for length shows the backend message. Update `conversation.test.ts` and `useChat` tests only by adding cases.
+    - Edit controls: for each of the six edit calls, a 401 shows the access prompt and a 403 shows the backend message where that control shows errors; a 429 from any non-chat call shows the backend message there. None of them fails silently.
+    - Read-only browsing: with no code stored and a fake `fetch` that answers only GET calls, the app loads the design list, a design, its check and its sun map and renders the plan, and sends no `X-Access-Code`.
+    - _Requirements: 1.15, 1.16, 2.13, 2.14, 2.20, 3.16, 5.13, 5.14_
+  - [x] 14.4 Change the chat reducer and the edit-control call sites
+    - Route `unauthorized`, `forbidden` and `rate_limited` errors to the places found in task 13.1. Keep the stale-tag rule for chat unchanged.
+    - _Requirements: 1.15, 2.13, 2.14, 2.20, 3.16_
+  - [x] 14.5 Checkpoint: frontend
+    - Run `npm test`, `npm run typecheck` and `npm run build` in `frontend/`, one at a time.
+    - _Requirements: 6.10_
+
+- [x] 15. Final checkpoint
+  - Run `npm test`, `npm run typecheck` and `npm run build` in `backend/`, in the repository root and in `frontend/`, one at a time. Every test that passed at the baseline (task 1) must still pass, and goldens must be unchanged.
+  - Write a short summary for the user: what to add to `backend/.env.example` (task 2.4), the deployment steps from the design (origin limited to CloudFront; `TRUST_PROXY=true`; `TRUST_PROXY_HOPS=1`; CloudFront no-cache policy for all `/api/*`, GET included, forwarding `X-Access-Code`, query strings and `X-Forwarded-For`; `NODE_ENV=production`, `DEMO_ACCESS_CODE`, `DEMO_SEED=true`), and that the MCP tool list in the startup log now shows `get_demo_info` as not allowlisted, as expected.
+  - _Requirements: 6.1 to 6.10_

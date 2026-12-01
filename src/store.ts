@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile, unlink } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, stat, writeFile, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { withDerivedEnclosureIds } from './deriveEnclosures.js';
 import { isValidDesignId } from './ids.js';
@@ -118,6 +118,39 @@ export class DesignStore {
       }
     }
     return summaries;
+  }
+
+  /** File modification time in ms, or undefined for a missing file or invalid id. */
+  async modifiedAt(id: string): Promise<number | undefined> {
+    let file: string;
+    try {
+      file = this.pathFor(id);
+    } catch {
+      return undefined;
+    }
+    try {
+      return (await stat(file)).mtimeMs;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Removes the design file. True if a file was removed; false if missing or id invalid. */
+  async delete(id: string): Promise<boolean> {
+    let file: string;
+    try {
+      file = this.pathFor(id);
+    } catch {
+      return false;
+    }
+    return this.withLock(id, async () => {
+      try {
+        await unlink(file);
+        return true;
+      } catch {
+        return false;
+      }
+    });
   }
 
   /**

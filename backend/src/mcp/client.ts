@@ -1,6 +1,7 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport, getDefaultEnvironment } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { log, logInfo } from '../log.js';
+import { buildChildEnv } from './childEnv.js';
 import type { McpCallResult, McpClientPort, McpToolDef } from './types.js';
 
 export interface McpExitInfo {
@@ -50,20 +51,26 @@ export class GroundskeeperMcpClient implements McpClientPort {
   async connect(
     serverPath: string,
     timeoutMs = DEFAULT_TIMEOUT_MS,
-    options?: { dataDir?: string },
+    options?: { dataDir?: string; extraEnv?: Record<string, string> },
   ): Promise<void> {
     this.shuttingDown = false;
     this.exitNotified = false;
     this.exitInfo = undefined;
-    const dataDir = options?.dataDir;
+    // Only set env when configured; otherwise leave it to the SDK default.
+    const needsEnv =
+      (options?.dataDir !== undefined && options.dataDir.trim() !== '') ||
+      (options?.extraEnv !== undefined && Object.keys(options.extraEnv).length > 0);
+    const env = needsEnv
+      ? buildChildEnv(getDefaultEnvironment(), {
+          dataDir: options?.dataDir,
+          extraEnv: options?.extraEnv,
+        })
+      : undefined;
     const transport = new StdioClientTransport({
       command: 'node',
       args: [serverPath],
       stderr: 'inherit',
-      // Only set DATA_DIR when configured; otherwise leave env to the SDK default.
-      ...(dataDir !== undefined && dataDir.trim() !== ''
-        ? { env: { ...getDefaultEnvironment(), DATA_DIR: dataDir } }
-        : {}),
+      ...(env !== undefined ? { env } : {}),
     });
     const client = new Client({ name: 'groundskeeper-backend', version: '0.1.0' });
     this.transport = transport;

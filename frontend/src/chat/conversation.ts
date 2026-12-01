@@ -15,6 +15,7 @@ export interface ConversationState {
 export type ConversationAction =
   | { type: 'submit_user'; content: string }
   | { type: 'receive_reply'; content: string; toolCalls?: ToolCallRecord[] }
+  | { type: 'access_required'; content: string }
   | { type: 'reset' };
 
 export const initialConversation: ConversationState = { messages: [], counter: 0 };
@@ -76,6 +77,12 @@ export function conversationReducer(
             : { role: 'assistant', content, toolCalls: action.toolCalls },
         ],
       };
+    }
+    case 'access_required': {
+      // The send was refused: drop the unsent user message (the panel restores its text) and show the prompt.
+      const last = state.messages[state.messages.length - 1];
+      const kept = last && last.role === 'user' ? state.messages.slice(0, -1) : state.messages;
+      return { ...state, messages: [...kept, { role: 'assistant', content: action.content }] };
     }
     case 'reset':
       return { messages: [], counter: state.counter + 1 };

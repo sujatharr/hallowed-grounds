@@ -1,6 +1,7 @@
 import { logInfo } from '../log.js';
 import type { ClaudeContentBlock, ClaudeMessage } from '../claude/types.js';
 import type { McpCallResult } from '../mcp/types.js';
+import { SEEDED_ERROR_CODE, SEEDED_MESSAGE, isChangingTool } from '../protection/seeded.js';
 import type { AgentLoopParams, AgentLoopResult, ToolCallRecord } from './types.js';
 
 export const DEFAULT_ROUND_LIMIT = 8;
@@ -123,11 +124,22 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   const draftsAtStart = await loadDraftIds(params, offered);
   const draftsCreated = new Set<string>();
   let lastCreatedDraftId: string | undefined;
-  const withDraft = <T extends AgentLoopResult>(r: T): T =>
-    lastCreatedDraftId === undefined ? r : { ...r, createdDraftId: lastCreatedDraftId };
+  let usage: { inputTokens: number; outputTokens: number } | undefined;
+  const withDraft = <T extends AgentLoopResult>(r: T): T => {
+    let out: T = r;
+    if (lastCreatedDraftId !== undefined) out = { ...out, createdDraftId: lastCreatedDraftId };
+    if (usage !== undefined) out = { ...out, usage: { ...usage } };
+    return out;
+  };
 
   for (let round = 1; round <= roundLimit; round++) {
     const response = await claude.send({ system: systemPrompt, messages, tools });
+    if (response.usage) {
+      usage = {
+        inputTokens: (usage?.inputTokens ?? 0) + response.usage.inputTokens,
+        outputTokens: (usage?.outputTokens ?? 0) + response.usage.outputTokens,
+      };
+    }
 
     if (response.stopReason === 'max_tokens') {
       return withDraft({
@@ -179,6 +191,16 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
         !isAllowedDesignId(designId, args.design_id, draftsAtStart, draftsCreated)
       ) {
         content = `You can only change the design in this conversation (${designId}).`;
+        isError = true;
+      } else if (
+        params.seeded !== undefined &&
+        args !== null &&
+        typeof args === 'object' &&
+        typeof args.design_id === 'string' &&
+        params.seeded.has(args.design_id) &&
+        isChangingTool(use.name)
+      ) {
+        content = `403 ${SEEDED_ERROR_CODE}: ${SEEDED_MESSAGE}. Call create_draft for this design, then repeat the change on the draft.`;
         isError = true;
       } else {
         try {

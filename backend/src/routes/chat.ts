@@ -5,15 +5,30 @@ import { ClaudeClientError, type ClaudeClientPort, type ClaudeToolDef } from '..
 import { log, logInfo } from '../log.js';
 import { isDesignNotFound } from '../mcp/designNotFound.js';
 import type { McpCallResult, McpClientPort } from '../mcp/types.js';
+import type { WindowLimiter } from '../protection/apiRateGuard.js';
+import { checkChatCaps } from '../protection/chatCaps.js';
+import type { ChatLimiter } from '../protection/chatLimiter.js';
+import { loadProtectionConfig, type ProtectionConfig } from '../protection/config.js';
+import type { SeededRegistry } from '../protection/seeded.js';
+import { hashVisitor, visitorKey } from '../protection/visitor.js';
 import { toErrorBody } from '../server.js';
 import { parseJsonBody, validateChatRequest } from '../validation/chatRequest.js';
 
 export const DESIGN_LOOKUP_TIMEOUT_MS = 5_000;
 
+export interface ProtectionContext {
+  config: ProtectionConfig;
+  limiter: ChatLimiter;
+  apiLimiter: WindowLimiter;
+  seeded: SeededRegistry;
+}
+
 export interface ChatDeps {
   mcp: McpClientPort;
   claude: ClaudeClientPort;
   tools: ClaudeToolDef[];
+  /** Demo protection. When absent, no access code, limits, caps or seeded checks apply. */
+  protection?: ProtectionContext;
   /** Overrides the 5 s design lookup timeout (tests). */
   lookupTimeoutMs?: number;
 }
@@ -86,6 +101,28 @@ async function fetchDesign(
   }
 }
 
+/**
+ * Chat_Log_Line: time, hashed visitor, design id, rounds and token counts when known.
+ * Takes primitives only, so the raw IP, access code, API key and message text cannot reach it.
+ */
+function writeChatLogLine(
+  c: Context,
+  deps: ChatDeps,
+  designId: string,
+  rounds?: number,
+  usage?: { inputTokens: number; outputTokens: number },
+): void {
+  const key = visitorKey(c, deps.protection?.config ?? loadProtectionConfig({}));
+  logInfo('chat', {
+    time: new Date().toISOString(),
+    ip: hashVisitor(key),
+    design: designId,
+    rounds,
+    input_tokens: usage?.inputTokens,
+    output_tokens: usage?.outputTokens,
+  });
+}
+
 export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> {
   const { mcp, claude, tools } = deps;
   const timeoutMs = deps.lookupTimeoutMs ?? DESIGN_LOOKUP_TIMEOUT_MS;
@@ -101,6 +138,18 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
   const validated = validateChatRequest(parsed.value);
   if (!validated.ok) return c.json(toErrorBody(validated.error), 400);
   const { designId, messages } = validated.value;
+
+  const protection = deps.protection;
+  if (protection) {
+    const caps = checkChatCaps(messages, protection.config);
+    if (!caps.ok) return c.json(toErrorBody(caps.error), 400);
+
+    const limit = protection.limiter.tryAcquire(visitorKey(c, protection.config));
+    if (!limit.ok) {
+      c.header('Retry-After', String(limit.retryAfterSeconds));
+      return c.json(toErrorBody(limit.message), 429);
+    }
+  }
 
   if (mcp.available === false) {
     return c.json(toErrorBody('The MCP server is unavailable'), 503);
@@ -121,14 +170,19 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
   try {
     loopResult = await runAgentLoop({
       designId,
-      systemPrompt: buildSystemPrompt(lookup.design),
+      systemPrompt: buildSystemPrompt(
+        lookup.design,
+        protection ? { seeded: protection.seeded.has(designId) } : undefined,
+      ),
       messages,
       claude,
       mcp,
       tools,
       draftIdsAtStart,
+      ...(protection ? { seeded: protection.seeded } : {}),
     });
   } catch (e) {
+    writeChatLogLine(c, deps, designId);
     // Only ClaudeClientError messages are guaranteed key-free; other errors may echo request details.
     log(`chat agent loop failed: ${e instanceof ClaudeClientError ? e.message : e instanceof Error ? e.name : "unknown error"}`);
     return c.json(toErrorBody('The Claude request failed'), 502);
@@ -143,6 +197,8 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
     log(`chat final get_design failed: ${errMessage(e)}`);
     design = null;
   }
+
+  writeChatLogLine(c, deps, designId, loopResult.rounds, loopResult.usage);
 
   logInfo('chat turn', {
     stop_reason: loopResult.stopReason ?? 'unknown',

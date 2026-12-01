@@ -164,6 +164,10 @@ describe('declared outputSchema matches real tool output', () => {
     const noSpot = await call('find_spot', { design_id: id, width: 50, depth: 50 });
     expect(noSpot.candidates).toEqual([]);
 
+    // Demo protection: get_demo_info returns the seeded ids (empty unless DEMO_SEED is true).
+    const demo = await call('get_demo_info', {});
+    expect(Array.isArray(demo.seededIds)).toBe(true);
+
     const missing = [...schemas.keys()].filter((name) => !covered.has(name));
     expect(missing, `tools with an outputSchema but no conformance case: ${missing.join(', ')}`).toEqual([]);
   });

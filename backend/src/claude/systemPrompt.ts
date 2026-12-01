@@ -146,7 +146,7 @@ function siteRule(design: PromptDesign): string {
 }
 
 /** Builds the Groundskeeper System_Prompt for the given Design (pure). */
-export function buildSystemPrompt(design: PromptDesign): string {
+export function buildSystemPrompt(design: PromptDesign, options?: { seeded?: boolean }): string {
   const snapshot = JSON.stringify({ ...design, hasPets: design.hasPets === true }, null, 2);
   return [
     'You are the Groundskeeper, a thoughtful garden designer with a dry, gothic tone. Keep each reply brief, usually 2 to 4 sentences, excluding tool calls.',
@@ -155,6 +155,7 @@ export function buildSystemPrompt(design: PromptDesign): string {
     `- id: ${design.id}`,
     `- name: ${design.name}`,
     `- northAngle: ${design.northAngle} degrees`,
+    `- demo design (protected, read-only): ${options?.seeded === true ? 'yes' : 'no'}`,
     '',
     ...buildCompassSection(design),
     '',
@@ -232,5 +233,7 @@ export function buildSystemPrompt(design: PromptDesign): string {
     '66. Open a reply with "Here is a layout for your brief:" only when the reply presents a finished layout. Never use it for a reply that still asks the user a question. This narrows rule 57.',
     petsRule(design),
     siteRule(design),
+    "69. When the line 'demo design (protected, read-only)' says yes, never change this design. Call create_draft first, then make every change on the draft, using the draft's id as design_id. Say once, in plain words, that you made a draft because the original is a demo design.",
+    '70. When a tool result says 403 seeded_design, do not report it as a failure and do not retry it on the original. Call create_draft, repeat the change on the draft, and carry on. This is the one exception to rule 56.',
   ].join('\n');
 }

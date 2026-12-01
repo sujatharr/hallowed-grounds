@@ -83,3 +83,6 @@ function build(): Design {
 }
 
 export const myYard: Design = build();
+
+/** A fresh deep copy of the My yard fixture. */
+export const buildMyYard = (): Design => structuredClone(myYard);

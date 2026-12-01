@@ -25,7 +25,7 @@ export interface ChatPanelProps {
 const NOOP = () => {};
 
 export function ChatPanel({ designId, onDesignUpdated, onCounterChange, open = true, onToggle = NOOP, onDraftCreated, keepConversationFor }: ChatPanelProps) {
-  const { state, pending, error, send } = useChat(designId, onDesignUpdated, onDraftCreated, keepConversationFor);
+  const { state, pending, error, send, restoredText } = useChat(designId, onDesignUpdated, onDraftCreated, keepConversationFor);
   const counter = state.counter;
   useEffect(() => {
     onCounterChange?.(counter);
@@ -33,6 +33,11 @@ export function ChatPanel({ designId, onDesignUpdated, onCounterChange, open = t
   }, [counter]);
   const [input, setInput] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
+
+  // A send refused for a missing access code keeps the typed text (1.15).
+  useEffect(() => {
+    if (restoredText) setInput((current) => (current === '' ? restoredText.text : current));
+  }, [restoredText]);
 
   const noDesign = designId === null;
   const sendDisabled = noDesign || pending;
