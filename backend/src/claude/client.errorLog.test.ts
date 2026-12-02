@@ -78,8 +78,8 @@ describe('AnthropicClaudeClient error logging', () => {
     expect(out).not.toContain('SECRETSECRET');
     expect(out).not.toContain(USER_TEXT);
     expect(out).toContain('status=401');
-    expect(thrown.message).not.toContain(API_KEY);
-  });
+    expect(thrown).toBeInstanceOf(Error);
+    expect((thrown as Error).message).not.toContain(API_KEY);  });
 
   it('logs status=none and the error name for a non-HTTP failure', async () => {
     const { lines } = captureStderr();
