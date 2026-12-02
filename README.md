@@ -1,176 +1,109 @@
-# hallowed-grounds
-An AI groundskeeper that designs yards that survive: CAD, climate maps, plant data and sun simulation stitched together via MCP, in a haunted UI where doomed plants wilt before you buy them
+# Hallowed Grounds
 
-## Build and run
+**Your yard, designed.** An AI groundskeeper that designs yards that survive: sun simulation, plant data and a 2D/3D planner stitched together via MCP, in a haunted UI where doomed plants wilt before you buy them.
 
-Requires Node.js 20 or later.
+Built for **Kiroween 2026** (Frankenstein category) with [Kiro](https://kiro.dev).
 
-```
-npm install
-npm run build    # compiles TypeScript to dist/
-npm start        # runs node dist/index.js
-```
+- **Live demo:** https://dr1eyzjr9dugt.cloudfront.net/ (viewing is open; chatting and editing need the judges' access code)
+- **Video:** [YouTube link]
 
-Designs are saved as JSON files in the `data` folder under the repository root, whatever working directory the server is started from. Set the optional `DATA_DIR` environment variable to use another folder: a relative value resolves against the repository root, an absolute value is used as is, and a blank value counts as unset. The folder is created on startup.
+## What it does
 
-## Connecting to Kiro
+- **Reads your real site.** Describe your block (house, garage, pool, trees to keep, windows) and it draws the plan to scale. A sun engine computes summer and winter sun hours across the whole lot from your postcode, shown as a sun map.
+- **Talks like a designer.** Give a brief in plain words. It reads the sun for each area, offers styles that suit it (Cottage, Japanese calm, Mediterranean herb, Tropical resort, Coastal, Modern native) and asks before changing anything.
+- **Builds a whole-yard draft.** Spots are chosen in code (the patio goes where the winter sun is), plants come from a catalogue of 55 Brisbane-checked plants, and beds are filled to a natural count. Your original design is never touched: everything goes into a draft.
+- **Won't plant something that will die.** The layout tool rejects plants that would scorch or sulk in a bed. Name one yourself and it explains why, in sun hours, offers plants that fit, and plants yours only if you confirm.
+- **Shows it in 3D.** Hero view, the view from a bedroom window, summer and winter shadows, louvred roofs that open and close.
+- **Haunted mode.** Night theme plus Pets: skulls on plants toxic to pets (checked against the ASPCA list), ghosts for too little sun, wilting for too much.
 
-Build the server first (`npm run build`), then add this block to the Kiro MCP settings file (`.kiro/settings/mcp.json` in your workspace, or `~/.kiro/settings/mcp.json` for all workspaces). Replace the path in `args` with the absolute path to `dist/index.js` on your machine.
-
-```json
-{
-  "mcpServers": {
-    "hallowed-grounds": {
-      "type": "stdio",
-      "command": "node",
-      "args": ["/absolute/path/to/hallowed-grounds/dist/index.js"]
-    }
-  }
-}
-```
-
-The server uses stdio transport. Kiro (the MCP client) launches the server as a child process and talks to it over the process's stdin and stdout, so you do not start it yourself, and no port or network address is needed. The server writes logs to stderr only.
-
-## Tools
-
-| Tool | Description |
-| --- | --- |
-| `get_design` | Returns a full design (lot, structures, beds, plant placements) by design ID. |
-| `create_design` | Creates a new empty design from a name, a four-digit Australian postcode and a lot boundary in metres. |
-| `add_bed` | Adds a named bed (mulch or gravel) to a design; areas without beds are lawn. It rejects beds outside the lot or overlapping a structure or another bed. |
-| `remove_item` | Removes a bed (and its plant placements) or a single plant placement from a design by item ID. |
-| `list_designs` | Lists the ID, name and postcode of every saved design. |
-
-## Resources
-
-| Resource | Description |
-| --- | --- |
-| `design://{id}` | A saved design as `application/json`. |
-
-## Groundskeeper Backend
-
-The `backend/` folder holds an HTTP server that lets a chat client talk to Claude, which edits designs through the MCP server above.
-
-### Prerequisites
-
-- Node.js 20 or later
-- An Anthropic API key
-
-### Configuration
-
-Copy `backend/.env.example` to `backend/.env` and set your key:
+## Project structure
 
 ```
-cp backend/.env.example backend/.env
-# then edit backend/.env
-ANTHROPIC_API_KEY=<value>
+.
+├── src/            MCP server: designs, sun engine, plant catalogue, styles, 25 garden tools
+│                   (get_sun_map, find_spot, suggest_plants, apply_layout, check_design, ...)
+├── backend/        Node + Hono API: Claude agent loop over the MCP tools, demo protection
+│   ├── src/        routes, agent loop, system prompt (designer rules), Claude client
+│   ├── test/       backend tests
+│   └── evals.md    hand-run evaluations of the designer against a real model
+├── frontend/       React app: 2D plan (SVG), 3D view (Three.js), chat, warnings, shopping list
+├── docs/           fixtures (My yard demo design), spec prompts, notes
+├── data/           saved designs (not in git)
+├── .kiro/
+│   ├── specs/      every feature's requirements, design and tasks, written with Kiro
+│   └── steering/   standing rules for Kiro: visual style, safety, how to run
+└── KIRO_NOTES.md   decisions and test changes Kiro recorded while building
 ```
 
-The `.env` file is optional. You can set the same variables in the process environment instead, and real environment values take precedence over the file. `ANTHROPIC_API_KEY` is required and must not be blank, or the server exits at startup with an error.
-
-| Variable | Required | Default | Description |
-| --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | Yes | none | Anthropic API key. |
-| `CLAUDE_MODEL` | No | `claude-haiku-5-5` | Claude model ID. |
-| `MCP_SERVER_PATH` | No | `../dist/index.js` | Path to the MCP server entry point. A relative path resolves against `backend/`. |
-| `PORT` | No | `3000` | HTTP port, an integer from 1 to 65535. |
-| `CLAUDE_TOOL_ALLOWLIST` | No | `get_design,add_bed,remove_item` | Comma-separated MCP tools Claude may call. |
-| `DATA_DIR` | No | `data` under the repository root | Folder where the MCP server stores designs. Passed to the MCP server when set. A relative value resolves against the repository root. |
-| `NODE_ENV` | No | unset | Set to `production` to serve the built web app from `frontend/dist`. See "Production serving". |
-
-### Install, build and start
-
-1. Install and build the MCP server from the repository root. This produces `dist/index.js`, which the backend launches.
-   ```
-   npm install
-   npm run build
-   ```
-2. Install the backend dependencies and build it.
-   ```
-   cd backend
-   npm install
-   npm run build
-   ```
-3. Start the backend (still in `backend/`).
-   ```
-   npm start
-   ```
-
-The server listens on `http://localhost:3000` unless `PORT` is set.
-
-### Endpoints
-
-| Method and path | Description |
-| --- | --- |
-| `POST /api/chat` | Sends a conversation about one design to Claude. Returns `{ reply, toolCalls, design }`, plus `createdDraftId` when a draft was created. |
-| `GET /api/designs` | Lists saved designs. |
-| `GET /api/designs/:id` | Returns one design, or 404 if it does not exist. |
-| `POST /api/designs` | Creates a new empty design with a rectangular lot and returns it with status 201. |
-
-Errors are returned as `{ "error": "<message>" }`.
-
-### Example: create a design
-
-`name` is a non-blank string, `postcode` is a four-digit string, and `lotWidth` and `lotDepth` are positive numbers in metres. `northAngle` is optional (0 to 359, default 0).
+How a chat request flows:
 
 ```
-curl -X POST http://localhost:3000/api/designs \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Back yard",
-    "postcode": "3000",
-    "lotWidth": 20,
-    "lotDepth": 30,
-    "northAngle": 0
-  }'
+Browser  ->  backend /api/chat  ->  Claude (agent loop)  ->  MCP server tools  ->  design files
+                 |                                               |
+                 +-- access code, rate limits, design-id guard   +-- sun maps, plant fit, layout checks
 ```
 
-The response has status 201 and a body like this (the `id` is generated, so yours differs):
+The model chooses what to do; the tools decide what is allowed. Sun hours, plant fit, spot sizes and the pool clear zone are calculated in code, not by the model.
 
-```json
-{
-  "id": "0f2f0fda-2ee7-4f9b-9e88-65752786aa18",
-  "name": "Back yard",
-  "postcode": "3000",
-  "northAngle": 0,
-  "lotBoundary": [[0, 0], [20, 0], [20, 30], [0, 30]],
-  "structures": [],
-  "beds": [],
-  "plantPlacements": []
-}
+## Running it locally
+
+Requires Node 20 or later and an Anthropic API key.
+
+```bash
+# 1. MCP server (repo root)
+npm ci
+npm run build
+
+# 2. Frontend
+cd frontend
+npm ci
+npm run build
+cd ..
+
+# 3. Backend
+cd backend
+npm ci
+cp .env.example .env      # then set ANTHROPIC_API_KEY (and the model) in .env
+npm run build
+npm start                 # http://localhost:3000
 ```
 
-### Example: chat
+Check `frontend/package.json` for the dev-server script if you want hot reload while editing the frontend.
 
-Use the `id` returned above as `designId`. `messages` holds 1 to 100 items, each with a `role` of `user` or `assistant` and non-empty `content`. The last message must be from the `user`.
+Useful settings in `backend/.env` (see `.env.example` for all of them):
 
-```
-curl -X POST http://localhost:3000/api/chat \
-  -H "Content-Type: application/json" \
-  -d '{
-    "designId": "0f2f0fda-2ee7-4f9b-9e88-65752786aa18",
-    "messages": [
-      { "role": "user", "content": "Add a gravel bed along the north fence." }
-    ]
-  }'
-```
+| Setting | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | Your key. Never commit it. |
+| `DEMO_ACCESS_CODE` | Required for chat and edits when set. Required when `NODE_ENV=production`. |
+| `DEMO_SEED` | `true` restores the My yard demo design at startup and deletes old visitor drafts. |
+| `CHAT_RATE_PER_HOUR`, `CHAT_DAILY_CAP` | Limits that protect the API budget. |
+| `MAX_AGENT_ROUNDS` | Most tool rounds per chat request (default 30). |
 
-The response has status 200 and the body `{ reply, toolCalls, design }`: `reply` is Claude's text answer, `toolCalls` lists the MCP tool calls it made, and `design` is the updated design. `createdDraftId` is present only when a `create_draft` call succeeded; it holds the id from the last such call. For example:
+To try the demo yard locally, copy `docs/my-yard.design.json` to `data/00000000-0000-4000-8000-000000000000.json`, or set `DEMO_SEED=true`.
 
-```json
-{
-  "reply": "I added a gravel bed named North fence along the top of the lot.",
-  "toolCalls": [
-    { "name": "add_bed", "arguments": { "design_id": "0f2f0fda-2ee7-4f9b-9e88-65752786aa18", "...": "..." }, "status": "ok" }
-  ],
-  "design": { "id": "0f2f0fda-2ee7-4f9b-9e88-65752786aa18", "name": "Back yard", "beds": [ "..." ] }
-}
+## Tests
+
+Each package has its own suite (about 4,000 tests in total, including property-based tests with fast-check):
+
+```bash
+npm test                        # root: MCP server
+cd backend && npm test && npm run typecheck
+cd frontend && npm test && npm run typecheck
 ```
 
-### Production serving
+`backend/evals.md` holds hand-run cases that test the designer's behaviour against a real model (for example: a whole-yard design finishes in one request; a plant that won't thrive is explained before it is planted).
 
-When `NODE_ENV=production`, the backend also serves the built web app from `frontend/dist` under the repository root, so the web app must be built first. Requests under `/api` still go to the API, and other `GET` requests that match no file return `index.html`. Outside production the backend serves only the API.
+## How it was built with Kiro
 
-```
-NODE_ENV=production npm start
-```
+Every feature started as a Kiro spec (requirements, then design, then tasks), reviewed before any code existed. Steering files set the visual style and safety rules (Kiro never reads `.env` files, never runs git, and only runs tests, typecheck and build). Tasks were run tests-first, goldens were never regenerated, and Kiro was told to stop and ask instead of weakening a test, which it did several times. The specs are in `.kiro/specs/`. The full story is in the Devpost write-up.
+
+## Notes
+
+- Sun hours are approximate: the location comes from the postcode's state capital.
+- Pet-toxicity data is checked against the ASPCA list; "not listed" means check with your vet.
+- Plant advice is general guidance for Brisbane conditions, not professional horticultural advice.
+
+## License
+
+[MIT](LICENSE)
