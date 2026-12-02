@@ -149,7 +149,13 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   };
 
   for (let round = 1; round <= roundLimit; round++) {
-    const response = await claude.send({ system: systemPrompt, messages, tools });
+    const response = await claude.send({
+      system: systemPrompt,
+      messages,
+      tools,
+      // Round 1 has no tool results yet; from round 2 the growing conversation is cached too.
+      cacheLastMessage: round > 1,
+    });
     if (response.usage) {
       const next: ClaudeUsage = {
         inputTokens: (usage?.inputTokens ?? 0) + response.usage.inputTokens,

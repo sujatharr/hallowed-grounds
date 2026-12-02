@@ -48,5 +48,7 @@ export interface ClaudeClientPort {
     system: string;
     messages: ClaudeMessage[];
     tools: ClaudeToolDef[];
+    /** Put a cache breakpoint on the last block of the last message (the loop sets this from round 2). */
+    cacheLastMessage?: boolean;
   }): Promise<ClaudeResponse>;
 }

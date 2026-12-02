@@ -50,6 +50,7 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
     system: string;
     messages: ClaudeMessage[];
     tools: ClaudeToolDef[];
+    cacheLastMessage?: boolean;
   }): Promise<ClaudeResponse> {
     let res: { content: unknown[]; stop_reason?: string | null; usage?: unknown };
     try {
@@ -60,7 +61,7 @@ export class AnthropicClaudeClient implements ClaudeClientPort {
           // Cache breakpoints: the last tool (tools come first in the prompt) and the system prompt.
           // Later rounds of one request then reuse both instead of paying for them again.
           system: [{ type: 'text', text: params.system, cache_control: { type: 'ephemeral' } }],
-          messages: params.messages,
+          messages: withMessageCacheBreakpoint(params.messages, params.cacheLastMessage === true),
           tools: withToolCacheBreakpoint(params.tools),
         },
         { timeout: this.timeoutMs },
@@ -106,6 +107,22 @@ export const ERROR_MESSAGE_LOG_CHARS = 300;
 /** Copy of the tool list with cache_control on the last tool. An empty list stays empty. */
 function withToolCacheBreakpoint(tools: ClaudeToolDef[]): unknown[] {
   return tools.map((t, i) => (i === tools.length - 1 ? { ...t, cache_control: { type: 'ephemeral' } } : t));
+}
+
+/**
+ * Copy of the messages for the request body. Any cache_control already on a block is dropped, then
+ * (when asked) the last block of the last message gets one. With the system prompt and the last tool
+ * that is at most 3 breakpoints, however many rounds ran. The caller's messages are never changed.
+ */
+function withMessageCacheBreakpoint(messages: ClaudeMessage[], markLast: boolean): unknown[] {
+  return messages.map((m, mi) => ({
+    ...m,
+    content: m.content.map((block, bi) => {
+      const { cache_control: _stale, ...clean } = block as ClaudeContentBlock & { cache_control?: unknown };
+      const isLast = markLast && mi === messages.length - 1 && bi === m.content.length - 1;
+      return isLast ? { ...clean, cache_control: { type: 'ephemeral' } } : clean;
+    }),
+  }));
 }
 
 /** Pulls `{ error: { type, message } }` from the SDK error body, if present. */
