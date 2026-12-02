@@ -108,7 +108,7 @@ describe('Preservation: system prompt', () => {
             ? [{ id: 'f', name: 'Fence', type: 'fence', polygon: [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y0 + 0.1]] }]
             : [],
         };
-        const snapshot = JSON.stringify({ ...design, hasPets: d.hasPets }, null, 2);
+        const snapshot = JSON.stringify({ ...design, hasPets: d.hasPets });
         const expected = [
           'You are the Groundskeeper, a thoughtful garden designer with a dry, gothic tone. Keep each reply brief, usually 2 to 4 sentences, excluding tool calls.',
           '',

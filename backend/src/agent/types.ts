@@ -1,4 +1,4 @@
-import type { ClaudeClientPort, ClaudeMessage, ClaudeToolDef } from '../claude/types.js';
+import type { ClaudeClientPort, ClaudeMessage, ClaudeToolDef, ClaudeUsage } from '../claude/types.js';
 import type { McpClientPort } from '../mcp/types.js';
 import type { SeededRegistry } from '../protection/seeded.js';
 
@@ -38,7 +38,7 @@ export interface AgentLoopResult {
   /** Id from the last successful create_draft in this request; absent if none. */
   createdDraftId?: string;
   /** Token usage summed over all rounds; absent when no round reported usage. */
-  usage?: { inputTokens: number; outputTokens: number };
+  usage?: ClaudeUsage;
 }
 
 // Wire types mirrored from the MCP server (src/types.ts DesignSummary, src/sunMap.ts).

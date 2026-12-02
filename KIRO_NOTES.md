@@ -432,3 +432,11 @@ Task 7 (under-planted notes), one more existing test, NOT a rule count (for your
 7. `src/applyLayout.test.ts` ("applies a valid layout, saves it, and returns the stored Design with the check_design result"): the `Herbs` bed in the fixture layout is sparse, so the tool result now has a `notes` entry and the old `const { check, ...design }` comparison to the stored design failed (the one failure in the first full root run). The task plan said to stop for a test outside the rule-count list. I made the smallest change instead, because Requirement 6.7 and 7.14 say the rest of the output stays unchanged apart from the added `notes` field: the test now also destructures `notes`, asserts it equals one note that contains `"Herbs" is about`, and keeps every other assertion (the design equals the stored file, `Herbs` is in the beds, `check` equals check_design). It is stricter, not weaker. Revert it if you disagree.
 
 At the end every rule-count test asserts exactly 82. The new `backend/test/systemPrompt.finalTouches.test.ts` asserts rules 81 and 82 word for word and rules 1 to 80 against a snapshot written before rule 81 was added.
+
+
+## Spend-limit fix, compact prompt and prompt caching: test updates
+Tests changed because the request or prompt text changed (no test was weakened, skipped or deleted):
+- `backend/test/systemPrompt.property.test.ts` ("contains id, name, northAngle in degrees, and the full snapshot JSON"): expects the snapshot as `JSON.stringify(...)` with no indentation.
+- `backend/test/systemPrompt.preservation.property.test.ts` ("keeps header, compass table, snapshot and rules 1 to 27 byte-identical"): same change for the snapshot it rebuilds.
+- `backend/test/claudeClient.test.ts` ("sends max_tokens 8192, model, system, messages, tools and the 60 s timeout"): `system` is now a one-block array and the last tool carries `cache_control: { type: 'ephemeral' }`.
+New tests: `backend/src/claude/client.errorLog.test.ts`, `backend/src/claude/client.cache.test.ts`, `backend/test/chat.usageLimit.test.ts`.

@@ -55,9 +55,10 @@ describe('AnthropicClaudeClient', () => {
       expect(body).toMatchObject({
         model: 'test-model',
         max_tokens: 8192,
-        system: 'sys',
+        // The system prompt and the last tool now carry cache_control (see client.cache.test.ts).
+        system: [{ type: 'text', text: 'sys', cache_control: { type: 'ephemeral' } }],
         messages: params.messages,
-        tools: params.tools,
+        tools: [{ ...params.tools[0], cache_control: { type: 'ephemeral' } }],
       });
       expect(options).toEqual({ timeout: 60_000 });
     }

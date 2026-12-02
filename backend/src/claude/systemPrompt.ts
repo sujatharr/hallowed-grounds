@@ -147,7 +147,7 @@ function siteRule(design: PromptDesign): string {
 
 /** Builds the Groundskeeper System_Prompt for the given Design (pure). */
 export function buildSystemPrompt(design: PromptDesign, options?: { seeded?: boolean }): string {
-  const snapshot = JSON.stringify({ ...design, hasPets: design.hasPets === true }, null, 2);
+  const snapshot = JSON.stringify({ ...design, hasPets: design.hasPets === true });
   return [
     'You are the Groundskeeper, a thoughtful garden designer with a dry, gothic tone. Keep each reply brief, usually 2 to 4 sentences, excluding tool calls.',
     '',

@@ -1,5 +1,5 @@
 import { logInfo, logWarn } from '../log.js';
-import type { ClaudeContentBlock, ClaudeMessage } from '../claude/types.js';
+import type { ClaudeContentBlock, ClaudeMessage, ClaudeUsage } from '../claude/types.js';
 import type { McpCallResult } from '../mcp/types.js';
 import { SEEDED_ERROR_CODE, SEEDED_MESSAGE, isChangingTool } from '../protection/seeded.js';
 import type { AgentLoopParams, AgentLoopResult, ToolCallRecord } from './types.js';
@@ -140,7 +140,7 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   const draftsAtStart = await loadDraftIds(params, offered);
   const draftsCreated = new Set<string>();
   let lastCreatedDraftId: string | undefined;
-  let usage: { inputTokens: number; outputTokens: number } | undefined;
+  let usage: ClaudeUsage | undefined;
   const withDraft = <T extends AgentLoopResult>(r: T): T => {
     let out: T = r;
     if (lastCreatedDraftId !== undefined) out = { ...out, createdDraftId: lastCreatedDraftId };
@@ -151,10 +151,20 @@ export async function runAgentLoop(params: AgentLoopParams): Promise<AgentLoopRe
   for (let round = 1; round <= roundLimit; round++) {
     const response = await claude.send({ system: systemPrompt, messages, tools });
     if (response.usage) {
-      usage = {
+      const next: ClaudeUsage = {
         inputTokens: (usage?.inputTokens ?? 0) + response.usage.inputTokens,
         outputTokens: (usage?.outputTokens ?? 0) + response.usage.outputTokens,
       };
+      // Cache counts are summed only once some round has reported them.
+      const read = response.usage.cacheReadInputTokens;
+      if (read !== undefined || usage?.cacheReadInputTokens !== undefined) {
+        next.cacheReadInputTokens = (usage?.cacheReadInputTokens ?? 0) + (read ?? 0);
+      }
+      const created = response.usage.cacheCreationInputTokens;
+      if (created !== undefined || usage?.cacheCreationInputTokens !== undefined) {
+        next.cacheCreationInputTokens = (usage?.cacheCreationInputTokens ?? 0) + (created ?? 0);
+      }
+      usage = next;
     }
 
     if (response.stopReason === 'max_tokens') {

@@ -1,7 +1,7 @@
 import type { Context } from 'hono';
 import { guardReply, runAgentLoop } from '../agent/loop.js';
 import { buildSystemPrompt, type PromptDesign } from '../claude/systemPrompt.js';
-import { ClaudeClientError, type ClaudeClientPort, type ClaudeToolDef } from '../claude/types.js';
+import { ClaudeClientError, type ClaudeClientPort, type ClaudeToolDef, type ClaudeUsage } from '../claude/types.js';
 import { log, logInfo } from '../log.js';
 import { isDesignNotFound } from '../mcp/designNotFound.js';
 import type { McpCallResult, McpClientPort } from '../mcp/types.js';
@@ -15,6 +15,9 @@ import { toErrorBody } from '../server.js';
 import { parseJsonBody, validateChatRequest } from '../validation/chatRequest.js';
 
 export const DESIGN_LOOKUP_TIMEOUT_MS = 5_000;
+
+export const USAGE_BUDGET_MESSAGE =
+  'The demo has reached its usage budget for now. The 2D and 3D views still work. Please try again later.';
 
 export interface ProtectionContext {
   config: ProtectionConfig;
@@ -112,7 +115,7 @@ function writeChatLogLine(
   deps: ChatDeps,
   designId: string,
   rounds?: number,
-  usage?: { inputTokens: number; outputTokens: number },
+  usage?: ClaudeUsage,
 ): void {
   const key = visitorKey(c, deps.protection?.config ?? loadProtectionConfig({}));
   logInfo('chat', {
@@ -122,6 +125,8 @@ function writeChatLogLine(
     rounds,
     input_tokens: usage?.inputTokens,
     output_tokens: usage?.outputTokens,
+    cache_read_input_tokens: usage?.cacheReadInputTokens,
+    cache_creation_input_tokens: usage?.cacheCreationInputTokens,
   });
 }
 
@@ -188,6 +193,10 @@ export async function handleChat(c: Context, deps: ChatDeps): Promise<Response> 
     writeChatLogLine(c, deps, designId);
     // Only ClaudeClientError messages are guaranteed key-free; other errors may echo request details.
     log(`chat agent loop failed: ${e instanceof ClaudeClientError ? e.message : e instanceof Error ? e.name : "unknown error"}`);
+    if (e instanceof ClaudeClientError && e.reason === 'usage_limit') {
+      // A normal assistant message: the frontend shows 502 bodies as its own generic text.
+      return c.json({ reply: USAGE_BUDGET_MESSAGE, toolCalls: [], design: null }, 200);
+    }
     return c.json(toErrorBody('The Claude request failed'), 502);
   }
 

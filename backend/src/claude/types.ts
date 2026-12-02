@@ -13,7 +13,16 @@ export interface ClaudeResponse {
   /** Why the model stopped (e.g. "end_turn", "tool_use", "max_tokens"). */
   stopReason?: string;
   /** Token counts for this call; absent when the API did not report numbers. */
-  usage?: { inputTokens: number; outputTokens: number };
+  usage?: ClaudeUsage;
+}
+
+export interface ClaudeUsage {
+  inputTokens: number;
+  outputTokens: number;
+  /** Prompt tokens read from the cache; present only when the API reported a number. */
+  cacheReadInputTokens?: number;
+  /** Prompt tokens written to the cache; present only when the API reported a number. */
+  cacheCreationInputTokens?: number;
 }
 
 export interface ClaudeToolDef {
@@ -24,9 +33,13 @@ export interface ClaudeToolDef {
 
 /** Thrown by the Claude client on any failure; message never contains the API key. */
 export class ClaudeClientError extends Error {
-  constructor(message: string) {
+  /** "usage_limit" when the API said the spend limit or credit balance is used up. */
+  readonly reason: 'usage_limit' | undefined;
+
+  constructor(message: string, reason?: 'usage_limit') {
     super(message);
     this.name = 'ClaudeClientError';
+    this.reason = reason;
   }
 }
 
