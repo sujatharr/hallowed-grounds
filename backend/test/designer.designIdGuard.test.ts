@@ -26,7 +26,7 @@ const run = (claude: FakeClaudeClient, mcp: FakeMcpClient) =>
   runAgentLoop({
     designId: CHAT,
     systemPrompt: 's',
-    messages: [{ role: 'user', content: 'design my yard' }],
+    messages: [{ role: 'user', content: [{ type: 'text', text: 'design my yard' }] }],
     claude,
     mcp,
     tools,

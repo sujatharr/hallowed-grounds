@@ -46,7 +46,7 @@ describe('Property 20: design_id guard', () => {
           const result = await runAgentLoop({
             designId,
             systemPrompt: 's',
-            messages: [{ role: 'user', content: 'hi' }],
+            messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
             claude,
             mcp,
             tools,
@@ -114,7 +114,7 @@ describe('design_id guard for plant tools', () => {
         const result = await runAgentLoop({
           designId,
           systemPrompt: 's',
-          messages: [{ role: 'user', content: 'hi' }],
+          messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
           claude,
           mcp,
           tools,
@@ -174,7 +174,7 @@ describe('Property 29: design_id guard for add_structure', () => {
           const result = await runAgentLoop({
             designId,
             systemPrompt: 's',
-            messages: [{ role: 'user', content: 'hi' }],
+            messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
             claude,
             mcp,
             tools,

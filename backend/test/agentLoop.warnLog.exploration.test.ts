@@ -52,7 +52,7 @@ async function run(handler: () => McpCallResult) {
   return runAgentLoop({
     designId: DESIGN_ID,
     systemPrompt: 'sys',
-    messages: [{ role: 'user', content: USER_MARKER }],
+    messages: [{ role: 'user', content: [{ type: 'text', text: USER_MARKER }] }],
     claude,
     mcp,
     tools,

@@ -57,7 +57,7 @@ describe('runAgentLoop round limit', () => {
     runAgentLoop({
       designId: DESIGN_ID,
       systemPrompt: 'sys',
-      messages: [{ role: 'user', content: 'hello' }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }],
       claude,
       mcp,
       tools,

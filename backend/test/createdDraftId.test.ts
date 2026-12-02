@@ -47,7 +47,7 @@ const loop = (steps: Step[]) => {
   return runAgentLoop({
     designId: CHAT,
     systemPrompt: 's',
-    messages: [{ role: 'user', content: 'go' }],
+    messages: [{ role: 'user', content: [{ type: 'text', text: 'go' }] }],
     claude: new FakeClaudeClient(script),
     mcp,
     tools,
@@ -77,7 +77,7 @@ describe('createdDraftId in the agent loop', () => {
     const result = await runAgentLoop({
       designId: CHAT,
       systemPrompt: 's',
-      messages: [{ role: 'user', content: 'go' }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'go' }] }],
       claude,
       mcp: new FakeMcpClient(() => json({})),
       tools,

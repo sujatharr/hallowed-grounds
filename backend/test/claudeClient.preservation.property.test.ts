@@ -106,7 +106,7 @@ describe('Preservation: failures, max_tokens, empty turn (3.2, 3.3, 3.4)', () =>
     const out = await runAgentLoop({
       designId: 'd1',
       systemPrompt: 's',
-      messages: [{ role: 'user', content: 'hi' }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       claude: new FakeClaudeClient([{ content: res.content, stopReason: 'max_tokens' }]),
       mcp: new FakeMcpClient(),
       tools: [],
@@ -125,7 +125,7 @@ describe('Preservation: failures, max_tokens, empty turn (3.2, 3.3, 3.4)', () =>
       const out = await runAgentLoop({
         designId: 'd1',
         systemPrompt: 's',
-        messages: [{ role: 'user', content: 'hi' }],
+        messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
         claude: new FakeClaudeClient([res]),
         mcp: new FakeMcpClient(),
         tools: [],
@@ -145,7 +145,7 @@ describe('Preservation: no new INFO lines in normal MCP operation, no secrets (3
         const out = await runAgentLoop({
           designId: 'd1',
           systemPrompt: 's',
-          messages: [{ role: 'user', content: secretText }],
+          messages: [{ role: 'user', content: [{ type: 'text', text: secretText }] }],
           claude: new FakeClaudeClient([response(...blocks), response(textBlock('done'))]),
           mcp: new FakeMcpClient(),
           tools: [{ name: 'get_design', description: '', input_schema: { type: 'object' } }],

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { buildApp } from '../../src/app.js';
 import { DEFAULT_TOOL_ALLOWLIST } from '../../src/config.js';
 import { mcpToolsToClaudeTools } from '../../src/mcp/toolConversion.js';
@@ -31,7 +31,7 @@ const mcpToolDefs: McpToolDef[] = ['create_design', 'list_designs', 'get_design'
 const { tools } = mcpToolsToClaudeTools(mcpToolDefs, DEFAULT_TOOL_ALLOWLIST);
 
 let written: string[];
-let spy: ReturnType<typeof vi.spyOn>;
+let spy: MockInstance;
 
 beforeEach(() => {
   written = [];

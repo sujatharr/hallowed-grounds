@@ -1,5 +1,5 @@
 import { EventEmitter } from 'node:events';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { DEFAULT_TOOL_ALLOWLIST } from '../src/config.js';
 import { mcpToolsToClaudeTools } from '../src/mcp/toolConversion.js';
 
@@ -68,7 +68,7 @@ describe('mcpToolsToClaudeTools (default allowlist)', () => {
 });
 
 describe('GroundskeeperMcpClient with a fake transport', () => {
-  let killSpy: ReturnType<typeof vi.spyOn>;
+  let killSpy: MockInstance;
 
   beforeEach(() => {
     state.clients.length = 0;

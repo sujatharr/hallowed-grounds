@@ -143,7 +143,7 @@ describe('designer fit through the real MCP server', () => {
       const result = await runAgentLoop({
         designId,
         systemPrompt: 'sys',
-        messages: [{ role: 'user', content: 'Put a bed against the house wall' }],
+        messages: [{ role: 'user', content: [{ type: 'text', text: 'Put a bed against the house wall' }] }],
         claude,
         mcp,
         tools,
@@ -213,7 +213,7 @@ describe('designer fit through the real MCP server', () => {
       const result = await runAgentLoop({
         designId,
         systemPrompt: 'sys',
-        messages: [{ role: 'user', content: 'Suggest plants for two beds' }],
+        messages: [{ role: 'user', content: [{ type: 'text', text: 'Suggest plants for two beds' }] }],
         claude,
         mcp: spyMcp,
         tools,
@@ -266,7 +266,7 @@ describe('a scripted run with one failing tool call', () => {
     const result = await runAgentLoop({
       designId: 'd1',
       systemPrompt: 'sys',
-      messages: [{ role: 'user', content: USER_MARKER }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: USER_MARKER }] }],
       claude,
       mcp,
       tools,

@@ -20,7 +20,7 @@ const tools: ClaudeToolDef[] = [
   { name: 'add_bed', description: '', input_schema: { type: 'object' } },
   { name: 'remove_item', description: '', input_schema: { type: 'object' } },
 ];
-const history: ClaudeMessage[] = [{ role: 'user', content: 'hello' }];
+const history: ClaudeMessage[] = [{ role: 'user', content: [{ type: 'text', text: 'hello' }] }];
 
 const run = (claude: FakeClaudeClient, mcp: FakeMcpClient, extra: { tools?: ClaudeToolDef[]; roundLimit?: number } = {}) =>
   runAgentLoop({

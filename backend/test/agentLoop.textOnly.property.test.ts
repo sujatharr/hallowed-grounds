@@ -20,7 +20,7 @@ describe('agent loop text-only responses', () => {
           const result = await runAgentLoop({
             designId: 'd1',
             systemPrompt: 'sys',
-            messages: [{ role: 'user', content: 'hi' }],
+            messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
             claude,
             mcp,
             tools: [],

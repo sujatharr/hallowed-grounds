@@ -38,7 +38,7 @@ describe('Property 8: tool-result status reflects outcome', () => {
         const result = await runAgentLoop({
           designId,
           systemPrompt: 's',
-          messages: [{ role: 'user', content: 'hi' }],
+          messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
           claude,
           mcp,
           tools,

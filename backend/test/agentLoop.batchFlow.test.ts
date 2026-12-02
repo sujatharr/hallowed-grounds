@@ -78,7 +78,7 @@ describe('agent loop with the batch flow', () => {
     const result = await runAgentLoop({
       designId: DESIGN_ID,
       systemPrompt: 'sys',
-      messages: [{ role: 'user', content: 'Design my yard' }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Design my yard' }] }],
       claude,
       mcp,
       tools,
@@ -136,7 +136,7 @@ describe('agent loop with the batch flow', () => {
     const result = await runAgentLoop({
       designId: DESIGN_ID,
       systemPrompt: 'sys',
-      messages: [{ role: 'user', content: 'Design my yard' }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Design my yard' }] }],
       claude,
       mcp,
       tools,

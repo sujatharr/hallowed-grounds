@@ -41,7 +41,7 @@ async function run(handler: () => McpCallResult) {
   return runAgentLoop({
     designId: 'd1',
     systemPrompt: 'sys',
-    messages: [{ role: 'user', content: 'hi' }],
+    messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
     claude,
     mcp: new FakeMcpClient(handler),
     tools,
