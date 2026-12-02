@@ -8,6 +8,7 @@ import { PRESET_VERTICAL_FOV_DEG } from './cameraPresets';
 import type { CameraPose } from './cameraPresets';
 import type { RendererPalette } from './sceneColours';
 import { estimateLabelWidth, labelVisible } from './labelLayout';
+import { LabelOcclusionCache, OCCLUSION_MIN_INTERVAL_MS, buildOccluders } from './labelOcclusion';
 import type { PlantPart } from './plantParts';
 import type { LotBoundingBox, SceneLabel, SceneObject, SceneSpec } from './sceneTypes';
 import './SceneLabels.css';
@@ -394,8 +395,14 @@ function buildObjectGroup(object: SceneObject): THREE.Group {
     group.rotation.y = windowRotationY(object.facingPageAngleDeg);
   }
   const flat = object.kind === 'ground' || object.kind === 'bed' || object.receivesShadow;
+  // ExtrudeGeometry has two material groups: 0 is the top and bottom caps, 1 is the sides. A building with a
+  // roof colour gets [roof, wall], so the top face differs from the walls. The bottom cap sits on the ground.
+  const hasRoof = object.shape === 'polygon_extrusion' && object.roofColour !== undefined && object.roofColour !== '';
   for (const part of geometryFor(object)) {
-    const mesh = new THREE.Mesh(part.geometry, materialFor(object, part));
+    const material = hasRoof
+      ? [materialFor(object, { ...part, colour: object.roofColour }), materialFor(object, part)]
+      : materialFor(object, part);
+    const mesh = new THREE.Mesh(part.geometry, material);
     mesh.position.set(part.x, part.y, part.z);
     mesh.rotation.order = 'YXZ';
     mesh.rotation.set(0, part.rotY ?? 0, part.rotZ ?? 0);
@@ -474,6 +481,7 @@ function buildLights(spec: SceneSpec, palette: RendererPalette): THREE.Group {
 
 /** One floating label: its DOM element, its anchor above the object and the object's footprint, in scene space. */
 interface LabelNode {
+  id: string;
   el: HTMLDivElement;
   text: string;
   anchor: THREE.Vector3;
@@ -492,6 +500,9 @@ interface Runtime {
   frame: number | null;
   animated: THREE.Object3D[];
   labels: LabelNode[];
+  /** Which labels sit behind a building. It decides again only when the camera moves, at most every 100 ms. */
+  occlusion: LabelOcclusionCache | null;
+  occlusionTimer: ReturnType<typeof setTimeout> | null;
   render: () => void;
 }
 
@@ -509,12 +520,30 @@ function updateLabelPositions(rt: Runtime, width: number, height: number): void 
     const ndc = p.clone().project(rt.camera);
     return { x: (ndc.x * 0.5 + 0.5) * width, y: (-ndc.y * 0.5 + 0.5) * height, inFront };
   };
+  // One answer per call, from the cache: no label is checked against a building unless the camera moved.
+  let hiddenIds: ReadonlySet<string> = new Set();
+  if (rt.occlusion) {
+    const cam = rt.camera.position;
+    const update = rt.occlusion.update({ x: cam.x, y: cam.y, z: cam.z }, performance.now());
+    hiddenIds = update.hiddenIds;
+    if (update.stale && rt.occlusionTimer === null) {
+      // The camera moved again inside the interval: check once more when it ends, so the labels settle.
+      rt.occlusionTimer = setTimeout(() => {
+        rt.occlusionTimer = null;
+        rt.render();
+      }, OCCLUSION_MIN_INTERVAL_MS);
+    }
+  }
   for (const node of rt.labels) {
     const a = toScreen(node.anchor);
     const points = node.footprint.map(toScreen).filter((p) => p.inFront);
     const footprintWidth =
       points.length === 0 ? 0 : Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x));
-    const show = width > 0 && height > 0 && labelVisible(estimateLabelWidth(node.text), footprintWidth, a.inFront);
+    const show =
+      width > 0 &&
+      height > 0 &&
+      !hiddenIds.has(node.id) &&
+      labelVisible(estimateLabelWidth(node.text), footprintWidth, a.inFront);
     node.el.style.display = show ? '' : 'none';
     if (show) node.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`;
   }
@@ -534,6 +563,7 @@ function rebuildLabels(rt: Runtime, overlay: HTMLDivElement | null, labels: read
     el.style.display = 'none';
     overlay.appendChild(el);
     rt.labels.push({
+      id: l.id,
       el,
       text: l.text,
       anchor: new THREE.Vector3(l.anchor.x, l.anchor.y, l.anchor.z),
@@ -602,6 +632,8 @@ export function ThreeRenderer(props: ThreeRendererProps) {
       frame: null,
       animated: [],
       labels: [],
+      occlusion: null,
+      occlusionTimer: null,
       render: () => {
         renderer.render(threeScene, camera);
         updateLabelPositions(rt, container.clientWidth, container.clientHeight);
@@ -666,6 +698,9 @@ export function ThreeRenderer(props: ThreeRendererProps) {
       rt.lightGroup = null;
       for (const node of rt.labels) node.el.remove();
       rt.labels = [];
+      if (rt.occlusionTimer !== null) clearTimeout(rt.occlusionTimer);
+      rt.occlusionTimer = null;
+      rt.occlusion = null;
       threeScene.clear();
       renderer.dispose();
       canvas.remove();
@@ -685,6 +720,13 @@ export function ThreeRenderer(props: ThreeRendererProps) {
     swapSceneGroup(rt.scene, rt.lightGroup, nextLights);
     rt.lightGroup = nextLights;
     rebuildLabels(rt, overlayRef.current, scene.labels ?? []);
+    // A new scene starts with a fresh occlusion answer.
+    if (rt.occlusionTimer !== null) clearTimeout(rt.occlusionTimer);
+    rt.occlusionTimer = null;
+    rt.occlusion = new LabelOcclusionCache(
+      (scene.labels ?? []).map((l) => ({ id: l.id, anchor: l.anchor })),
+      buildOccluders(scene.objects),
+    );
 
     rt.scene.background = new THREE.Color(palette.background);
     rt.scene.fog = new THREE.Fog(

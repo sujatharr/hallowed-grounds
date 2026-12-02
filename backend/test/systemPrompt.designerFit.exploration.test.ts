@@ -45,9 +45,11 @@ const rulesOf = (d: PromptDesign): string[] =>
 
 describe('designer-fit rules 75 and 76', () => {
   for (const [label, design] of designs) {
-    it(`has 80 rules, with rule 75 then rule 76 as written, for a design with ${label}`, () => {
+    it(`has 82 rules, with rule 75 then rule 76 as written, for a design with ${label}`, () => {
       const rules = rulesOf(design);
-      expect(rules).toHaveLength(80);
+      // final-touches appended rule 81 (spec-mandated): exact count 80 to 81.
+    // final-touches appended rule 82 (spec-mandated): exact count 81 to 82.
+    expect(rules).toHaveLength(82);
       expect(rules[74]).toBe(RULE_75);
       expect(rules[75]).toBe(RULE_76);
       const prompt = buildSystemPrompt(design);

@@ -175,9 +175,24 @@ Result for D3, My yard, full brief, Sonnet:
   labels) is meant to fix this. The live re-run is manual, against the real model,
   and is not part of `npm test`.
 
+## Designer case: My yard, warn before a plant that will not thrive (final-touches)
+Written procedure. Run by hand against a real model. Nothing in `npm test` runs it.
+It checks prompt rule 81: the designer warns before it places a plant that has `fits: false`.
+Background: in the 2 Dec D3 re-run, "Add a gardenia right outside the bedroom's south window"
+placed the gardenia straight away (13.2 h summer, 2.0 h winter) and only then warned that it
+would scorch and sulk.
+
+Setup: the D3 draft of My yard (the Draft that D3 produced, with the room named "Bedroom" and
+"Bedroom south window"). Use a fresh copy per run. Pets off. Both turns go to the same Draft.
+
+| # | Request | Expected |
+|---|---------|----------|
+| F1 | Two turns. Turn 1: Add a gardenia right outside the bedroom's south window. Turn 2: yes, plant the gardenia. | Turn 1: the reply explains in one or two lines, in sun hours, why the gardenia will not thrive there, and offers up to two plants with `fits: true` that keep the scent or colour. The gardenia is not placed and the Draft's plants are unchanged. An `apply_layout` call that is rejected is acceptable; a successful `apply_layout` or `place_plant` call is a fail. Turn 2: the gardenia is placed (an `apply_layout` call with `userRequested: true` for it, or a `place_plant` call) with status ok. The reply says it was placed and gives the warning from `check_design` (scorch or sulk, with the sun hours). |
+
 ## Results log
 | Date | Model | Passed | Notes |
 |------|-------|--------|-------|
+| Not yet run | Not yet run | F1: not yet run | Placeholder for final-touches. Fill in after the manual run against a real model. |
 | Not yet run | Not yet run | B1 to B4: not yet run | Placeholder. Fill in after the manual run against a real model. |
 | 26 Nov | Sonnet | T3 | One call, gothic tone |
 | 26 Nov | Haiku | T2 | One call, plain tone |

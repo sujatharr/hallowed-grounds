@@ -178,9 +178,13 @@ function buildStructure(
 
   switch (s.type) {
     case 'house':
-    case 'garage':
+    case 'garage': {
       obj.material = 'roofHatch';
+      // The roof has its own colour when the theme defines one; without it the building keeps one colour.
+      const roof = colourFor(colours, `color-scene-roof-${s.type}`);
+      if (roof !== '') obj.roofColour = roof;
       break;
+    }
     case 'netted_enclosure':
       obj.wireframe = true;
       break;

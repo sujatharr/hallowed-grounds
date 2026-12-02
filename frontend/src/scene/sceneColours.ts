@@ -66,6 +66,9 @@ export const SCENE_COLOUR_KEYS: readonly string[] = [
   'color-scene-surface-mulch',
   'color-scene-surface-gravel',
   ...STRUCTURE_TYPES_3D.map((t) => `color-scene-structure-${t}`),
+  // roofs of the house and the garage (the top face), so a roof can differ from its walls
+  'color-scene-roof-house',
+  'color-scene-roof-garage',
 ];
 
 /** Renderer-level values: background, fog, ambient and sun light. */

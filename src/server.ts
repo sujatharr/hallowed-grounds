@@ -574,10 +574,20 @@ export function createServer(
       if (!v.ok) return errorResult(v.error.message);
       const layout = (args as { layout?: unknown }).layout;
       const year = new Date().getFullYear();
+      // Under-planted bed notes ride along in the tool result only. They are never saved with the design,
+      // and the key is left out when there are none, so the result is unchanged for a well-planted layout.
+      let notes: string[] = [];
       const { result, saved } = await mutate(
         v.value.designId,
-        (design) => applyLayout(design, layout as LayoutInput, catalogue, newDesignId, year),
-        (savedDesign) => ({ check: checkDesign(savedDesign, catalogue, year) }),
+        (design) => {
+          const applied = applyLayout(design, layout as LayoutInput, catalogue, newDesignId, year);
+          if (applied.ok) notes = applied.notes ?? [];
+          return applied;
+        },
+        (savedDesign) => ({
+          check: checkDesign(savedDesign, catalogue, year),
+          ...(notes.length > 0 ? { notes } : {}),
+        }),
       );
       if (saved) notifyListChanged();
       return result;

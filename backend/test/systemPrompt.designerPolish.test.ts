@@ -113,7 +113,9 @@ describe('rules 58 to 74 are appended in order', () => {
   it('numbers them 58 to 74 with no gaps, after rule 57', () => {
     const rules = rulesOf(withHouse);
     // cosmetic-polish appended rules 77 to 80 (spec-mandated): exact count 76 to 80.
-    expect(rules.length).toBe(80);
+    // final-touches appended rule 81 (spec-mandated): exact count 80 to 81.
+    // final-touches appended rule 82 (spec-mandated): exact count 81 to 82.
+    expect(rules.length).toBe(82);
     rules.forEach((r, i) => expect(r.startsWith(`${i + 1}. `), `rule ${i + 1}`).toBe(true));
   });
 });

@@ -311,8 +311,11 @@ describe('apply_layout tool', () => {
   it('applies a valid layout, saves it, and returns the stored Design with the check_design result', async () => {
     const r = await call('apply_layout', { design_id: DRAFT_ID, layout: goodLayout() });
     expect(r.isError, text(r)).toBeFalsy();
-    const { check, ...design } = r.structuredContent!;
+    // final-touches: the result may also carry `notes` (an under-planted bed). The Herbs bed here is sparse,
+    // so the note is there; everything else in the result is still the stored Design plus check.
+    const { check, notes, ...design } = r.structuredContent!;
     expect(design).toEqual(JSON.parse(await stored(DRAFT_ID)));
+    expect(notes).toEqual([expect.stringContaining('"Herbs" is about')]);
     expect((design as unknown as Design).beds.map((b) => b.name)).toContain('Herbs');
     expect(check).toBeDefined();
     const direct = await call('check_design', { design_id: DRAFT_ID });

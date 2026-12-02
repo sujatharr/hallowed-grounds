@@ -245,5 +245,7 @@ export function buildSystemPrompt(design: PromptDesign, options?: { seeded?: boo
     '78. Mention a warning that has not changed since your last reply only once. Mention it again only when it changes or the user asks about it.',
     '79. When check_design returns no structural warnings and only plant warnings remain, say "no new problems" rather than "no site warnings".',
     '80. Keep a reply that presents a finished layout short: one line per area or element, then one question.',
+    "81. When the user names a plant that has fits: false for the bed it would go in, don't place it yet. Say in one or two lines why it won't thrive there, in sun hours, offer up to two plants with fits: true that keep what the user wanted (for example scent or colour), and place the named plant only if the user confirms. Set userRequested: true only after the user confirms.",
+    '82. If apply_layout notes a bed as under-planted, top it up to the recommended count unless the user asked for fewer.',
   ].join('\n');
 }

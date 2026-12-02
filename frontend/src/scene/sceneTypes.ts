@@ -33,6 +33,8 @@ export interface SceneObject {
   dimensions: { width?: number; depth?: number; height?: number; diameter?: number };
   /** Resolved CSS colour string, always taken from the ColourMap. */
   colour: string;
+  /** House and garage only: the colour of the roof (the top face), when the theme defines one. The walls use `colour`. */
+  roofColour?: string;
   /** 0..1; undefined means fully opaque. */
   opacity?: number;
   wireframe?: boolean;

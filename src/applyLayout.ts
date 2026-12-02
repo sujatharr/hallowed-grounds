@@ -5,6 +5,7 @@ import { sharesInterior } from './geometry.js';
 import { MAX_MESSAGE_LENGTH, plantSunMismatchMessage } from './messages.js';
 import type { SunMismatch } from './messages.js';
 import { addBed, addStructure, addTree, removeItem } from './operations.js';
+import { recommendedCount } from './plantFit.js';
 import { sunVerdicts } from './plants/sunVerdict.js';
 import type { PlantCatalogue } from './plants/types.js';
 import { bedSunDetail } from './sun/sunHours.js';
@@ -55,7 +56,8 @@ export interface FailureEntry {
 }
 
 export type ApplyLayoutResult =
-  | { ok: true; design: Design }
+  /** `notes` is present only when a bed is under-planted. It is not a failure. */
+  | { ok: true; design: Design; notes?: string[] }
   /** `failures` lists EVERY failure, uncut; `message` is the short capped text. */
   | { ok: false; kind: string; message: string; failures?: FailureEntry[] };
 
@@ -136,6 +138,40 @@ function failureMessage(failures: Failure[]): string {
   }
   const parts = failures.map((f) => `"${shorten(f.name, NAME_IN_LIST)}" (${f.kind})`);
   return cap(`Layout not applied: ${parts.join('; ')}`);
+}
+
+/** A bed whose fullness (see `underPlantedNotes`) is below this share gets a note. */
+export const UNDER_PLANTED_SHARE = 0.6;
+/** Keeps a bed at exactly 60% from getting a note through floating-point rounding. */
+const FULLNESS_EPSILON = 1e-9;
+
+/** A bed of this layout with its plants, kept for the under-planted check. */
+interface PlantedBed {
+  name: string;
+  polygon: Point[];
+  /** Requested count per plant id, summed over the bed's plants entries. */
+  counts: Record<string, number>;
+}
+
+/**
+ * One note per bed whose fullness is below UNDER_PLANTED_SHARE. Fullness is the sum over the bed's plant
+ * types of (count / recommendedCount for that plant in that bed), the same recommendedCount that
+ * suggest_plants gives. A bed with two plant types at half of each recommended count is 100% full.
+ */
+function underPlantedNotes(beds: PlantedBed[], catalogue: PlantCatalogue, southVector: Point): string[] {
+  const notes: string[] = [];
+  for (const bed of beds) {
+    let fullness = 0;
+    for (const [plantId, count] of Object.entries(bed.counts)) {
+      const plant = catalogue.getPlant(plantId);
+      if (!plant) continue;
+      fullness += count / recommendedCount(bed.polygon, plant.matureSpread, southVector);
+    }
+    if (fullness < UNDER_PLANTED_SHARE - FULLNESS_EPSILON) {
+      notes.push(`"${bed.name}" is about ${Math.round(fullness * 100)}% planted; top it up to fill the bed.`);
+    }
+  }
+  return notes;
 }
 
 interface PlantedEntry {
@@ -292,6 +328,7 @@ export function applyLayout(
   const draft = assertIsDraft(design);
   if (!draft.ok) return draft;
   const planted: PlantedEntry[] = [];
+  const plantedBeds: PlantedBed[] = [];
 
   if (!isObject(layout)) {
     return { ok: false, kind: 'invalid_layout', message: 'Invalid layout: must be an object.' };
@@ -476,6 +513,7 @@ export function applyLayout(
     if (arranged.ok) {
       work = arranged.design;
       for (const w of wanted) planted.push({ bedId, bedName: v.value.name, plantId: w.plantId, userRequested: w.userRequested });
+      plantedBeds.push({ name: v.value.name, polygon, counts: requested });
     } else {
       const fitCounts = Object.keys(arranged.requested ?? requested).map((plantId) => ({
         plantId,
@@ -506,5 +544,8 @@ export function applyLayout(
   if (mismatches.length > 0) {
     return { ok: false, kind: 'plant_sun_mismatch', message: plantSunMismatchMessage(mismatches), failures: sunEntries };
   }
-  return { ok: true, design: work };
+  // Success. The notes are worked out only here, so a rejected layout stays as cheap as before. With no
+  // note the result has no `notes` key at all, so it is the same object as before this check existed.
+  const notes = underPlantedNotes(plantedBeds, catalogue, southVector);
+  return notes.length > 0 ? { ok: true, design: work, notes } : { ok: true, design: work };
 }

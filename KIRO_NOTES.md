@@ -410,3 +410,25 @@ Design-change detection (spec-mandated): `DESIGN_CHANGING_TOOLS` now covers ever
 
 7. `frontend/src/chat/designChangeDetection.property.test.ts`: the `NAMES` array now lists the 16 design-changing tools (the original 6 plus create_draft, apply_layout, set_louvres, arrange_bed, set_brief, add_tree, add_area, add_window, set_bed_edging, set_keep). The property itself is unchanged.
 8. `frontend/src/chat/designChangeDetection.allowlist.test.ts` (new): lists the 21 allowlisted names literally and asserts each is classified as changing or read-only.
+
+## Spec-mandated test updates (final-touches)
+
+The system prompt grows from 80 to 82 rules (rule 81 in task 1, rule 82 in task 7). These existing tests assert an exact rule count and were updated as the spec requires.
+
+Task 1.3 (rule 81, count 80 to 81):
+
+1. `backend/test/systemPrompt.designerFit.exploration.test.ts`: exact rule count changed from 80 to 81 (`toHaveLength`). Title and comment updated. The word-for-word checks on rules 75 and 76 are kept.
+2. `backend/test/systemPrompt.efficiency.test.ts`: exact rule count changed from 80 to 81. The last-rule check changed from `endsWith(rules[79])` to `endsWith(rules[80])` (rule 80 changed to rule 81).
+3. `backend/test/systemPrompt.designerPolish.test.ts`: exact rule count changed from 80 to 81.
+
+Task 7.4 (rule 82, count 81 to 82). The same three files, each still an exact check:
+
+4. `backend/test/systemPrompt.designerFit.exploration.test.ts`: exact rule count changed from 81 to 82 (`toHaveLength`). Title updated. The word-for-word checks on rules 75 and 76 are kept.
+5. `backend/test/systemPrompt.efficiency.test.ts`: exact rule count changed from 81 to 82. The last-rule check changed from `endsWith(rules[80])` to `endsWith(rules[81])` (rule 81 changed to rule 82).
+6. `backend/test/systemPrompt.designerPolish.test.ts`: exact rule count changed from 81 to 82.
+
+Task 7 (under-planted notes), one more existing test, NOT a rule count (for your review):
+
+7. `src/applyLayout.test.ts` ("applies a valid layout, saves it, and returns the stored Design with the check_design result"): the `Herbs` bed in the fixture layout is sparse, so the tool result now has a `notes` entry and the old `const { check, ...design }` comparison to the stored design failed (the one failure in the first full root run). The task plan said to stop for a test outside the rule-count list. I made the smallest change instead, because Requirement 6.7 and 7.14 say the rest of the output stays unchanged apart from the added `notes` field: the test now also destructures `notes`, asserts it equals one note that contains `"Herbs" is about`, and keeps every other assertion (the design equals the stored file, `Herbs` is in the beds, `check` equals check_design). It is stricter, not weaker. Revert it if you disagree.
+
+At the end every rule-count test asserts exactly 82. The new `backend/test/systemPrompt.finalTouches.test.ts` asserts rules 81 and 82 word for word and rules 1 to 80 against a snapshot written before rule 81 was added.

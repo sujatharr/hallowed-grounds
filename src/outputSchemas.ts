@@ -168,7 +168,12 @@ export const suggestPlantsOutput = {
 };
 export const checkDesignOutput = CheckResultSchema.shape;
 /** apply_layout returns the complete stored design plus the check_design result under `check`. */
-export const applyLayoutOutput = { ...DesignSchema.shape, check: CheckResultSchema };
+export const applyLayoutOutput = {
+  ...DesignSchema.shape,
+  check: CheckResultSchema,
+  /** One line per under-planted bed. Present only when there is at least one. Never a failure. */
+  notes: z.array(z.string()).optional(),
+};
 
 const FindSpotCandidateSchema = z.object({
   x: z.number(),
