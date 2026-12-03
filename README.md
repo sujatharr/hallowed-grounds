@@ -5,7 +5,6 @@
 Built for **Kiroween 2026** (Frankenstein category) with [Kiro](https://kiro.dev).
 
 - **Live demo:** https://dr1eyzjr9dugt.cloudfront.net/ (viewing is open; chatting and editing need the judges' access code)
-- **Video:** [YouTube link]
 
 ## What it does
 
