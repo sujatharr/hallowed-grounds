@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRoundLimit } from './agent/loop.js';
+import { resolveClaudeTimeoutMs } from './claude/client.js';
 
 export interface Config {
   anthropicApiKey: string;
@@ -98,6 +99,15 @@ export function loadMaxAgentRounds(env: NodeJS.ProcessEnv | Record<string, strin
     if (v !== undefined) merged[k] = v;
   }
   return resolveRoundLimit(merged.MAX_AGENT_ROUNDS);
+}
+
+/** The Claude per-request timeout (ms) from the same merged map as loadMaxAgentRounds. */
+export function loadClaudeTimeoutMs(env: NodeJS.ProcessEnv | Record<string, string | undefined>, envFilePath: string): number {
+  const merged: Record<string, string | undefined> = { ...loadEnvFile(envFilePath) };
+  for (const [k, v] of Object.entries(env)) {
+    if (v !== undefined) merged[k] = v;
+  }
+  return resolveClaudeTimeoutMs(merged.CLAUDE_TIMEOUT_MS);
 }
 
 function parsePort(raw: string | undefined): number | null {

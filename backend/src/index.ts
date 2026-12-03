@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.js';
 import { AnthropicClaudeClient } from './claude/client.js';
-import { DEFAULT_TOOL_ALLOWLIST, loadConfig, loadEnvFile, loadMaxAgentRounds } from './config.js';
+import { DEFAULT_TOOL_ALLOWLIST, loadClaudeTimeoutMs, loadConfig, loadEnvFile, loadMaxAgentRounds } from './config.js';
 import { log } from './log.js';
 import { GroundskeeperMcpClient } from './mcp/client.js';
 import { mcpToolsToClaudeTools } from './mcp/toolConversion.js';
@@ -97,7 +97,13 @@ async function main(): Promise<void> {
   const { tools, errors } = mcpToolsToClaudeTools(mcpTools, config.toolAllowlist);
   for (const err of errors) log(err);
 
-  const claude = new AnthropicClaudeClient({ apiKey: config.anthropicApiKey, model: config.claudeModel });
+  const claudeTimeoutMs = loadClaudeTimeoutMs(process.env, envFile);
+  log(`Claude request timeout: ${claudeTimeoutMs} ms`);
+  const claude = new AnthropicClaudeClient({
+    apiKey: config.anthropicApiKey,
+    model: config.claudeModel,
+    timeoutMs: claudeTimeoutMs,
+  });
 
   // Fail closed: with DEMO_SEED on, no registry would leave the demo designs open.
   let seeded = EMPTY_REGISTRY;

@@ -229,7 +229,12 @@ Best guess at the fix (needs your decision, not made by me): either (a) lower th
 - `backyard_west` bounds: fixture and JSON both hold x 6.5, y 28.8, width 13.5, depth 3.2 (y 28.8 to 32). `backend/evals.md` says "behind the pool, y 29.4 to 32". The fixture pool is y 25.4 to 29.4, so 29.4 is where the pool ends; the area overlaps the pool's last 0.6 m.
 - Other drift from the task 20.1 text: pool is y 25.4 to 29.4 (task text says 24.4 to 28.8), palms are at y = 31.5 (task text says 30.5). Fixture and JSON agree with each other. Decide which values are right; I changed nothing.
 
-RESOLVED (task 20.2 follow-up): `backyard_west` now starts at y 29.4 (depth 2.6, x unchanged) in `src/fixtures/myYard.ts`, `docs/my-yard.design.json`, Req 8.7, the task 20.1 text (also updated to pool y 25.4 to 29.4, fence y 25.3 to 29.5, palms y = 31.5) and `src/fixtures/myYard.export.test.ts`. `backend/evals.md` already said 29.4. The mismatch entry above is closed.
+RESOLVED (task 20.2 follow-up): `backyard_west` now starts at y 29.
+
+## Claude timeout now configurable (small fix, no spec)
+- Chat failed with "Request timed out" when a long designer round (a whole layout) took over 60 s. New backend env var `CLAUDE_TIMEOUT_MS` sets the per-request timeout. Default 180000; anything that is not a positive whole number falls back to 180000 (same rule as `MAX_AGENT_ROUNDS`). Read from the merged env-file plus `process.env` map, logged at startup, documented in `backend/.env.example`.
+- Spec-mandated test updated: `backend/test/claudeClient.test.ts` pinned `CLAUDE_TIMEOUT_MS` and the SDK option at `60_000`. Both now expect the new default `180_000`; the assertion structure is unchanged and the timeout test still advances by `CLAUDE_TIMEOUT_MS`.
+- New tests: `backend/test/claudeTimeout.config.test.ts` (default, valid values, invalid fallbacks, env file, environment overriding file, `timeoutMs` reaching the SDK).4 (depth 2.6, x unchanged) in `src/fixtures/myYard.ts`, `docs/my-yard.design.json`, Req 8.7, the task 20.1 text (also updated to pool y 25.4 to 29.4, fence y 25.3 to 29.5, palms y = 31.5) and `src/fixtures/myYard.export.test.ts`. `backend/evals.md` already said 29.4. The mismatch entry above is closed.
 
 ## plan-3d-view task 1.2: new check_design fields break 7 older exact-shape tests (for review)
 - Done: `src/checkDesign.ts` returns `structureHeights`, `sceneSun` (via a local `sceneSunFor`, highest-altitude sample, `sunUp = altitudeDeg > 0`), `windowViews` (local `FACING_BEARING` plus `compassToPage`), and `matureSpread` / `matureHeight` on each `plants` entry. `src/outputSchemas.ts` has the matching `.optional()` entries, and the `exact<>` guard compiles. All 13 tests in `src/checkDesign.sceneView.test.ts` pass.

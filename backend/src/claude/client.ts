@@ -11,7 +11,17 @@ import {
 } from './types.js';
 
 export const MAX_TOKENS = 8192;
-export const CLAUDE_TIMEOUT_MS = 60_000;
+/** Per-request timeout when CLAUDE_TIMEOUT_MS is not set or not valid. */
+export const CLAUDE_TIMEOUT_MS = 180_000;
+
+/** A positive whole number of milliseconds in plain digits ("90000"); anything else gives CLAUDE_TIMEOUT_MS. */
+export function resolveClaudeTimeoutMs(raw: string | undefined): number {
+  if (raw === undefined) return CLAUDE_TIMEOUT_MS;
+  const text = raw.trim();
+  if (!/^[1-9][0-9]*$/.test(text)) return CLAUDE_TIMEOUT_MS;
+  const n = Number(text);
+  return Number.isSafeInteger(n) ? n : CLAUDE_TIMEOUT_MS;
+}
 
 /** Minimal slice of the SDK used here, so tests can inject a fake. */
 export interface AnthropicLike {

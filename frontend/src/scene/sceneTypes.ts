@@ -106,10 +106,20 @@ export interface SceneLabel {
   footprint: Array<{ x: number; z: number }>;
 }
 
+/** A skull icon that floats above a pet-toxic plant. It is made only when Pets is on. */
+export interface SceneSkull {
+  /** `skull:${placementId}`. */
+  id: string;
+  /** Scene position of the icon's bottom centre, above the plant. */
+  anchor: { x: number; y: number; z: number };
+}
+
 export interface SceneSpec {
   objects: SceneObject[];
   /** One label per bed, structure and Area. Absent in a spec built by older code. */
   labels?: SceneLabel[];
+  /** One skull per pet-toxic plant when Pets is on. Absent or empty otherwise. */
+  skulls?: SceneSkull[];
   sun: SceneSunDescription;
   /** Derived from the lot size. */
   fog: { near: number; far: number };

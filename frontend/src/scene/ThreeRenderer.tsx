@@ -2,15 +2,18 @@
 // RendererPalette, never the Design or Check_Result (Req 3.8). Every colour comes from a SceneObject's
 // `colour` or from the palette, so this file contains no colour literals (Req 9.1).
 import { useEffect, useRef } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
+import { SkullMark } from '../plants/SkullMark';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { PRESET_VERTICAL_FOV_DEG } from './cameraPresets';
 import type { CameraPose } from './cameraPresets';
 import type { RendererPalette } from './sceneColours';
-import { estimateLabelWidth, labelVisible } from './labelLayout';
+import { estimateLabelWidth, labelRect, labelVisible, rectsOverlap, skullRect } from './labelLayout';
+import type { ScreenRect } from './labelLayout';
 import { LabelOcclusionCache, OCCLUSION_MIN_INTERVAL_MS, buildOccluders } from './labelOcclusion';
 import type { PlantPart } from './plantParts';
-import type { LotBoundingBox, SceneLabel, SceneObject, SceneSpec } from './sceneTypes';
+import type { LotBoundingBox, SceneLabel, SceneObject, SceneSkull, SceneSpec } from './sceneTypes';
 import './SceneLabels.css';
 import { sceneToShapePoint, sunLightPosition, windowRotationY } from './threeMath';
 
@@ -239,7 +242,8 @@ function effectParts(object: SceneObject): Part[] {
   const s = object.dimensions.width ?? 0.4;
   switch (object.shape) {
     case 'skull':
-      return [{ geometry: new THREE.SphereGeometry(s / 2, 10, 8), x: 0, y: 0, z: 0 }];
+      // No geometry: the skull is the plan's SkullMark icon in the label overlay (see rebuildLabels).
+      return [];
     case 'bang':
       return [
         { geometry: new THREE.CylinderGeometry(s * 0.1, s * 0.15, s * 0.6, 8), x: 0, y: s * 0.15, z: 0 },
@@ -486,6 +490,8 @@ interface LabelNode {
   text: string;
   anchor: THREE.Vector3;
   footprint: THREE.Vector3[];
+  /** A skull icon: it has no text to fit, so only the camera side and buildings decide whether it shows. */
+  skull?: boolean;
 }
 
 interface Runtime {
@@ -534,8 +540,22 @@ function updateLabelPositions(rt: Runtime, width: number, height: number): void 
       }, OCCLUSION_MIN_INTERVAL_MS);
     }
   }
+  // Boxes of the text labels shown in this pass. Skulls come after the text labels in `rt.labels`, so they see all of them.
+  const shownLabelRects: ScreenRect[] = [];
   for (const node of rt.labels) {
     const a = toScreen(node.anchor);
+    if (node.skull === true) {
+      const box = skullRect(a.x, a.y);
+      const showSkull =
+        width > 0 &&
+        height > 0 &&
+        !hiddenIds.has(node.id) &&
+        a.inFront &&
+        !shownLabelRects.some((r) => rectsOverlap(box, r));
+      node.el.style.display = showSkull ? '' : 'none';
+      if (showSkull) node.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`;
+      continue;
+    }
     const points = node.footprint.map(toScreen).filter((p) => p.inFront);
     const footprintWidth =
       points.length === 0 ? 0 : Math.max(...points.map((p) => p.x)) - Math.min(...points.map((p) => p.x));
@@ -545,12 +565,20 @@ function updateLabelPositions(rt: Runtime, width: number, height: number): void 
       !hiddenIds.has(node.id) &&
       labelVisible(estimateLabelWidth(node.text), footprintWidth, a.inFront);
     node.el.style.display = show ? '' : 'none';
-    if (show) node.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`;
+    if (show) {
+      node.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`;
+      shownLabelRects.push(labelRect(a.x, a.y, node.text));
+    }
   }
 }
 
 /** Replaces the label elements in the overlay with those of the new scene. */
-function rebuildLabels(rt: Runtime, overlay: HTMLDivElement | null, labels: readonly SceneLabel[]): void {
+function rebuildLabels(
+  rt: Runtime,
+  overlay: HTMLDivElement | null,
+  labels: readonly SceneLabel[],
+  skulls: readonly SceneSkull[],
+): void {
   for (const node of rt.labels) node.el.remove();
   rt.labels = [];
   if (!overlay) return;
@@ -568,6 +596,25 @@ function rebuildLabels(rt: Runtime, overlay: HTMLDivElement | null, labels: read
       text: l.text,
       anchor: new THREE.Vector3(l.anchor.x, l.anchor.y, l.anchor.z),
       footprint: l.footprint.map((p) => new THREE.Vector3(p.x, 0, p.z)),
+    });
+  }
+  if (skulls.length === 0) return;
+  // The same icon the 2D plan uses, as static markup (the overlay is plain DOM, not React).
+  const markup = renderToStaticMarkup(<SkullMark variant="panel" />);
+  for (const s of skulls) {
+    const el = document.createElement('div');
+    el.className = 'scene-skull';
+    el.innerHTML = markup;
+    el.dataset.skullId = s.id;
+    el.style.display = 'none';
+    overlay.appendChild(el);
+    rt.labels.push({
+      id: s.id,
+      el,
+      text: '',
+      anchor: new THREE.Vector3(s.anchor.x, s.anchor.y, s.anchor.z),
+      footprint: [],
+      skull: true,
     });
   }
 }
@@ -719,12 +766,12 @@ export function ThreeRenderer(props: ThreeRendererProps) {
     const nextLights = buildLights(scene, palette);
     swapSceneGroup(rt.scene, rt.lightGroup, nextLights);
     rt.lightGroup = nextLights;
-    rebuildLabels(rt, overlayRef.current, scene.labels ?? []);
+    rebuildLabels(rt, overlayRef.current, scene.labels ?? [], scene.skulls ?? []);
     // A new scene starts with a fresh occlusion answer.
     if (rt.occlusionTimer !== null) clearTimeout(rt.occlusionTimer);
     rt.occlusionTimer = null;
     rt.occlusion = new LabelOcclusionCache(
-      (scene.labels ?? []).map((l) => ({ id: l.id, anchor: l.anchor })),
+      [...(scene.labels ?? []), ...(scene.skulls ?? [])].map((l) => ({ id: l.id, anchor: l.anchor })),
       buildOccluders(scene.objects),
     );
 
@@ -744,7 +791,7 @@ export function ThreeRenderer(props: ThreeRendererProps) {
     rt.frame = null;
     rt.animated = reducedMotion
       ? []
-      : nextGroup.children.filter((g) => (g.children[0]?.userData as { sceneObject?: SceneObject } | undefined)?.sceneObject?.kind === 'effect');
+      : nextGroup.children.filter((g) => (g.userData as { sceneObject?: SceneObject } | undefined)?.sceneObject?.kind === 'effect');
     const baseY = rt.animated.map((g) => g.position.y);
     const tick = (time: number): void => {
       rt.animated.forEach((g, i) => {

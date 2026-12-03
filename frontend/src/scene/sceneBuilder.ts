@@ -15,7 +15,7 @@ import { boundingBoxCentre, heightToSceneY, pageAngleToSceneDirection, planToSce
 import type { SceneMappingOrigin } from './sceneMapping';
 import { areaDisplayName } from '../plan/areaDisplayName';
 import { hashSeed, plantParts } from './plantParts';
-import type { ColourMap, SceneLabel, SceneObject, SceneShape, SceneSpec } from './sceneTypes';
+import type { ColourMap, SceneLabel, SceneObject, SceneShape, SceneSkull, SceneSpec } from './sceneTypes';
 import { SURFACE_LIFTS } from './surfaceLifts';
 
 /** Raised height of a bed, metres (Requirement 6.2). */
@@ -448,6 +448,17 @@ function buildLabels(design: Design, objects: SceneObject[], origin: SceneMappin
   return labels;
 }
 
+/**
+ * One skull per pet-toxic plant, only when Pets is on. The skull effect object marks the plant and sits above it;
+ * its position is where the 3D layer anchors the skull icon. The icon is a DOM element, not scene geometry.
+ */
+function buildSkulls(design: Design, objects: SceneObject[]): SceneSkull[] {
+  if (design.hasPets !== true) return [];
+  return objects
+    .filter((o) => o.kind === 'effect' && o.shape === 'skull')
+    .map((o) => ({ id: `skull:${o.sourceId}`, anchor: { x: o.position.x, y: o.position.y, z: o.position.z } }));
+}
+
 export function buildScene(
   design: Design,
   checkResult: CheckResult | null,
@@ -480,6 +491,7 @@ export function buildScene(
   return {
     objects,
     labels: buildLabels(design, objects, origin),
+    skulls: buildSkulls(design, objects),
     sun: buildSun(checkResult, season),
     fog: { near: Math.max(diagonal, 1) * FOG_NEAR_FACTOR, far: Math.max(diagonal, 1) * FOG_FAR_FACTOR },
     lotBoundingBox: { minX, minY, maxX, maxY },

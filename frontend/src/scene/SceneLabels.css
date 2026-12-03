@@ -22,4 +22,21 @@
   white-space: nowrap;
   pointer-events: none;
   will-change: transform;
+  z-index: 2;
+}
+/* The skull over a pet-toxic plant: the plan's SkullMark icon, about as tall as a small label. Its colours
+   come from the skull tokens in SkullMark.css. */
+.scene-skull {
+  position: absolute;
+  left: 0;
+  top: 0;
+  line-height: 0;
+  pointer-events: none;
+  will-change: transform;
+  /* Underneath the text labels (z-index 2). */
+  z-index: 1;
+}
+.scene-skull .skull-mark {
+  width: calc(var(--font-size-xs) * 1.6);
+  height: calc(var(--font-size-xs) * 1.6);
 }

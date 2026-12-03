@@ -44,13 +44,13 @@ describe('AnthropicClaudeClient', () => {
     ]);
   });
 
-  it('sends max_tokens 8192, model, system, messages, tools and the 60 s timeout', async () => {
+  it('sends max_tokens 8192, model, system, messages, tools and the 180 s default timeout', async () => {
     const { sdk, create } = fakeSdk(async () => ({ content: [] }));
     const client = new AnthropicClaudeClient({ apiKey: API_KEY, model: 'test-model', sdk });
     await client.send(params);
     await client.send(params);
     expect(MAX_TOKENS).toBe(8192);
-    expect(CLAUDE_TIMEOUT_MS).toBe(60_000);
+    expect(CLAUDE_TIMEOUT_MS).toBe(180_000);
     for (const [body, options] of create.mock.calls) {
       expect(body).toMatchObject({
         model: 'test-model',
@@ -60,7 +60,7 @@ describe('AnthropicClaudeClient', () => {
         messages: params.messages,
         tools: [{ ...params.tools[0], cache_control: { type: 'ephemeral' } }],
       });
-      expect(options).toEqual({ timeout: 60_000 });
+      expect(options).toEqual({ timeout: 180_000 });
     }
   });
 
@@ -78,7 +78,7 @@ describe('AnthropicClaudeClient', () => {
     expect(message).toContain('401');
   });
 
-  it('fails with a ClaudeClientError when the 60 s timeout elapses', async () => {
+  it('fails with a ClaudeClientError when the default timeout elapses', async () => {
     vi.useFakeTimers();
     // Fake SDK that honours the timeout option the way the real SDK does.
     const create = vi.fn(
